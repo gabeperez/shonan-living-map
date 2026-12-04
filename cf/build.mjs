@@ -1,5 +1,4 @@
-// Builds cf/dist (public static site) and cf/.build/members-rent.json (bundled into the Worker)
-// from ../site. Run before every deploy: `bun build.mjs` or `node build.mjs`; `npm run deploy` does both.
+// Builds cf/dist (public static site) from ../site. Run before every deploy: `bun build.mjs` or `node build.mjs`; `npm run deploy` does both.
 // site/ is read only. Data is copied fresh each time, so edits to site/data/* ship on the next deploy.
 //   --with-hz   also ship site/data/hz/* as a fallback for when the live GSI hazard tiles fail
 import fs from 'node:fs';
@@ -34,27 +33,9 @@ function emit(name, buf) {
 }
 
 // ---------- data ----------
-let members = null;
-for (const name of PUBLIC) {
-  const src = path.join(SITE, 'data', name + '.json');
-  if (name !== 'housing') { emit(name, fs.readFileSync(src)); continue; }
-  // market rents (SUUMO) leave the public file; they are served only to signed-in members
-  const h = JSON.parse(fs.readFileSync(src, 'utf8'));
-  const suumo = {rentMarket: h.rentMarket, sources: h.meta.sources.filter(s => MARKET.test(JSON.stringify(s))), notes: h.meta.notes.filter(n => MARKET.test(n))};
-  delete h.rentMarket;
-  h.meta.sources = h.meta.sources.filter(s => !MARKET.test(JSON.stringify(s)));
-  h.meta.notes = h.meta.notes.filter(n => !MARKET.test(n));
-  const pub = JSON.stringify(h);
-  if (MARKET.test(pub)) throw new Error('housing.json still mentions market-rent data after stripping');
-  emit(name, Buffer.from(pub));
-  members = suumo;
-}
-// CHINTAI: Kanagawa rows only (the map covers Kanagawa)
-const ch = JSON.parse(fs.readFileSync(path.join(SITE, 'data', 'rent_chintai.json'), 'utf8'));
-// all prefectures: the deployed map covers Japan
-const chRows = ch.rows;
-members.chintai = {meta: ch.meta, cols: ch.cols, rows: chRows};
-fs.writeFileSync(path.join(BUILD, 'members-rent.json'), JSON.stringify(members));
+for (const name of PUBLIC) emit(name, fs.readFileSync(path.join(SITE, 'data', name + '.json')));
+// market rents (SUUMO, CHINTAI) were removed on 2026-12-05 (code at git tag archive/market-rent); keep them from coming back by accident
+if (MARKET.test(fs.readFileSync(path.join(SITE, 'data', 'housing.json'), 'utf8'))) throw new Error('housing.json has market-rent data again; rebuild it without SUUMO');
 
 if (WITH_HZ) {
   for (const f of fs.readdirSync(path.join(SITE, 'data', 'hz'))) if (f.endsWith('.json')) emit('hz/' + f.replace(/\.json$/, ''), fs.readFileSync(path.join(SITE, 'data', 'hz', f)));
@@ -86,13 +67,12 @@ patch('<label class="check"><input type="checkbox" id="zones" checked> Show haza
 
 // sources and privacy
 patch(`<li>SUUMO <a href="https://suumo.jp/chintai/soba/kanagawa/">家賃相場</a> (asking-rent averages by city, layout, walk time and building age), a commercial listing portal rather than an official source.</li>`,
-  `<li class="mr-only" hidden>SUUMO <a href="https://suumo.jp/chintai/soba/kanagawa/">家賃相場</a> and CHINTAI <a href="https://www.chintai.net/kanagawa/">家賃相場</a>: asking-rent averages from commercial listing portals, not official sources. Shown only to signed-in members.</li>
-        <li>出典：<a href="https://disaportal.gsi.go.jp/hazardmapportal/hazardmap/copyright/opendata.html">ハザードマップポータルサイト</a> (国土交通省・国土地理院). The hazard zones on the map are its open-data tiles (river flood including national rivers, inland flooding, storm surge, tsunami, sediment-disaster zones), loaded live and overlaid semi-transparently: ハザードマップポータルサイトのオープンデータを加工して作成.</li>
+  `<li>出典：<a href="https://disaportal.gsi.go.jp/hazardmapportal/hazardmap/copyright/opendata.html">ハザードマップポータルサイト</a> (国土交通省・国土地理院). The hazard zones on the map are its open-data tiles (river flood including national rivers, inland flooding, storm surge, tsunami, sediment-disaster zones), loaded live and overlaid semi-transparently: ハザードマップポータルサイトのオープンデータを加工して作成.</li>
         <li>Live lookups: earthquake probability for a chosen point from the <a href="https://www.j-shis.bosai.go.jp/">J-SHIS</a> API (NIED); kanji address search from the 国土地理院 address search; postcodes from <a href="https://zipcloud.ibsnet.co.jp/doc/api">zipcloud</a> (Japan Post data).</li>`);
 patch(`  </aside>`, `    <div class="src" id="privacy">
       <b>Privacy and tracking</b>
       <p>Your location never leaves your browser. My location is used on your device to find your chome; the earthquake lookup then sends the centre of that chome, not your position.</p>
-      <p><b>外部送信について</b> (information sent to other companies, under Japan's Telecommunications Business Act). To draw the map, your browser fetches files from these services, which receive your IP address, browser details and the area on screen: Google Fonts (typefaces), 国土地理院 (hazard map tiles and address search), NIED J-SHIS (earthquake value for a point you choose), zipcloud (only when you search a postcode) and Cloudflare (hosting). If you sign in, Cloudflare Access receives your email address to send the one-time code and keeps a sign-in session.</p>
+      <p><b>外部送信について</b> (information sent to other companies, under Japan's Telecommunications Business Act). To draw the map, your browser fetches files from these services, which receive your IP address, browser details and the area on screen: Google Fonts (typefaces), 国土地理院 (hazard map tiles and address search), NIED J-SHIS (earthquake value for a point you choose), zipcloud (only when you search a postcode) and Cloudflare (hosting).</p>
       <p id="trk-list"></p>
     </div>
   </aside>`);
@@ -146,11 +126,13 @@ patch(`  applyC25([...D.oaza.features, ...D.chome.features]);\n`, '');
 patch(`  syncHome(); loadHousing();`, `  syncHome(); postBoot();`);
 patch(`async function loadHousing() {
   try { H.data = await load('housing');`, `async function loadHousing0() {
-  try { H.data = await load('housing'); if (MEM) H.data.rentMarket = MEM.rentMarket;`);
+  try { H.data = await load('housing');`);
 patch(`S.lens = b.dataset.l; document.querySelectorAll('.lens button').forEach(x => x.setAttribute('aria-pressed', x === b)); refreshSoon(); });`,
   `S.lens = b.dataset.l; document.querySelectorAll('.lens button').forEach(x => x.setAttribute('aria-pressed', x === b)); if (S.lens === 'home') loadHousing(); if (S.lens === 'haz') syncTileSel(); refreshSoon(); trackNav(); });`);
 
-// rent: official survey for everyone, market rents (SUUMO, CHINTAI) for signed-in members
+// the housing panel asks for its data itself, so a deep link (#rent) that opens before the prefecture is known still loads it
+patch(`function homeWait() { $('title').textContent = 'Housing prices';`, `function homeWait() { loadHousing(); $('title').textContent = 'Housing prices';`);
+// rent: the official 2023 survey (MR() is always false since market rents were removed)
 patch(`function rentRow(c, layout = S.home.rl) {`, `function rentRow(c, layout = S.home.rl) {
   if (!MR()) return null;`);
 patch(`const rentCities = () => new Set(H.data.rentMarket.rows.map(r => r[0]));`, `const rentCities = () => new Set(MR() ? H.data.rentMarket.rows.map(r => r[0]) : []);`);
@@ -161,17 +143,13 @@ patch(`  if (S.home.mode === 'rent') {
     const have = rentCities(), rows`, `  if (S.home.mode === 'rent' && !MR()) return rentPublicPref();
   if (S.home.mode === 'rent') {
     const have = rentCities(), rows`);
-patch(`.map(x => ({label: short(x.p), v: x.r.v, txt: yen(x.r.v)})), 140000);`, `.map(x => ({label: short(x.p), v: x.r.v, txt: yen(x.r.v)})), 140000) + memberLine();`);
+patch(`.map(x => ({label: short(x.p), v: x.r.v, txt: yen(x.r.v)})), 140000);`, `.map(x => ({label: short(x.p), v: x.r.v, txt: yen(x.r.v)})), 140000);`);
 patch(`  if (S.home.mode === 'rent') {
     const v = rentRow(p.c), off`, `  if (S.home.mode === 'rent' && !MR()) return rentPublicCity(p);
   if (S.home.mode === 'rent') {
     const v = rentRow(p.c), off`);
-patch(`    h += \`<p class="note">No rent history is published below prefecture level`, `    h += chintaiTable(p.c);
-    h += \`<p class="note">No rent history is published below prefecture level`);
-patch(`    if (off) h += \`<h2>Official average rent paid (2023)</h2>`, `    h += memberLine();
-    if (off) h += \`<h2>Official average rent paid (2023)</h2>`);
 patch(`H.data && !rentCities().has(p.c)`, `H.data && MR() && !rentCities().has(p.c)`);
-patch(`(S.home.mode === 'rent' ? 'SUUMO asking-rent 相場, city level' :`, `(S.home.mode === 'rent' ? (MR() ? 'SUUMO asking-rent 相場, city level (members)' : '2023 Housing and Land Survey, average rent paid') :`);
+patch(`(S.home.mode === 'rent' ? 'SUUMO asking-rent 相場, city level' :`, `(S.home.mode === 'rent' ? '2023 Housing and Land Survey, average rent paid' :`);
 patch(`$('h-buy').hidden = h.mode !== 'buy'; $('h-rent').hidden = h.mode !== 'rent';`, `$('h-buy').hidden = h.mode !== 'buy'; $('h-rent').hidden = h.mode !== 'rent' || !MR();`);
 
 // search: postcodes and GSI fallback; J-SHIS point value in the chome panel
@@ -331,7 +309,7 @@ patch(`(async () => {\n  try { const res = await Promise.all(FILES.map(load));`,
 patch('  if (S.pin) {', '  if (window.ASK_HL && window.askPins) L.push(...window.askPins());\n  if (S.pin) {');
 patch(`(async () => {\n  if (NAT) return natBoot();`, `// ---------- Ask (loads on first click) ----------
 // the page script is one block; the Ask panel (a separate script) reaches its state through this
-window.SLM_API = {get S() { return S; }, get D() { return D; }, get H() { return H; }, get MEM() { return MEM; }, get C() { return C; },
+window.SLM_API = {get S() { return S; }, get D() { return D; }, get H() { return H; }, get C() { return C; },
   go, fly, regionNav, ensureCity, refresh, fmt, pct, yen, centroid, short, HZ_KEYS};
 window.ASK_LIBS = ${JSON.stringify({core: ASK.core, ask: ASK.ask, worker: ASK.worker, index: ASK.index, tiers: ASK_TIERS})};
 (function askStub() {
@@ -361,4 +339,4 @@ fs.copyFileSync(path.join(HERE, 'src', '_headers'), path.join(DIST, '_headers'))
 
 const size = f => fs.statSync(f).size;
 let total = 0; for (const u of Object.values(manifest)) total += size(path.join(DIST, u));
-console.log(`patches ${patched}, data files ${Object.keys(manifest).length} (${(total / 1e6).toFixed(1)} MB raw), index.html ${(size(path.join(DIST, 'index.html')) / 1e3).toFixed(0)} KB, members rent ${(size(path.join(BUILD, 'members-rent.json')) / 1e3).toFixed(0)} KB${WITH_HZ ? ', hz fallback included' : ''}`);
+console.log(`patches ${patched}, data files ${Object.keys(manifest).length} (${(total / 1e6).toFixed(1)} MB raw), index.html ${(size(path.join(DIST, 'index.html')) / 1e3).toFixed(0)} KB${WITH_HZ ? ', hz fallback included' : ''}`);

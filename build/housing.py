@@ -387,7 +387,8 @@ def main():
 
     land = build_land(oz, ch)
     rcols, rrows = build_rent_official()
-    market = build_rent_market()
+    # SUUMO market rents were removed from the site on 2026-12-05; pass --market to build them again (see archive/market-rent)
+    market = build_rent_market() if '--market' in sys.argv else None
 
     match_rate = {}
     for c in SHONAN:
@@ -419,9 +420,10 @@ def main():
                 'built: 建築年 year; "戦前" (pre-war) and blanks are null.',
                 'rent (official) is municipal only. rooms = 居住室数 (living rooms incl. LDK/DK, excluding kitchen-only/bath): 2LDK and 2DK count as 3 rooms, 2K as 2. Room breakdown (table 113) is published for cities/wards only, not towns; tenure breakdown (112-2) likewise; towns get the total (112-3) and yen/m2 by tenure (122-4).',
                 'rent.avgRent excludes zero-rent households; avgRentIncl0 includes them. Stock averages run well below current asking rents.',
+            ] + ([
                 'rentMarket (SUUMO) is NOT official: city level, by building type x walk-time band x building-age band x layout, values are SUUMO 相場 (yen/month, rent only). walkMaxMin/ageMaxYears are band upper bounds (walk 5 = 1-5 min; age 0 = new build, 5 = 0-5 yrs, 30 = 20-30 yrs). SUUMO terms: personal use only without Recruit\'s consent.',
                 'SUUMO has no town-level pages: Hayama = 三浦郡 (sole town), Samukawa = 高座郡 (sole town); Oiso and Ninomiya share the pooled 中郡 figures (identical rows under both codes).',
-            ],
+            ] if market else []),
             'layouts': layouts,
             'periods': periods,
             'years': [int(periods[0][:4]), int(periods[-1][:4])],

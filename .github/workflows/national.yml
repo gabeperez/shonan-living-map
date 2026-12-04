@@ -11,7 +11,7 @@
 #          check, commit, push, deploy).
 # Downloads are cached (actions/cache, keyed by source edition), so a rerun does not fetch them again; "Re-run failed
 # jobs" also keeps the finished prefecture jobs' artifacts. Not fetched here: MLIT Reinfolib sale prices and the
-# e-Stat Life indicators (committed raw/, refreshed weekly by site.yml) and SUUMO / CHINTAI rents (never scraped in CI).
+# e-Stat Life indicators (committed raw/, refreshed weekly by site.yml). Market rents (SUUMO / CHINTAI) were removed; see archive/market-rent.
 name: national
 
 on:

@@ -1,6 +1,5 @@
 // Shonan Living Map: static site (Workers Static Assets) plus a few same-origin routes.
 // Static files never reach this code; only the paths in wrangler.jsonc `run_worker_first` do.
-import MEMBERS_RENT from '../.build/members-rent.json';
 import NATROUTES from '../.build/routes.json';
 
 const JSON_HEADERS = {'content-type': 'application/json; charset=utf-8', 'x-content-type-options': 'nosniff'};
@@ -83,52 +82,6 @@ async function api(req, env, ctx, url) {
   return json({error: 'unknown endpoint'}, 404);
 }
 
-// ---------- members area (Cloudflare Access in front of /members/*) ----------
-// Access already blocks anonymous visitors at the edge; checking its JWT here as well means
-// the data stays closed even if the Access application is ever removed or misconfigured.
-let certCache = {at: 0, keys: null};
-const b64url = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
-
-async function accessKeys(team) {
-  if (certCache.keys && Date.now() - certCache.at < 3600e3) return certCache.keys;
-  const r = await fetch(`https://${team}/cdn-cgi/access/certs`);
-  if (!r.ok) throw new Error('certs ' + r.status);
-  certCache = {at: Date.now(), keys: (await r.json()).keys};
-  return certCache.keys;
-}
-
-async function verifyAccess(req, env) {
-  const token = req.headers.get('cf-access-jwt-assertion');
-  if (!token || !env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD) return null;
-  const [h, p, s] = token.split('.');
-  if (!h || !p || !s) return null;
-  const header = JSON.parse(new TextDecoder().decode(b64url(h)));
-  const payload = JSON.parse(new TextDecoder().decode(b64url(p)));
-  const jwk = (await accessKeys(env.ACCESS_TEAM_DOMAIN)).find(k => k.kid === header.kid);
-  if (!jwk || header.alg !== 'RS256') return null;
-  const key = await crypto.subtle.importKey('jwk', jwk, {name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256'}, false, ['verify']);
-  const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64url(s), new TextEncoder().encode(`${h}.${p}`));
-  const aud = [].concat(payload.aud || []);
-  const now = Date.now() / 1000;
-  if (!ok || !aud.includes(env.ACCESS_AUD) || payload.iss !== `https://${env.ACCESS_TEAM_DOMAIN}` || !(payload.exp > now) || (payload.nbf && payload.nbf > now + 60)) return null;
-  return payload;
-}
-
-async function members(req, env, url) {
-  if (url.pathname === '/members/login') {
-    // Access sends the visitor here after the PIN step; go back to the map with the rent view open
-    return new Response(null, {status: 302, headers: {location: '/?signedin=1#rent', 'cache-control': 'no-store'}});
-  }
-  if (url.pathname !== '/members/rent.json') return json({error: 'not found'}, 404);
-  if (!on(env.MARKET_RENT_ENABLED)) return json({error: 'market rent is switched off'}, 404);
-  let user;
-  try { user = await verifyAccess(req, env); } catch (e) { return json({error: 'sign-in check unavailable'}, 503); }
-  if (!user) return json({error: 'sign in required'}, 403);
-  return new Response(JSON.stringify({...MEMBERS_RENT, user: {email: user.email || null}}), {
-    headers: {...JSON_HEADERS, 'cache-control': 'private, no-store', 'vary': 'cookie'},
-  });
-}
-
 // ---------- Ask eval harness (cf/ask-eval) ----------
 // The harness page and its results endpoint need the secret ASK_EVAL_TOKEN in the URL. Results go to KV (ASK_EVAL):
 // device details (user agent, GPU, memory class, screen) and per-question scores only.
@@ -177,7 +130,6 @@ async function askEvalPost(req, env, url) {
 function configObj(env) {
   const v = k => String(env[k] ?? '').trim() || null;
   const cfg = {
-    marketRent: on(env.MARKET_RENT_ENABLED),
     consentBanner: on(env.CONSENT_BANNER),
     ga4: v('GA4_MEASUREMENT_ID'),
     googleAds: v('GOOGLE_ADS_ID'),
@@ -261,7 +213,6 @@ export default {
     if (url.pathname === '/api/ask-eval') return askEvalPost(req, env, url);
     if (url.pathname === '/ask-eval' || url.pathname.startsWith('/ask-eval/')) return askEvalPage(req, env, url);
     if (url.pathname.startsWith('/api/')) return api(req, env, ctx, url);
-    if (url.pathname === '/members' || url.pathname.startsWith('/members/')) return members(req, env, url);
     // any case is accepted, the lowercase address is the real one
     if (/[A-Z]/.test(url.pathname) && !url.pathname.startsWith('/data/') && !url.pathname.startsWith('/lib/')) {
       return new Response(null, {status: 301, headers: {location: url.pathname.toLowerCase() + url.search, 'cache-control': 'public, max-age=3600'}});

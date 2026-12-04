@@ -57,6 +57,6 @@ Where each input comes from:
 Not rebuilt by either workflow (committed outputs, rebuilt by hand with `build/*.py` when needed):
 
 - The Kanagawa page files `site/data/{kanagawa,oaza,chome,hazard,hz,neighbours,rail,stations,addr,popTrend,housing,meta}.json`. Their inputs include Kanagawa Prefecture's own Excel tables and the Reinfolib website CSV; `build/build.py`, `hazard.py`, `housing.py`, `pop_trend.py`, `addr.py` list them. `build_ask.py` reads `site/data/housing.json` for Kanagawa sale prices.
-- Market rents `site/data/rent_chintai.json` and the SUUMO part of `housing.json`. These come from listing portals (CHINTAI, SUUMO), not official sources, and are never scraped from CI; the committed snapshots are the input and are served only to signed-in members.
+- Market rents (SUUMO, CHINTAI listing averages) were removed from the site on 2026-12-05, together with the member sign-in that guarded them. Their scrapers and builder are kept in `archive/market-rent/`, and the full working version (data, sign-in, page code) is at git tag `archive/market-rent`.
 
 Source archive: small sources that are hard to re-fetch are copied to the private R2 bucket `japan-living-map-sources` (ISA workbooks under `isa/`, listed in `raw/isa/extracted/SOURCES.md`; with `archive=true`, `sources/census2020-t2/`, `sources/census2025-t2/`, `sources/mic/`, `sources/hls2023/`, `sources/geolonia-dcf2c3cc/`). Hazard files are not archived (12 GB; MLIT keeps old editions online).

@@ -39,5 +39,5 @@ done
 mkdir -p $R/mlit_ppi
 curl -sS https://www.mlit.go.jp/totikensangyo/content/001473668.xlsx -o $R/mlit_ppi/ppi_residential.xlsx
 
-# 5. (non-official) CHINTAI 家賃相場, all prefectures: python3 -I build/scrapers/chintai_rent.py   (~564 requests)
-# 6. (non-official) SUUMO 家賃相場: python3 -I build/scrapers/suumo_soba.py   (~30 min at 3 s/page)
+# 5. (non-official) CHINTAI 家賃相場, all prefectures: python3 -I archive/market-rent/chintai_rent.py   (~564 requests)
+# 6. (non-official) SUUMO 家賃相場: python3 -I archive/market-rent/suumo_soba.py   (~30 min at 3 s/page)

@@ -51,19 +51,20 @@ async function ensureCity(c) {
 }
 async function natHousing(pp = S.pref) {
   if (!pp) return;
-  if (H.pp === pp && H.data) return;
-  H.pp = pp; H.data = null; H.cache = null;
+  if (H.pp === pp && (H.data || H.busy)) return;  // loaded, or already on its way
+  H.pp = pp; H.data = null; H.cache = null; H.busy = true;
   let d;
   try {
-    if (pp === '14') { d = await load('housing'); if (MEM) d.rentMarket = MEM.rentMarket; }
+    if (pp === '14') { d = await load('housing'); }
     else d = await jget(`l/${pp}.json`);
-  } catch (e) { H.pp = null; $('l-home').title = 'Housing data could not be loaded'; return; }
+  } catch (e) { H.busy = false; H.pp = null; $('l-home').title = 'Housing data could not be loaded'; return; }
+  H.busy = false;
   if (H.pp !== pp) return;
   // official land price medians per municipality and neighbourhood, used where sale prices are not in yet
   const med = {m: {}, o: {}}, acc = {m: {}, o: {}};
   for (const r of d.landPrice.rows) if (r[8] === 'residential') { (acc.m[r[5]] = acc.m[r[5]] || []).push(r[2]); if (r[6]) (acc.o[r[6]] = acc.o[r[6]] || []).push(r[2]); }
   for (const k of ['m', 'o']) for (const [id, a] of Object.entries(acc[k])) med[k][id] = {v: median(a), n: a.length};
-  d.landMed = med; H.data = d; H.cache = null;
+  d.landMed = med; H.data = d; H.cache = null; H.busy = false;
 }
 const noSales = () => NAT && H.data && !H.data.sales && S.home.mode === 'buy';
 function natLandInfo(kind, p) {

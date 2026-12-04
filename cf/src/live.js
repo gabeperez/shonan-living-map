@@ -1,4 +1,4 @@
-// ---------- Cloudflare build: live sources, members rent, lazy data ----------
+// ---------- Cloudflare build: live sources, lazy data ----------
 // Inlined by cf/build.mjs into the page's main script block, so it shares that block's scope
 // (S, D, H, go, refresh, search, placeAt...). site/index.html itself stays artifact-safe.
 const CFG = window.SLM_CONFIG || {};
@@ -22,38 +22,8 @@ const needsDeep = (n = {}) => (n.level || S.level) !== 'pref' || S.lens === 'haz
 let housingP = null;
 function loadHousing() { if (NAT) return natHousing().then(() => { if (S.lens === 'home') refresh(); }); return housingP = housingP || loadHousing0(); }
 
-// ----- members: market rents behind Cloudflare Access -----
-let MEM = null;
-const MR = () => !!(CFG.marketRent && H.data && H.data.rentMarket);
-async function memberCheck() {
-  document.querySelectorAll('.mr-only').forEach(el => el.hidden = !CFG.marketRent);
-  if (!CFG.marketRent) return;
-  // only browsers that have signed in before ask: for everyone else the request is a guaranteed 403 and a console error
-  let was = false; try { was = /[?&]signedin=1/.test(location.search) || localStorage.getItem('slm-member') === '1'; } catch (e) {}
-  if (!was) return;
-  try {
-    // logged out: Access answers with a redirect to its login page, which `manual` turns into an opaque response
-    const r = await fetch('/members/rent.json', {redirect: 'manual', credentials: 'same-origin', cache: 'no-store'});
-    if (r.ok && (r.headers.get('content-type') || '').includes('json')) MEM = await r.json();
-  } catch (e) { MEM = null; }
-  try { MEM ? localStorage.setItem('slm-member', '1') : localStorage.removeItem('slm-member'); } catch (e) {}
-  if (MEM && H.data) { H.data.rentMarket = MEM.rentMarket; H.cache = null; }
-  if (MEM) { syncHome(); if (S.lens === 'home') refresh(); }
-}
-function signInBox() {
-  if (!CFG.marketRent || MEM) return '';
-  return `<div class="signin"><button type="button" class="signin-btn" data-signin>Sign in with your email to see market asking rents (SUUMO and CHINTAI listing averages)</button>`
-    + `<p class="note">Free. Cloudflare emails you a one-time code; there is no password. The figures above stay official either way.</p></div>`;
-}
-function memberLine() {
-  if (!MEM) return '';
-  return `<p class="note">Signed in${MEM.user && MEM.user.email ? ' as ' + esc(MEM.user.email) : ''}. Market rents are listing-portal averages (SUUMO, CHINTAI), not official figures, and are for your own use. <a href="/cdn-cgi/access/logout">Sign out</a></p>`;
-}
-document.addEventListener('click', e => {
-  if (!e.target.closest('[data-signin]')) return;
-  TRACK.event('sign_up_start');
-  location.href = '/members/login';
-});
+// market rents (SUUMO, CHINTAI) were removed 2026-12-05; the code is kept at git tag archive/market-rent
+const MR = () => false;
 const ROOMS = {1: '1 room', 2: '2 rooms', 3: '3 rooms (e.g. 2LDK)', 4: '4 rooms', 5: '5 rooms', 6: '6 rooms', '7+': '7 or more rooms'};
 const officialNote = `<p class="note">2023 Housing and Land Survey (総務省): what current tenants pay on average, including long-standing leases, so it runs below today's asking rents. "Rooms" counts living rooms, so a 2LDK is 3 rooms.</p>`;
 function rentPublicPref() {
@@ -61,8 +31,7 @@ function rentPublicPref() {
   const lo = rows[0], hi = rows[rows.length - 1], broad = rows.filter(x => x.r.rooms !== '3');
   $('title').textContent = rows.length ? `Average rent paid in Shonan: ${yen(lo.r.v)} to ${yen(hi.r.v)} a month` : 'Rent in Shonan';
   $('lede').textContent = 'Official 2023 survey of what renting households pay, by town. Rent is published per town, so the map stays at town level.';
-  return signInBox()
-    + `<h2>Shonan towns, cheapest first</h2>` + bars(rows.map(x => ({label: short(x.p), v: x.r.v, txt: yen(x.r.v), go: 'c:' + x.p.c})), Math.max(1, ...rows.map(x => x.r.v)))
+  return `<h2>Shonan towns, cheapest first</h2>` + bars(rows.map(x => ({label: short(x.p), v: x.r.v, txt: yen(x.r.v), go: 'c:' + x.p.c})), Math.max(1, ...rows.map(x => x.r.v)))
     + officialNote
     + (broad.length ? `<p class="note">Private rentals with 3 living rooms where published; ${broad.map(x => esc(short(x.p))).join(', ')} only publish one figure for all rentals of every size.</p>` : '');
 }
@@ -72,21 +41,11 @@ function rentPublicCity(p) {
   $('title').textContent = off ? `${short(p)}: average rent paid ${yen(off.v)} a month` : `${short(p)}: rent`;
   $('lede').textContent = `${p.ja}. Official 2023 Housing and Land Survey${off ? `, ${off.tenure === 'private' ? 'private rentals' : 'all rentals'}${off.rooms === '3' ? ' with 3 living rooms (2LDK, 2DK)' : ' of every size'}` : ''}.`;
   const TEN = {all: 'All rentals', private: 'Private rentals', public: 'Public housing', ur: 'UR / public corporation', company: 'Company housing'};
-  let h = signInBox();
+  let h = '';
   if (byRooms.length) h += `<h2>By number of living rooms</h2><table class="t"><tbody>${byRooms.map(r => `<tr><td>${esc(ROOMS[r[2]] || r[2])}</td><td class="n">${yen(r[4])}/mo</td><td class="n note">${fmt(r[3])} homes</td></tr>`).join('')}</tbody></table>`;
   if (byTenure.length) h += `<h2>By type of landlord</h2><table class="t"><tbody>${byTenure.map(r => `<tr><td>${esc(TEN[r[1]] || r[1])}</td><td class="n">${yen(r[4])}/mo</td><td class="n note">${r[7] ? fmt(r[7]) + ' yen/m²' : ''}</td></tr>`).join('')}</tbody></table>`;
-  return h + chintaiTable(p.c) + officialNote;
+  return h + officialNote;
 }
-function chintaiTable(c) {
-  const ch = MEM && MEM.chintai; if (!ch) return '';
-  const rows = ch.rows.filter(r => r[0] === c && r[1] === S.home.rb);
-  if (!rows.length) return '';
-  const order = ['1R', '1K/1DK', '1LDK/2K/2DK', '2LDK/3K/3DK'];
-  rows.sort((a, b) => order.indexOf(a[2]) - order.indexOf(b[2]));
-  return `<h2>CHINTAI asking rents</h2><table class="t"><tbody>${rows.map(r => `<tr><td>${esc(r[2])}</td><td class="n">${yen(r[3])}/mo</td></tr>`).join('')}</tbody></table>`
-    + `<p class="note">CHINTAI 家賃相場: listings within 20 minutes' walk of a station, ${S.home.rb === 'mansion' ? 'condo-type' : 'low-rise'} buildings, any age. Its layout groups differ from SUUMO's.</p>`;
-}
-
 // ----- hazard zones: GSI ハザードマップポータルサイト tiles, live -----
 const GSI_HZ = 'https://disaportaldata.gsi.go.jp/raster/';
 const TILE_SETS = [
@@ -247,13 +206,7 @@ function trackNav() {
 
 async function postBoot() {
   deep().catch(() => {});
-  const wantRent = location.hash === '#rent', signed = /[?&]signedin=1/.test(location.search);
+  const wantRent = location.hash === '#rent';
   $('l-home').addEventListener('pointerenter', () => loadHousing(), {once: true});
   if (wantRent) { S.lens = 'home'; S.home.mode = 'rent'; syncHome(); loadHousing(); refresh(); }
-  await memberCheck();
-  if (signed) {
-    history.replaceState(null, '', location.pathname + (wantRent ? '#rent' : ''));
-    if (MEM) TRACK.event('sign_up');
-    else $('findmsg').textContent = 'Sign-in did not finish. Try again from the Rent view under Housing.';
-  }
 }

@@ -58,7 +58,7 @@
  "(A33, 2025); boundaries (N03, 2024), railways (N02, 2023).": "（A33、2025年）、行政区域（N03、2024年）、鉄道（N02、2023年）。",
  "(Japan Post data).": "（日本郵便のデータ）。",
  "(hover:none) and (pointer:coarse)": "",
- "(information sent to other companies, under Japan's Telecommunications Business Act). To draw the map, your browser fetches files from these services, which receive your IP address, browser details and the area on screen: Google Fonts (typefaces), 国土地理院 (hazard map tiles and address search), NIED J-SHIS (earthquake value for a point you choose), zipcloud (only when you search a postcode) and Cloudflare (hosting). If you sign in, Cloudflare Access receives your email address to send the one-time code and keeps a sign-in session.": "（電気通信事業法に基づく外部送信）。地図を表示するため、ブラウザは以下のサービスからファイルを取得し、各サービスはIPアドレス、ブラウザ情報、表示中の範囲を受け取る：Google Fonts（フォント）、国土地理院（ハザードマップのタイル、住所検索）、NIED J-SHIS（選んだ地点の地震の値）、zipcloud（郵便番号を検索したときのみ）、Cloudflare（ホスティング）。ログインすると、Cloudflare Accessがワンタイムコード送信のためにメールアドレスを受け取り、ログインセッションを保持する。",
+ "(information sent to other companies, under Japan's Telecommunications Business Act). To draw the map, your browser fetches files from these services, which receive your IP address, browser details and the area on screen: Google Fonts (typefaces), 国土地理院 (hazard map tiles and address search), NIED J-SHIS (earthquake value for a point you choose), zipcloud (only when you search a postcode) and Cloudflare (hosting).": "（電気通信事業法に基づく外部送信）。地図を表示するため、ブラウザは以下のサービスからファイルを取得し、各サービスはIPアドレス、ブラウザ情報、表示中の範囲を受け取る：Google Fonts（フォント）、国土地理院（ハザードマップのタイル、住所検索）、NIED J-SHIS（選んだ地点の地震の値）、zipcloud（郵便番号を検索したときのみ）、Cloudflare（ホスティング）。",
  "(max-width:900px)": "",
  "(pointer:coarse)": "",
  "(prefers-color-scheme: dark)": "",
