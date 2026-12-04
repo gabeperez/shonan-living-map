@@ -28,11 +28,15 @@ const MR = () => !!(CFG.marketRent && H.data && H.data.rentMarket);
 async function memberCheck() {
   document.querySelectorAll('.mr-only').forEach(el => el.hidden = !CFG.marketRent);
   if (!CFG.marketRent) return;
+  // only browsers that have signed in before ask: for everyone else the request is a guaranteed 403 and a console error
+  let was = false; try { was = /[?&]signedin=1/.test(location.search) || localStorage.getItem('slm-member') === '1'; } catch (e) {}
+  if (!was) return;
   try {
     // logged out: Access answers with a redirect to its login page, which `manual` turns into an opaque response
     const r = await fetch('/members/rent.json', {redirect: 'manual', credentials: 'same-origin', cache: 'no-store'});
     if (r.ok && (r.headers.get('content-type') || '').includes('json')) MEM = await r.json();
   } catch (e) { MEM = null; }
+  try { MEM ? localStorage.setItem('slm-member', '1') : localStorage.removeItem('slm-member'); } catch (e) {}
   if (MEM && H.data) { H.data.rentMarket = MEM.rentMarket; H.cache = null; }
   if (MEM) { syncHome(); if (S.lens === 'home') refresh(); }
 }

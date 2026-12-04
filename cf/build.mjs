@@ -81,7 +81,6 @@ patch('@media(prefers-reduced-motion:reduce)', read('extra.css') + '\n' + read('
 
 // controls
 patch('<button id="l-home" data-l="home" aria-pressed="false" disabled title="Loading prices…">Housing</button>', '<button id="l-home" data-l="home" aria-pressed="false">Housing</button>');
-patch('placeholder="Address, neighbourhood or chome"', 'placeholder="Address, neighbourhood, chome or postcode"');
 patch('<label class="check"><input type="checkbox" id="zones" checked> Show hazard zones on the map</label>',
   '<label class="check"><input type="checkbox" id="zones" checked> Show hazard zones on the map</label>\n      <fieldset id="tilesel" class="tilesel" hidden></fieldset>');
 
@@ -266,7 +265,7 @@ patch(`<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;
   `<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">`);
 patch(`<h1 id="title">Living in Shonan</h1>`, `<h1 id="title">Living in Japan</h1>`);
 patch(`Loading official statistics for Kanagawa Prefecture…`, `Loading official statistics for Japan…`);
-patch(`title="Back to Kanagawa">Reset</button>`, `title="Back to all of Japan">Reset</button>`);
+patch(`title="Start over: the whole map, search cleared">Start over</button>`, `title="Start over: all of Japan, search cleared">Start over</button>`);
 patch(`<li>Kanagawa Prefecture, <a href="https://www.pref.kanagawa.jp/docs/k2w/cnt/f4695/index.html">`, `<li>Ministry of Internal Affairs and Communications, <a href="https://www.soumu.go.jp/main_sosiki/jichi_gyousei/daityo/jinkou_jinkoudoutai-setaisuu.html">resident register population</a> (住民基本台帳), 1 Jan 2014 to 1 Jan 2026: total, Japanese and foreign residents by municipality, all of Japan.</li>
         <li>MLIT National Land Numerical Information: municipal boundaries (N03, 1 Jan 2026) and official land prices (L01 地価公示 1 Jan 2026, L02 地価調査 1 Jul 2026) for all prefectures. Hazard-zone shares (A40, A31a-25 with the national-river files, A33-25) are computed prefecture by prefecture; the panel says where they are not done yet.</li>
         <li>Kanagawa Prefecture, <a href="https://www.pref.kanagawa.jp/docs/k2w/cnt/f4695/index.html">`);

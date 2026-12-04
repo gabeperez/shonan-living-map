@@ -223,7 +223,7 @@ function profile(q, E) {
   });
   const f = val(E, 'foreign', q);
   const lead = `<b>${esc(E.label)}</b>, ${esc(pref)}: ${fmt(val(E, 'population', q))} residents, ${fmt(f)} of them foreign nationals (${pct(val(E, 'foreign_share', q), 1)}).`;
-  const table = `<div class="ask-scroll"><table class="t ask-t"><thead><tr><th></th><th class="n">${esc(E.label)}</th><th class="n">Rank in ${esc(pref)}</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r[0])}</td><td class="n">${esc(r[1])}</td><td class="n note">${esc(r[2])}</td></tr>`).join('')}</tbody></table></div>`;
+  const table = `<div class="ask-scroll"><table class="t ask-t"><thead><tr><th></th><th class="n">${esc(E.label)}</th><th class="n">Rank in ${esc(pref)}</th></tr></thead><tbody>${rows.map(r => `<tr><th scope="row">${esc(r[0])}</th><td class="n">${esc(r[1])}</td><td class="n note">${esc(r[2])}</td></tr>`).join('')}</tbody></table></div>`;
   const notes = [esc(PROFILE_SRC)];
   if (E.note) notes.unshift(esc(E.note));
   const nm = E.label;
@@ -246,7 +246,7 @@ function shortlist(q, E) {
   const units = ms.map(m => ({kind: 'muni', id: m.c, pp: m.pp, label: muniName(m), munis: [m]}));
   const cols = ['foreign_share', 'hazard_any', 'quake', 'land_price', 'rent'];
   const lead = `${units.length} ${units.length === 1 ? 'town' : 'towns'} in ${esc(E.label)}${applied.length ? ' ' + applied.join(', ') : ''}${many ? ', the 15 largest shown' : ''}. "Best" depends on what you want, so here are the main figures side by side; tap a column question below to rank by it.`;
-  const table = `<div class="ask-scroll"><table class="t ask-t"><thead><tr><th></th>${cols.map(k => `<th class="n">${esc(PROFILE_H[k])}</th>`).join('')}</tr></thead><tbody>${units.map(u => `<tr><td><button type="button" class="ask-go" data-ask-go="muni:${u.id}">${esc(u.label)}</button></td>${cols.map(k => { const v = val(u, k, q); return `<td class="n">${esc(v == null ? (k === 'hazard_any' && !hzFull(u.pp) ? 'not computed' : '–') : fmtV(k, v).replace(' of land', ''))}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const table = `<div class="ask-scroll"><table class="t ask-t"><thead><tr><th></th>${cols.map(k => `<th class="n">${esc(PROFILE_H[k])}</th>`).join('')}</tr></thead><tbody>${units.map(u => `<tr><th scope="row"><button type="button" class="ask-go" data-ask-go="muni:${u.id}">${esc(u.label)}</button></th>${cols.map(k => { const v = val(u, k, q); return `<td class="n">${esc(v == null ? (k === 'hazard_any' && !hzFull(u.pp) ? 'not computed' : '–') : fmtV(k, v).replace(' of land', ''))}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
   const where = E.kind === 'pref' ? `in ${E.label}` : `in ${E.label}`;
   const sea = q.filters.near_sea ? ' near the sea' : '';
   return {html: `<p>${lead}</p>${table}${notesHtml([esc(PROFILE_SRC)])}${chipQ([`Safest towns${sea} ${where}`, `Cheapest rent${sea} ${where}`, `Lowest land price${sea} ${where}`, `Highest foreign share ${where}`])}`,
@@ -408,7 +408,7 @@ function compare(q) {
     lead = `${esc(METRIC_NAME[main] ? METRIC_NAME[main][0].toUpperCase() + METRIC_NAME[main].slice(1) : main)}: ` + vals.map(x => `<b>${esc(x.E.label)}</b> ${fmtV(main, x.v)}`).join(', ') + '.';
     if (main === 'hazard_any') lead += ` Lower is safer: ${esc(vals[vals.length - 1].E.label)}.`;
   }
-  const table = `<div class="ask-scroll"><table class="t ask-t"><thead><tr><th></th>${head.map(h => `<th class="n">${esc(h)}</th>`).join('')}</tr></thead><tbody>${Es.map(E => `<tr><td><button type="button" class="ask-go" data-ask-go="${esc(E.kind + ':' + E.id)}">${esc(E.label)}</button></td>${ms.map(m => `<td class="n">${esc(cell(E, m))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const table = `<div class="ask-scroll"><table class="t ask-t"><thead><tr><th></th>${head.map(h => `<th class="n">${esc(h)}</th>`).join('')}</tr></thead><tbody>${Es.map(E => `<tr><th scope="row"><button type="button" class="ask-go" data-ask-go="${esc(E.kind + ':' + E.id)}">${esc(E.label)}</button></th>${ms.map(m => `<td class="n">${esc(cell(E, m))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   const notes = ['Residents and foreign share: resident register, 1 Jan 2026. Hazard zone: MLIT, share of land. Quake: J-SHIS 2024, chance of 6-lower+ in 30 years. Land: 地価公示 2026 median residential point. Rent paid: 2023 Housing and Land Survey' + (q.filters.layout !== 'any' ? `, ${q.filters.layout}-size homes` : ', all sizes') + '.'];
   Es.filter(E => E.munis.length > 1).forEach(E => notes.push(`${esc(E.label)} sums ${E.munis.length} municipalities; land price and rent are the median of their town figures.`));
   Es.filter(E => E.note).forEach(E => notes.push(esc(E.note)));
@@ -507,13 +507,15 @@ const boxOf = pts => pts.reduce((b, p) => [Math.min(b[0], p[0]), Math.min(b[1], 
 window.askPins = function () {
   const P = window.ASK_HL; if (!P || !P.length) return [];
   const C = API.C; // theme colours, replaced when the theme changes
-  const z = S.level === 'japan' ? 150000 : S.level === 'pref' || S.level === 'region' ? 36000 : 3200;
+  // tall enough to clear the blocks around them, short enough to stay on screen below the map controls
+  const z = S.level === 'japan' ? 150000 : S.level === 'pref' || S.level === 'region' ? 9000 : 3200;
   const pos = p => [p.xy[0], p.xy[1], z];
   return [
     new deck.LineLayer({id: 'ask-l', data: P, getSourcePosition: p => [p.xy[0], p.xy[1], 0], getTargetPosition: pos, getColor: [...C.ink, 220], getWidth: 2, widthUnits: 'pixels'}),
-    new deck.ScatterplotLayer({id: 'ask-d', data: P, getPosition: pos, getRadius: 11, radiusUnits: 'pixels', getFillColor: [...C.acc, 255], getLineColor: [...C.panel, 255], stroked: true, lineWidthMinPixels: 2}),
+    new deck.ScatterplotLayer({id: 'ask-d', data: P, getPosition: pos, getRadius: 11, radiusUnits: 'pixels', getFillColor: [...C.acc, 255], getLineColor: [...C.panel, 255], stroked: true, lineWidthMinPixels: 2, billboard: true}),
     new deck.TextLayer({id: 'ask-n', data: P, getPosition: pos, getText: p => String(p.n), getSize: 12, getColor: [...C.panel, 255], fontWeight: 700, characterSet: 'auto'}),
-    new deck.TextLayer({id: 'ask-t', data: P.slice(0, 5), getPosition: pos, getText: p => p.label, getSize: 12, getPixelOffset: [0, -20], getColor: [...C.ink, 255], characterSet: 'auto',
+    // names for the top three only: the rest cluster together and their labels collide
+    new deck.TextLayer({id: 'ask-t', data: P.slice(0, 3), getPosition: pos, getText: p => p.label, getSize: 12, getPixelOffset: [0, -20], getColor: [...C.ink, 255], characterSet: 'auto',
       outlineWidth: 3, outlineColor: [...C.panel, 255], fontSettings: {sdf: true}}),
   ];
 };
