@@ -17,8 +17,7 @@ Inputs (fetch_sources.sh):
   raw/n03_26/<pp>/*.geojson     MLIT N03 administrative boundaries, 1 Jan 2026
   raw/jshis/P-Y2024-MAP-AVR-TTL_MTTL.zip  J-SHIS 2024, all-Japan 250 m mesh CSV (streamed)
   out/national/mic.json         MIC resident register by municipality 2014-2026 (build_mic.py)
-  ../raw/isa/extracted/000040472266_all.csv  ISA 31 Dec 2025, municipality x nationality x status
-                                (../build/isa_extract.py with prefecture "" on the Power Pivot workbook)
+  ../raw/isa/extracted/        ISA municipality x nationality x status, newest release (../build/isa_t2.py)
   ../raw/post/latest.csv        geolonia japanese-addresses (MIT)
 
 Python 3 + shapely 2 + pyshp; mapshaper 0.6.121 (npx).
@@ -79,7 +78,8 @@ def isa_rows():
     global ISA_ROWS
     if ISA_ROWS is None:
         ISA_ROWS = {}
-        for r in csv.DictReader(open(os.path.join(PROJ, 'raw', 'isa', 'extracted', '000040472266_all.csv'), encoding='utf-8')):
+        import isa_t2
+        for r in isa_t2.rows(isa_t2.latest()['id']):
             ISA_ROWS.setdefault(r['市区町村コード'][:2], []).append((r['市区町村コード'], r['国籍・地域'], r['在留資格'], int(r['在留外国人数'])))
     return ISA_ROWS
 

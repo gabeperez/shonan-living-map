@@ -305,8 +305,10 @@ patch(`  refresh(); trackNav();
 }`, `  refresh(); if (NAT) natUrl(); trackNav();
 }`);
 patch("const crumbs = [`<button data-nav=\"pref\">Kanagawa</button>`];", "const crumbs = NAT ? natCrumbs() : [`<button data-nav=\"pref\">Kanagawa</button>`];");
-patch(`  CHARTS.clear();\n`, `  CHARTS.clear();\n  if (NAT) { const nb = natBody(cp, op, chp); if (nb != null) { $('body').innerHTML = nb; drawCharts(); legend(); return; } }\n`);
+patch(`  CHARTS.clear();\n`, `  CHARTS.clear();\n  if (NAT) { const nb = natBody(cp, op, chp); if (nb != null) { $('body').innerHTML = withProfile(nb); drawCharts(); legend(); return; } }\n`);
 patch(`  $('body').innerHTML = fn[li](cp, op, chp) +`, `  $('body').innerHTML = (NAT ? natPrefix() : '') + fn[li](cp, op, chp) +`);
+// a picked nationality or visa group: its profile leads the Residents panel
+patch(`  $('body').innerHTML = (NAT ? natPrefix() : '') + fn[li](cp, op, chp) + (S.level === 'chome' && chp ? jshisBox(chp) : '');`, `  $('body').innerHTML = withProfile((NAT ? natPrefix() : '') + fn[li](cp, op, chp) + (S.level === 'chome' && chp ? jshisBox(chp) : ''));`);
 patch(`go(n === 'pref' ? {level: 'pref'} :`, `go(n === 'japan' ? {level: 'japan'} : n === 'pref' ? {level: 'pref', region: null} :`);
 patch(`  if (k === 'c') go({level: 'city', city: v});`, `  if (k === 'p') go({level: 'pref', pref: v}); else if (k === 'r') go(regionNav(v)); else if (k === 'c') go({level: 'city', city: v});`);
 patch(`go({level: 'pref'}); });`, `go({level: NAT ? 'japan' : 'pref'}); });`);

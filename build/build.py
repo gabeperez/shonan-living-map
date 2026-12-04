@@ -5,9 +5,9 @@ Sources:
   census2025/t2_14.csv      e-Stat, 2025 Census small-area Table 2 (1 Oct 2025, published 1 Dec 2026) -> *25 properties
   bound/<code>/*.shp        e-Stat 2020 small-area boundaries (JGD2011)
   pref/<year>.xlsx          Kanagawa Prefecture, foreign residents by municipality x nationality (Jan 1)
-  isa/000040228086.xlsx     Immigration Services Agency, residents by municipality x nationality x status (Jun 2024) -> isa
-  isa/extracted/000040472266_14.csv  same table for 31 Dec 2025, pulled out of the Power Pivot workbook
-                            000040472266.xlsx by build/isa_extract.py -> isaLatest
+  isa/extracted/            Immigration Services Agency, residents by municipality x nationality x status, every
+                            release (build/scrapers/isa_releases.py, read with build/isa_t2.py): 30 Jun 2024 -> isa,
+                            newest release -> isaLatest
   pop_2026_01.xlsx          Kanagawa population estimate, 1 Jan 2026 (kept on 1 Jan to match the foreign-resident counts)
   n03_2026/<pp>/            MLIT National Land Numerical Info N03 admin boundaries, 1 Jan 2026 edition
   n02_25/                   MLIT NLNI N02 railways and stations, 2025 edition
@@ -114,15 +114,13 @@ for path in sorted(glob.glob(R('pref', '*.xlsx'))):
             top13_2026[c] = list(zip(names, nums))
 print('trend munis', len(trend), 'years', sorted({y for t in trend.values() for y in t}), file=sys.stderr)
 
-# ---------- ISA nationality x status: 2024-06 flat file, 2025-12 extracted from the Power Pivot model ----------
-def isa_rows_2406():
-    wb = openpyxl.load_workbook(R('isa', '000040228086.xlsx'), read_only=True, data_only=True)
-    for i, r in enumerate(wb['令和６年６月末'].iter_rows(values_only=True)):
-        if i == 0 or not r[0] or not str(r[0]).startswith('14'): continue
-        yield r[0], r[3], r[4], num(r[5])
+# ---------- ISA nationality x status: 2024-06 and the newest release ----------
+import isa_t2
+ISA_REL = {r['date']: r for r in isa_t2.releases()}
+ISA_LATEST = isa_t2.latest()
 
-def isa_rows_csv(path):
-    for r in csv.DictReader(open(path, encoding='utf-8')):
+def isa_rows_t2(rel):
+    for r in isa_t2.rows(rel['id']):
         if r['市区町村コード'].startswith('14'):
             yield r['市区町村コード'], r['国籍・地域'], r['在留資格'], num(r['在留外国人数'])
 
@@ -142,8 +140,8 @@ def load_isa(rows):
     d.setdefault('natreg', {})[nat] = rg
   return isa
 
-isa = load_isa(isa_rows_2406())
-isa_latest = load_isa(isa_rows_csv(R('isa', 'extracted', '000040472266_14.csv')))
+isa = load_isa(isa_rows_t2(ISA_REL['2024-06-30']))
+isa_latest = load_isa(isa_rows_t2(ISA_LATEST))
 print('isa', sum(d['total'] for d in isa.values()), 'isaLatest', sum(d['total'] for d in isa_latest.values()), file=sys.stderr)
 
 def nat_en(n): return NAT_EN.get(n, n)
@@ -332,7 +330,7 @@ json.dump(list(seen.values()), open(os.path.join(OUT, 'stations.json'), 'w'), en
 meta = {
     'groups': [[g, label] for g, label, _ in GROUPS],
     'kanaTrend': trend.get('14000', {}),
-    'isaPeriod': {'isa': '2024-06-30', 'isaLatest': '2025-12-31'},
+    'isaPeriod': {'isa': '2024-06-30', 'isaLatest': ISA_LATEST['date']},
     'census2025': {'date': '2025-10-01', 'published': '2026-12-01', 'table': '令和7年国勢調査 小地域集計 第2表 (e-Stat statInfId 000040527785)',
                    'note': '2025 figures joined onto 2020 small-area outlines by code; 2025 boundaries not yet published',
                    'matched': matched25, 'gone': gone25, 'unmatched': unmatched25,

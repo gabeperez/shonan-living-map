@@ -1,0 +1,80 @@
+{
+ "source": "ISA 在留外国人統計 t2 via e-Stat (statsCode 00250012)",
+ "releases": [
+  {
+   "id": "000040186957",
+   "date": "2023-12-31",
+   "title": "23-12-t2_在留外国人統計テーブルデータ（国籍・地域別　在留資格別　市区町村別）",
+   "released": "2024-07-05",
+   "format": "sheet",
+   "cells": 215063,
+   "total": 3410992,
+   "check": {
+    "pivotMunicipalities": 1827,
+    "mismatches": 0,
+    "pivotGrandTotal": 3410992,
+    "notInPivot": 8125
+   }
+  },
+  {
+   "id": "000040228086",
+   "date": "2024-06-30",
+   "title": "24-06-t2_在留外国人統計テーブルデータ（国籍・地域別　在留資格別　市区町村別）",
+   "released": "2024-12-13",
+   "format": "sheet",
+   "cells": 220295,
+   "total": 3588956,
+   "check": {
+    "pivotMunicipalities": 1826,
+    "mismatches": 0,
+    "pivotGrandTotal": 3588956,
+    "notInPivot": 0
+   }
+  },
+  {
+   "id": "000040292373",
+   "date": "2024-12-31",
+   "title": "24-12-t2_在留外国人統計テーブルデータ（国籍・地域別　在留資格別　市区町村別）",
+   "released": "2025-07-11",
+   "format": "powerpivot",
+   "cells": 224925,
+   "total": 3768977,
+   "check": {
+    "pivotMunicipalities": 1891,
+    "mismatches": 0,
+    "pivotGrandTotal": 3768977,
+    "notInPivot": 0
+   }
+  },
+  {
+   "id": "000040379766",
+   "date": "2025-06-30",
+   "title": "25-06-t2_在留外国人統計テーブルデータ（国籍・地域別　在留資格別　市区町村別）",
+   "released": "2025-12-12",
+   "format": "powerpivot",
+   "cells": 232425,
+   "total": 3956619,
+   "check": {
+    "pivotMunicipalities": 1891,
+    "mismatches": 0,
+    "pivotGrandTotal": 3956619,
+    "notInPivot": 0
+   }
+  },
+  {
+   "id": "000040472266",
+   "date": "2025-12-31",
+   "title": "25-12-t2_在留外国人統計テーブルデータ（国籍・地域別　在留資格別　市区町村別）",
+   "released": "2026-07-10",
+   "format": "powerpivot",
+   "cells": 237881,
+   "total": 4125395,
+   "check": {
+    "pivotMunicipalities": 1891,
+    "mismatches": 0,
+    "pivotGrandTotal": 4125395,
+    "notInPivot": 0
+   }
+  }
+ ]
+}

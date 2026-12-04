@@ -4,7 +4,7 @@ One row per municipality with the figures the Ask executor ranks on, so a questi
 small file instead of 47 prefecture files with geometry. Every number is copied or aggregated from the same
 sources the map uses; nothing is estimated.
 
-  nationality and residence status: ISA 31 Dec 2025, full municipality x nationality x status table (the map's
+  nationality and residence status: ISA, newest release (build/isa_t2.py), full municipality x nationality x status table (the map's
       p/<pp>.json keeps only the top 30 nationalities and top 20 statuses per town; this keeps all of them)
   population, foreign residents, trend: MIC resident register (web/p/<pp>.json, 1 Jan 2014-2026)
   census: 2020 and 2025 Census municipality totals (web/p)
@@ -25,6 +25,7 @@ WEB = os.path.join(HERE, 'web')
 OUT = os.path.join(HERE, 'out', 'ask')
 sys.path.insert(0, os.path.join(PROJ, 'build'))
 from isa_tables import NAT_EN, STATUS_EN, ST2G, GROUPS, REGION  # noqa: E402
+import isa_t2  # noqa: E402
 
 HZ_KEYS = ['tsu', 'tsu2', 'flood', 'flood05', 'slide', 'slideRed', 'any', 'eq60', 'eq55', 'collapse', 'collapseFlow', 'collapseErosion', 'flood3', 'floodPlan', 'dur12h', 'dur1d', 'dur3d', 'dur1w']
 KEEP_HZ = ['any', 'tsu', 'tsu2', 'flood', 'flood05', 'flood3', 'slide', 'slideRed', 'eq60', 'eq55']
@@ -35,7 +36,7 @@ housing14 = json.load(open(os.path.join(PROJ, 'site', 'data', 'housing.json')))
 
 # ---- ISA, full table ----
 nat_tot, st_tot, nat_reg, cells_nat, cells_st, isa_total = {}, {}, {}, {}, {}, {}
-for r in csv.DictReader(open(os.path.join(PROJ, 'raw', 'isa', 'extracted', '000040472266_all.csv'), encoding='utf-8')):
+for r in isa_t2.rows(isa_t2.latest()['id']):
     c, natraw, straw, n = r['市区町村コード'], r['国籍・地域'], r['在留資格'], int(r['在留外国人数'])
     isa_total[c] = isa_total.get(c, 0) + n
     if '：' not in natraw: continue

@@ -53,6 +53,7 @@ input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .crumbs button:hover{text-decoration:underline}
 .crumbs span{color:var(--mute)}
 .crumbrow{display:flex;align-items:flex-start;gap:8px}.crumbrow .crumbs{flex:1;min-width:0}
+.ctx-h{margin-top:28px;padding-top:14px;border-top:1px solid var(--rule)}
 .place{margin:4px 0 2px}.place h1{margin-top:2px}
 /* hold room for the headline, summary and figures that fill in a moment after load, so nothing below jumps (CLS) */
 #title,#lede{min-height:2lh}
@@ -208,7 +209,7 @@ button.row[aria-pressed=true] .t{font-weight:700}
   .hint{left:10px;bottom:26px;max-width:calc(100% - 205px);font-size:12.5px;gap:2px 10px}
   .mapctl{grid-auto-flow:column;top:10px;right:10px;gap:5px}
   .zoomctl{right:10px;top:max(calc(50% - 44px),64px)}
-  .app.sheet-full .zoomctl{display:none}
+  .app.sheet-full .zoomctl,.app.sheet-full .legend,.app.sheet-full .hint{display:none}
   /* the sticky handle and tabs must not cover the control that has keyboard focus (WCAG 2.4.11) */
   .panel{scroll-padding-top:120px}
   .mapctl button{min-width:44px;padding:0 8px}
@@ -706,13 +707,125 @@ document.addEventListener('pointerdown', e => { const d = dlg(); if (d.open && !
 
 // panel pieces for a selection
 function whoHere(p, where, small) {
-  if (!isSel()) return '';
+  if (!isSel() || !(S.level === 'oaza' || S.level === 'chome')) return '';
   const w = whoSel(), c = whoCount(p);
   let h = `<div class="sel-card"><p><b>${esc(whoLabel())}</b>: ${fmt(c)} in ${esc(where)} (${c != null && p.pop ? (c && c / p.pop * 100 < 0.01 ? 'under 0.01%' : pct(c / p.pop * 100, 2)) : '–'} of residents, ISA ${ISA_DATE}).</p>`;
   if (w.cols.length >= 2) { const vs = w.cols.map(col => colCount(p, col)); h += bars(w.cols.map((col, i) => ({label: col.label, v: vs[i], txt: fmt(vs[i])})), Math.max(1, ...vs.map(v => v || 0))); }
   if (small) h += '<p class="note">Nationality and visa status are published per town only, so the neighbourhood blocks show all foreign residents.</p>';
   return h + '</div>';
 }
+// group profile: when a nationality, region or visa group is picked, the Residents panel describes that group first,
+// next to all residents and all foreign residents here, in the prefecture and in Japan (ISA counts throughout)
+// small groups need a third decimal, or 0.021% and 0.018% both read 0.02%
+const shareTxt = v => v == null || isNaN(v) ? '–' : v > 0 && v < 0.001 ? (__JA ? '0.001%未満' : 'under 0.001%') : pct(v, v < 0.1 ? 3 : v < 1 ? 2 : 1);
+function profArea() {
+  if (S.level === 'japan') return W.got.has('japan') ? {p: natAll(), where: __JA ? '日本' : 'Japan', kind: 'j'} : null;
+  if (S.level === 'pref' || S.level === 'region') { const pp = D.prefP && D.prefP[S.pref]; return pp ? {p: pp, where: __JA ? pp.ja || pp.en : pp.en, kind: 'p'} : null; }
+  if (S.level === 'city') { const c = typeof muniP === 'function' && muniP(S.city); return c ? {p: c, where: short(c), kind: 'm'} : null; }
+  return null;
+}
+function areaStats(key, pop) {
+  const w = whoSel(), a = W.a[key];
+  if (!a) return null;
+  const sel = sumCells(a, w.nm, w.sm), fo = sumCells(a, null, null);
+  return {sel, fo, pop, ofPop: pop ? sel / pop * 100 : null, ofFo: fo ? sel / fo * 100 : null};
+}
+function whoProfile() {
+  const ar = profArea(), w = whoSel();
+  if (!ar || !w.ok) return '';
+  const {p, where, kind} = ar, key = akey(p);
+  const here = areaStats(key, p.pop);
+  if (!here) return '';
+  const ppCode = kind === 'm' ? String(p.c).slice(0, 2) : kind === 'p' ? key : null, ppP = ppCode && D.prefP ? D.prefP[ppCode] : null;
+  const pref = kind === 'm' && ppP ? areaStats(ppCode, ppP.pop) : null;
+  const jp = kind !== 'j' && W.got.has('japan') ? areaStats(natAll().p, D.japan.national.pop) : null;
+  const noun = groupNoun(), Noun = noun[0].toUpperCase() + noun.slice(1);
+  $('title').textContent = __JA ? `${where}：${noun}${fmt(here.sel)}人` : `${where}: ${fmt(here.sel)} ${noun}`;
+  const cmp = [pref && `${__JA ? ppP.ja || ppP.en : ppP.en} ${shareTxt(pref.ofPop)}`, jp && `${__JA ? '全国' : 'Japan'} ${shareTxt(jp.ofPop)}`].filter(Boolean).join(__JA ? '、' : ', ');
+  $('lede').textContent = __JA ? `住民の${shareTxt(here.ofPop)}${cmp ? `（${cmp}）` : ''}、外国人住民の${shareTxt(here.ofFo)}。出入国在留管理庁、${ISA_DATE}。`
+    : `${shareTxt(here.ofPop)} of all residents${cmp ? ` (${cmp})` : ''} and ${shareTxt(here.ofFo)} of foreign residents. Immigration Services Agency, ${ISA_DATE}.`;
+  let h = `<div class="figs"><div class="fig"><b>${fmt(here.sel)}</b><small>${esc(noun)}</small></div><div class="fig"><b>${shareTxt(here.ofPop)}</b><small>${__JA ? '住民に占める割合' : 'of all residents'}</small></div><div class="fig"><b>${shareTxt(here.ofFo)}</b><small>${__JA ? '外国人住民に占める割合' : 'of foreign residents'}</small></div></div>`;
+  // here, the prefecture and Japan side by side, like the Life table
+  const cols = [[__JA ? 'ここ' : 'Here', here], pref && [__JA ? ppP.ja || ppP.en : ppP.en, pref], jp && [__JA ? '全国' : 'Japan', jp]].filter(Boolean);
+  const row = (label, f) => `<tr><th scope="row">${esc(label)}</th>${cols.map(([, st]) => `<td class="n">${f(st)}</td>`).join('')}</tr>`;
+  h += `<table class="t life-t"><thead><tr><td></td>${cols.map(([n]) => `<th scope="col" class="n">${esc(n)}</th>`).join('')}</tr></thead><tbody>`
+    + row(Noun, st => fmt(st.sel)) + row(__JA ? '住民に占める割合' : 'Share of all residents', st => shareTxt(st.ofPop))
+    + row(__JA ? '外国人住民に占める割合' : 'Share of foreign residents', st => shareTxt(st.ofFo)) + row(__JA ? '外国人住民（全体）' : 'All foreign residents', st => fmt(st.fo))
+    + `</tbody></table>`;
+  // how concentrated: this area's rate against Japan's, and the town's rank in its prefecture
+  const notes = [];
+  if (jp && jp.ofPop && here.ofPop != null) { const r = here.ofPop / jp.ofPop; notes.push(__JA ? `人口あたりでは全国平均の${r.toFixed(1)}倍。` : `Per resident, ${r >= 1 ? `${r.toFixed(1)}× the national rate` : `${r.toFixed(2)}× the national rate`}.`); }
+  if (kind === 'm') {
+    const keys = Object.keys(W.a).filter(k => k.length === 5 && k.startsWith(ppCode));
+    const counts = keys.map(k => sumCells(W.a[k], w.nm, w.sm)).sort((x, y) => y - x), rank = counts.findIndex(v => v <= here.sel) + 1;
+    if (rank > 0 && here.sel > 0) { const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({1: 'st', 2: 'nd', 3: 'rd'})[n % 10] || 'th'); notes.push(__JA ? `${ppP ? ppP.ja || ppP.en : ''}の${keys.length}市区町村中、人数で${rank}位。` : `${ord(rank)} of ${keys.length} towns in ${ppP ? ppP.en : 'the prefecture'} by number.`); }
+  }
+  if (notes.length) h += `<p class="note">${notes.join(' ')}</p>`;
+  h += profTrend(kind, key, ppCode, ppP, where, noun);
+  // several groups picked: each one here
+  if (w.cols.length >= 2) { const vs = w.cols.map(col => colCount(p, col)); h += `<h2>${__JA ? 'グループ別' : 'Each group here'}</h2>` + bars(w.cols.map((col, i) => ({label: col.label, v: vs[i], txt: fmt(vs[i])})), Math.max(1, ...vs.map(v => v || 0))); }
+  const a = W.a[key], I = W.idx;
+  if (w.nm && !w.sm) {
+    // nationalities picked: their visa mix next to all foreign residents here
+    const g = {}, gAll = {}; let tot = 0, totAll = 0;
+    for (let i = 0; i < a.length; i += 3) { const gk = I.sts[a[i + 1]].g, v = a[i + 2]; gAll[gk] = (gAll[gk] || 0) + v; totAll += v; if (w.nm[a[i]]) { g[gk] = (g[gk] || 0) + v; tot += v; } }
+    if (tot) h += `<h2>${__JA ? `在留資格の内訳：${esc(noun)}と外国人住民全体` : `Visa mix: ${esc(noun)} and all foreign residents`}</h2><table class="t life-t"><thead><tr><td></td><th scope="col" class="n">${esc(__JA ? '選択' : 'This group')}</th><th scope="col" class="n">${__JA ? '外国人全体' : 'All foreign'}</th></tr></thead><tbody>`
+      + GROUPS.filter(([k]) => g[k] || gAll[k]).map(([k, l]) => `<tr><th scope="row">${esc(l)}</th><td class="n">${pct((g[k] || 0) / tot * 100, 0)}</td><td class="n">${pct((gAll[k] || 0) / totAll * 100, 0)}</td></tr>`).join('') + '</tbody></table>';
+  } else if (w.sm && !w.nm) {
+    // visa groups picked: which nationalities hold them here
+    const n = {}; let tot = 0;
+    for (let i = 0; i < a.length; i += 3) if (w.sm[a[i + 1]]) { n[a[i]] = (n[a[i]] || 0) + a[i + 2]; tot += a[i + 2]; }
+    const top = Object.entries(n).sort((x, y) => y[1] - x[1]).slice(0, 10);
+    if (top.length) h += `<h2>${__JA ? '国籍の内訳' : 'Nationalities in this group'}</h2>` + bars(top.map(([i, v]) => { const x = I.nats[i]; return {label: __JA ? x.ja : x.en, v, txt: `${fmt(v)} (${pct(v / tot * 100, 0)})`, who: 'nat:' + x.en, sel: whoHas('nat:' + x.en)}; }), top[0][1]);
+  }
+  if (kind === 'm' && SHONAN.includes(p.c)) h += `<p class="note">${__JA ? '国籍・在留資格は市区町村単位でのみ公表されているため、地区の色分けは外国人住民全体です。' : 'Nationality and visa status are published per town only, so the neighbourhood blocks show all foreign residents.'}</p>`;
+  return `<div class="profile">${h}</div><h2 class="ctx-h">${__JA ? `参考：${esc(where)}の外国人住民全体` : `For context: all foreign residents in ${esc(where)}`}</h2>`;
+}
+// half-yearly ISA history (w/h/*.json): per area a flat list [nat, status, n_release0 … n_releaseK, …]
+const HIST = {dates: null, a: {}, na: {}, got: new Set(), busy: false};  // na: releases where ISA pooled a small town away (unknown, not 0)
+function histEnsure(pp) {
+  const need = ['japan', pp].filter(k => k && !HIST.got.has(k));
+  if (!need.length || HIST.busy) return;
+  HIST.busy = true;
+  Promise.all(need.map(k => jget(`w/h/${k}.json`).then(d => { HIST.dates = d.dates; Object.assign(HIST.a, d.a); if (d.na) Object.assign(HIST.na, d.na); HIST.got.add(k); })))
+    .then(() => { HIST.busy = false; if (isSel()) refresh(); }).catch(() => { HIST.busy = false; HIST.got.add('err'); });
+}
+function histSeries(key, nm, sm) {
+  const a = HIST.a[key], n = HIST.dates ? HIST.dates.length : 0;
+  if (!a || !n) return null;
+  const st = 2 + n, sel = new Array(n).fill(0), fo = new Array(n).fill(0);
+  for (let i = 0; i < a.length; i += st) { const hit = (!nm || nm[a[i]]) && (!sm || sm[a[i + 1]]); for (let r = 0; r < n; r++) { const v = a[i + 2 + r]; fo[r] += v; if (hit) sel[r] += v; } }
+  for (const r of HIST.na[key] || []) { sel[r] = null; fo[r] = null; }
+  return {sel, fo};
+}
+const histX = d => { const [y, m] = d.split('-').map(Number); return y + (m - 1) / 12; };
+const histLab = d => { const [y, m] = d.split('-').map(Number); return (__JA ? `${String(y).slice(2)}年${m}月` : `${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1]} ${String(y).slice(2)}`); };
+function profTrend(kind, key, ppCode, ppP, where, noun) {
+  if (!HIST.got.has('japan') || (ppCode && !HIST.got.has(ppCode))) {
+    if (HIST.got.has('err')) return '';
+    histEnsure(ppCode); return `<p class="note">${__JA ? '推移を読み込み中…' : 'Loading the trend…'}</p>`;
+  }
+  const w = whoSel(), D2 = HIST.dates, xs = D2.map(histX), lab = new Map(xs.map((x, i) => [x, histLab(D2[i])]));
+  const sumAll = (keys) => { const out = {sel: D2.map(() => 0), fo: D2.map(() => 0)}; keys.forEach(k => { const t = histSeries(k, w.nm, w.sm); if (t) t.sel.forEach((v, i) => { out.sel[i] += v; out.fo[i] += t.fo[i]; }); }); return out; };
+  const prefKeys = Object.keys(HIST.a).filter(k => k.length === 2);
+  const here = kind === 'j' ? sumAll(prefKeys) : histSeries(key, w.nm, w.sm);
+  if (!here) return '';
+  const jp = kind !== 'j' ? sumAll(prefKeys) : null;
+  const pref = kind === 'm' ? histSeries(ppCode, w.nm, w.sm) : null;
+  const i0 = here.sel.findIndex(v => v != null), first = here.sel[i0], last = here.sel[here.sel.length - 1], chg = first ? (last / first - 1) * 100 : null;
+  const xspec = {ticks: xs, xlab: x => lab.get(x) || ''};
+  let h = `<h2>${__JA ? `${esc(noun)}の推移` : `${esc(noun[0].toUpperCase() + noun.slice(1))} over time`}</h2>`
+    + chartBox({label: noun, lines: [{name: __JA ? `${where}の人数` : `Number in ${where}`, years: xs, values: here.sel, color: 'var(--bar)'}], fmt: v => fmt(v), ...xspec})
+    + `<p class="note">${__JA ? `${histLab(D2[i0])}は${fmt(first)}人、${histLab(D2[D2.length - 1])}は${fmt(last)}人${chg != null ? `（${chg >= 0 ? '+' : ''}${chg.toFixed(0)}%）` : ''}。` : `${fmt(first)} in ${histLab(D2[i0])}, ${fmt(last)} in ${histLab(D2[D2.length - 1])}${chg != null ? ` (${chg >= 0 ? '+' : ''}${chg.toFixed(0)}%)` : ''}.`} ${__JA ? '出入国在留管理庁、半年ごと。' : 'Immigration Services Agency, every six months.'}</p>`;
+  // share of foreign residents uses the same ISA table on both sides, so it is comparable across releases and places
+  const share = t => t.sel.map((v, i) => t.fo[i] ? v / t.fo[i] * 100 : null);
+  const lines = [{name: __JA ? 'ここ' : 'Here', years: xs, values: share(here), color: 'var(--bar)'}];
+  if (pref) lines.push({name: ppP ? (__JA ? ppP.ja || ppP.en : ppP.en) : ppCode, years: xs, values: share(pref), color: 'var(--acc)'});
+  if (jp) lines.push({name: __JA ? '全国' : 'Japan', years: xs, values: share(jp), color: 'var(--mute)'});
+  h += `<h2>${__JA ? '外国人住民に占める割合の推移' : 'Share of foreign residents over time'}</h2>` + chartBox({label: __JA ? '外国人住民に占める割合' : 'Share of foreign residents', lines, fmt: v => shareTxt(v), ...xspec});
+  return h;
+}
+function withProfile(html) { return isSel() && S.lens === 'res' && html ? whoProfile() + html : html; }
 function whoCompare(list, head, nameOf, goOf) {
   const w = whoSel(); if (w.cols.length < 2) return '';
   const cols = w.cols.slice(0, 4), ov = S.metric === 'overlap';
@@ -778,16 +891,18 @@ function measureName(kind) {
   const nn = kind === 'o' || kind === 'k' ? whoNoun(kind) : n;
   return ({share: S.who === 'jp' ? 'Japanese share of residents' : 'share of residents', count: nn, density: nn + ' per km²', growth: 'growth 2021 to 2026', overlap: `overlap: smaller share of each group's ${whoScope()} total`})[m];
 }
+// the picked group as a noun: "residents from United Kingdom", "residents from China (Technical interns)", 英国の住民
+function groupNoun() {
+  if (__JA) return whoLabel() + 'の住民';
+  const w = whoSel(), n = orList(w.nt.map(tokLabel)), v = orList(w.vt.map(tokLabel));
+  return (n ? 'residents from ' + n : 'residents') + (v ? ` (${v})` : '');
+}
 // legend title: name the group on the map ("Residents from United States as % of all residents"), never a bare "residents"
 function legendName(kind) {
   if (S.lens !== 'res') return measureName(kind);
   const m = kind === 'm' ? S.metric : smallMetric();
   if (m === 'overlap' || (S.who === 'everyone' && m === 'share')) return measureName(kind);
-  let g;
-  if (isSel() && kind === 'm') {
-    if (__JA) g = whoLabel() + 'の住民';
-    else { const w = whoSel(), n = orList(w.nt.map(tokLabel)), v = orList(w.vt.map(tokLabel)); g = (n ? 'Residents from ' + n : 'Residents') + (v ? ` (${v})` : ''); }
-  } else g = whoNoun(kind);
+  let g = isSel() && kind === 'm' ? groupNoun() : whoNoun(kind);
   if (!__JA) g = g[0].toUpperCase() + g.slice(1);
   if (__JA) return {share: g + 'の割合', count: g, density: g + '（1km²あたり）', growth: g + 'の増加率（2021〜2026年）'}[m] || measureName(kind);
   return {share: g + ' as % of all residents', count: g, density: g + ' per km²', growth: g + ', growth 2021 to 2026'}[m] || measureName(kind);
@@ -1264,8 +1379,9 @@ function drawChart(el) {
     const li = l.values.map((v, i) => v == null ? -1 : i).filter(i => i >= 0).pop();
     if (li != null && li >= 0) g += `<circle cx="${X(l.years[li])}" cy="${Y(l.values[li])}" r="3.5" fill="${l.color}"/>` + (spec.proj || labelled.some(y => Math.abs(y - Y(l.values[li])) < 14) ? '' : (labelled.push(Y(l.values[li])), `<text x="${X(l.years[li]) + 6}" y="${Y(l.values[li]) + 4}" style="fill:var(--ink);font-weight:600">${esc(spec.fmt(l.values[li]))}</text>`));
   });
-  const step = (y1 - y0) > 24 ? 10 : 5, ticks = [y0]; for (let y = Math.ceil((y0 + 2) / step) * step; y < y1 - 2; y += step) ticks.push(y); ticks.push(y1);
-  g += ticks.map(y => `<text x="${X(y)}" y="${Ht - 5}" text-anchor="${y === y0 ? 'start' : y === y1 ? 'end' : 'middle'}">${y}</text>`).join('');
+  const step = (y1 - y0) > 24 ? 10 : 5; let ticks = [y0]; for (let y = Math.ceil((y0 + 2) / step) * step; y < y1 - 2; y += step) ticks.push(y); ticks.push(y1);
+  if (spec.ticks) ticks = spec.ticks;
+  g += ticks.map(y => `<text x="${X(y)}" y="${Ht - 5}" text-anchor="${y === y0 ? 'start' : y === y1 ? 'end' : 'middle'}">${spec.xlab ? esc(spec.xlab(y)) : y}</text>`).join('');
   g += `<text x="${ml}" y="${mt + 10}">${esc(spec.fmt(vmax - pad))}</text>`;
   el.innerHTML = `<svg viewBox="0 0 ${W} ${Ht}" role="img" aria-label="${esc(spec.label || 'Trend chart')}">${g}</svg>`;
 }

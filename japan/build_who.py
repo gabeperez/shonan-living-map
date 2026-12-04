@@ -1,6 +1,7 @@
 """Who-to-map tables for the multi-select picker. Usage: python3 build_who.py
 
-Source: ISA 31 Dec 2025, municipality x nationality x residence status (raw/isa/extracted/000040472266_all.csv),
+Source: ISA 在留外国人統計 table t2, municipality x nationality x residence status, every half-yearly release
+(build/scrapers/isa_releases.py fetches them; build/isa_t2.py reads them). The newest release is the snapshot,
 the same table build_pref.py summarises. The map's p/<pp>.json keeps only each town's top 30 nationalities and a
 nationality x status-group cross for its top 8, so selections such as Colombian or "Americans on a Business
 Manager visa" need the full table. Every count here is a sum of ISA cells; nothing is estimated.
@@ -9,22 +10,33 @@ Manager visa" need the full table. Every count here is a sum of ISA cells; nothi
   web/w/<pp>.json    municipality cells for one prefecture
   ../site/data/who14.json   index + Kanagawa municipality cells, for the Kanagawa page (site/)
 
+History, every release (dates oldest first), on the snapshot's nationality and status index:
+  web/w/h/japan.json        {dates, a: {pp: series}}
+  web/w/h/<pp>.json         {dates, a: {municipality: series}, na: {municipality: [release positions not listed]}}
+A series is a flat array [nat, st, n_0, ..., n_K, nat, st, ...]: stride 2 + number of releases, 0 where absent.
+na lists releases that do not show a town at all (its 0s there mean unknown, not none): until 2024-06 ISA pooled
+towns of 10 or fewer foreign residents into one その他 row, and some codes are new (Hamamatsu's 2024 wards).
+Only codes in the newest release get a series; 99999 is 未定・不詳 in every release. Prefecture "99" holds people ISA could not place in a prefecture (未定・不詳, and the pooled
+その他 row in 2023-12 and 2024-06), so the prefectures sum to the national total.
+
 Cells are flat arrays [nationality index, status index, count, ...] (indexes into nats and sts).
 
 Region groups put nationalities, not people, into regions: Japan publishes nationality, not ethnicity. They follow
 ISA's own region codes where those fit (Africa, Oceania; Europe minus the Central Asian states ISA files under it)
 and split ISA's Asia and Americas into subregions; the members of each group are listed in the picker.
 """
-import csv, json, os, sys
+import json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJ = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(PROJ, 'build'))
 from isa_tables import NAT_EN, GROUPS  # noqa: E402
+import isa_t2  # noqa: E402
 
-SRC = os.path.join(PROJ, 'raw', 'isa', 'extracted', '000040472266_all.csv')
 OUT = os.path.join(HERE, 'web', 'w')
 SITE = os.path.join(PROJ, 'site', 'data', 'who14.json')
+# older releases' spellings of a name the newest release writes differently
+NAT_ALIAS = {'朝鮮': '（朝鮮）'}
 
 NAT_EN_MORE = {
  'シリア': 'Syria', 'ヨルダン': 'Jordan', 'アゼルバイジャン': 'Azerbaijan', 'アルメニア': 'Armenia', 'エストニア': 'Estonia',
@@ -137,20 +149,34 @@ ST_GROUP = {s: g for g, _, ss in GROUPS for s in ss}
 RAW2ST = {raw: i for i, (_, _, _, raws) in enumerate(STATUS) for raw in raws}
 
 
+def parse(r):
+    """(municipality, region code, nationality, status index, count) of one t2 row, names as the newest release writes them."""
+    natraw, straw = r['国籍・地域'], r['在留資格']
+    # '-' marks suppressed detail (towns of 10 or fewer); 2023-12 writes names without region or status codes
+    reg, nat = natraw.split('：', 1)[0][:2] if '：' in natraw else '', natraw.split('：', 1)[-1]
+    nat = '不詳' if nat == '-' else NAT_ALIAS.get(nat, nat)
+    st = straw.split('：', 1)[-1]
+    st = '不詳' if st == '-' else st
+    if st not in RAW2ST: raise SystemExit(f'unknown status {straw!r}')
+    return r['市区町村コード'], reg, nat, RAW2ST[st], int(r['在留外国人数'])
+
+
+def pref_of(code):
+    return code[:2] if '01' <= code[:2] <= '47' else '99'
+
+
 def main():
+    rel = isa_t2.releases()
+    latest = isa_t2.latest()
     cells = {}      # municipality -> {(nat, st): n}
     natreg = {}
-    for r in csv.DictReader(open(SRC, encoding='utf-8')):
-        n = int(r['在留外国人数'])
+    for r in isa_t2.rows(latest['id']):
+        c, reg, nat, si, n = parse(r)
         if n <= 0: continue
-        natraw, straw = r['国籍・地域'], r['在留資格']
-        reg, nat = (natraw.split('：', 1)[0][:2], natraw.split('：', 1)[1]) if '：' in natraw else ('', '不詳')
-        st = straw.split('：', 1)[1] if '：' in straw else '不詳'
-        if st not in RAW2ST: raise SystemExit(f'unknown status {straw!r}')
         if nat not in EN: raise SystemExit(f'no English name for {nat!r}')
         natreg[nat] = reg
-        d = cells.setdefault(r['市区町村コード'], {})
-        k = (nat, RAW2ST[st]); d[k] = d.get(k, 0) + n
+        d = cells.setdefault(c, {})
+        k = (nat, si); d[k] = d.get(k, 0) + n
 
     tot_nat, tot_st = {}, {}
     for d in cells.values():
@@ -159,7 +185,7 @@ def main():
     nats = sorted(tot_nat, key=lambda k: -tot_nat[k])
     ni = {k: i for i, k in enumerate(nats)}
     index = {
-        'date': '2025-12-31',
+        'date': latest['date'],
         # [English, Japanese, region group, national count, search aliases]
         'nats': [[EN[k], k, region(EN[k], natreg[k]), tot_nat[k], ALIAS.get(EN[k], '')] for k in nats],
         # [key, English, Japanese, map group, national count]
@@ -181,7 +207,47 @@ def main():
         dump(os.path.join(OUT, f'{pp}.json'), {'a': {c: flat(d) for c, d in sorted(cells.items()) if c[:2] == pp}})
     dump(SITE, {**index, 'a': {c: flat(d) for c, d in sorted(cells.items()) if c[:2] == '14'}})
     tot = sum(tot_nat.values())
-    print(f'{len(nats)} nationalities, {len(STATUS)} statuses, {len(cells)} municipalities, {tot:,} people', file=sys.stderr)
+    print(f"{latest['date']}: {len(nats)} nationalities, {len(STATUS)} statuses, {len(cells)} municipalities, {tot:,} people", file=sys.stderr)
+
+    # ---- history: every release on the snapshot's index ----
+    dates = [r['date'] for r in rel]
+    munis = sorted(cells)
+    hist_a = {c: [None] * len(rel) for c in munis}
+    hist_p = {pp: [[] for _ in rel] for pp in sorted({pref_of(c) for c in munis})}
+    for i, r in enumerate(rel):
+        mc, pc = {}, {}
+        dropped, orphan = {}, 0
+        rows = [parse(row) for row in isa_t2.rows(r['id'])]
+        # until 2024-06, 48000 was 未定・不詳 and 99999 the pooled small towns; from 2024-12, 99999 is 未定・不詳
+        recode = {'48000': '99999', '99999': 'pooled'} if any(x[0] == '48000' for x in rows) else {}
+        for c, _, nat, si, n in rows:
+            c = recode.get(c, c)
+            if n <= 0: continue
+            if nat not in ni: dropped[nat] = dropped.get(nat, 0) + n; continue
+            k = (nat, si)
+            p = pc.setdefault(pref_of(c), {}); p[k] = p.get(k, 0) + n
+            if c in hist_a: d = mc.setdefault(c, {}); d[k] = d.get(k, 0) + n
+            else: orphan += n
+        for c, d in mc.items(): hist_a[c][i] = flat(d)
+        for pp, d in pc.items(): hist_p.setdefault(pp, [[] for _ in rel])[i] = flat(d)
+        kept = sum(n for d in pc.values() for n in d.values())
+        print(f"  {r['date']} {r['id']}: {kept:,} of {r['total']:,} people on the index; dropped {sum(dropped.values()):,}"
+              + (f' {dropped}' if dropped else '') + f'; {orphan:,} in codes the newest release does not have (prefecture totals only)', file=sys.stderr)
+        if kept + sum(dropped.values()) != r['total']: raise SystemExit(f"{r['id']}: rows sum to {kept + sum(dropped.values())}, manifest says {r['total']}")
+    def series(per_rel):
+        d = {}
+        for i, cells in enumerate(per_rel):
+            for j in range(0, len(cells or []), 3):
+                d.setdefault((cells[j], cells[j + 1]), [0] * len(rel))[i] = cells[j + 2]
+        return [x for k in sorted(d) for x in (*k, *d[k])]
+
+    hdir = os.path.join(OUT, 'h')
+    os.makedirs(hdir, exist_ok=True)
+    dump(os.path.join(hdir, 'japan.json'), {'dates': dates, 'a': {pp: series(v) for pp, v in hist_p.items()}})
+    for pp in hist_p:
+        mine = {c: v for c, v in hist_a.items() if pref_of(c) == pp}
+        na = {c: [i for i, x in enumerate(v) if x is None] for c, v in mine.items() if None in v}
+        dump(os.path.join(hdir, f'{pp}.json'), {'dates': dates, 'a': {c: series(v) for c, v in mine.items()}, **({'na': na} if na else {})})
 
 
 if __name__ == '__main__':

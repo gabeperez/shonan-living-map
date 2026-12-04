@@ -1,5 +1,5 @@
 # Builds and deploys the Worker from this repo. Weekly, it first refreshes the official data
-# (e-Stat, MLIT Reinfolib), commits whatever changed, then deploys. All free sources; keys are repo secrets.
+# (e-Stat, MLIT Reinfolib, ISA releases listed on e-Stat), commits whatever changed, then deploys. All free sources; keys are repo secrets.
 name: site
 
 on:
@@ -41,7 +41,7 @@ jobs:
           REINFOLIB_KEY: ${{ secrets.REINFOLIB_KEY }}
           ESTAT_APPID: ${{ secrets.ESTAT_APPID }}
         run: |
-          python3 -m pip install --quiet shapely openpyxl pyshp xlrd
+          python3 -m pip install --quiet shapely openpyxl pyshp xlrd pbixray
           python3 -I build/refresh.py --ci
           cat logs/refresh.log
 

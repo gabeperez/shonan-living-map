@@ -6,10 +6,12 @@
 
 Sources it refreshes on its own (all free; keys in ~/.config, never printed):
   e-Stat municipal statistics (Life tab)        build/scrapers/estat_life.py   re-pulled every run
+  ISA foreign residents by nationality x status build/scrapers/isa_releases.py  any release not processed yet
+                                                (half-yearly; needs pbixray, so Python 3.13 as in CI)
   2025 Census small-area tables (neighbourhoods) build/scrapers/census25_nb.py  any table not yet downloaded
   MLIT Reinfolib sale prices                    build/scrapers/reinfolib_api.py rolling 5-year window; the two newest
                                                 quarters are re-fetched each run because MLIT keeps adding records to them
-Then: japan/sales_nat.py, build_nb.py, build_life.py, build_ask.py, and `npm run deploy` in cf/.
+Then: japan/sales_nat.py, build_nb.py, build_life.py, build_who.py, build_ask.py, and `npm run deploy` in cf/.
 Runs weekly in GitHub Actions (.github/workflows/site.yml). The 2025 Census small-area step only runs where
 raw/census2025_nb exists (its outputs are committed; the Census does not change).
 """
@@ -78,6 +80,9 @@ def main():
         ok['sales14'] = run('sales_nat 14', py + ['japan/sales_nat.py', '14'])
     if census_raw: ok['nb'] = run('build_nb', py + ['japan/build_nb.py'])
     ok['life'] = run('build_life', py + ['japan/build_life.py'])
+    # a failed ISA fetch leaves the last processed release in place; build_who still rebuilds from it
+    ok['isa'] = run('ISA t2 releases', py + ['build/scrapers/isa_releases.py'])
+    ok['who'] = run('build_who', py + ['japan/build_who.py'])
     ok['ask'] = run('build_ask', py + ['japan/build_ask.py'])
 
     after = tree_hash()
