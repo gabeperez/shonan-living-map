@@ -13,6 +13,10 @@
 #   ./fetch_sources.sh census25 [pp ...]  e-Stat 2025 Census small-area Table 2 (h02_<pp>.csv, published 2026-12-01)
 #   ./fetch_sources.sh n03_26  [pp ...]   MLIT N03 admin boundaries, 2026-01-01 edition (GeoJSON only is kept)
 #   ./fetch_sources.sh land    [pp ...]   MLIT L01 地価公示 2026 + L02 都道府県地価調査 2026 (GeoJSON inside)
+#   ./fetch_sources.sh hazard_bureaus [bb ...]  MLIT A31a-25 national-river files per regional bureau (81-89)
+#   ./fetch_sources.sh pref    [pp ...]   census census25 bound n03_26 land hazard for each prefecture
+#   ./fetch_sources.sh post               geolonia japanese-addresses latest.csv (pinned) -> ../raw/post/
+#   ./fetch_sources.sh hls                2023 Housing and Land Survey tables -> ../raw/housing/estat_hls2023/
 #
 # With no prefecture list, all 47 are fetched. Every URL pattern below was checked on 2026-12-04 (see PLAN.md).
 set -euo pipefail
@@ -77,8 +81,8 @@ hazard() {
   done
 }
 # National rivers (国管理河川) are published per MLIT regional bureau, codes 81-89, not per prefecture.
-hazard_bureaus() {
-  for b in 81 82 83 84 85 86 87 88 89; do
+hazard_bureaus() {  # hazard_bureaus [bb ...]   (default: all nine)
+  for b in ${@:-81 82 83 84 85 86 87 88 89}; do
     get "$KSJ/A31a/A31a-25/A31a-25_${b}_10_GEOJSON.zip" "$RAW/hazard/A31a-25_${b}_10_GEOJSON.zip"
   done
 }
@@ -95,6 +99,7 @@ census25() {
 n03_26() {
   for pp in "$@"; do
     local z=$RAW/n03_26/zip/N03-20260101_${pp}_GML.zip
+    compgen -G "$RAW/n03_26/$pp/*.geojson" >/dev/null && { echo "have  $RAW/n03_26/$pp"; continue; }
     get "$KSJ/N03/N03-2026/N03-20260101_${pp}_GML.zip" "$z"
     [[ -s $z ]] && unzip -o -q -j "$z" '*.geojson' -d "$RAW/n03_26/$pp" && rm -f "$z"
   done
@@ -151,9 +156,33 @@ isa() {
   done
 }
 
+# geolonia japanese-addresses (MIT; built from the Digital Agency address registry + MLIT location reference data).
+# Pinned to the commit that last changed data/latest.csv (2023-07-02), checked by SHA-256.
+POST_COMMIT=740ece6e4a19ba330e487e8ecac7969bed4730d8
+POST_SHA=3edd04b15b787e2e0ae2fcaf3e8201346161048dc808e8f8ca5944d77d00a61b
+post() {
+  local dest=../raw/post/latest.csv
+  get "https://raw.githubusercontent.com/geolonia/japanese-addresses/$POST_COMMIT/data/latest.csv" "$dest"
+  echo "$POST_SHA  $dest" | shasum -a 256 -c - >/dev/null || { echo "post: checksum mismatch" >&2; rm -f "$dest"; return 1; }
+}
+
+# 総務省 令和5年住宅・土地統計調査 基本集計 (e-Stat toukei 00200522): the four tables build/rent_national.py reads
+# (same ids as build/scrapers/fetch_official.sh step 3).
+hls() {
+  for id in 000040210048:t113 000040210046:t112-2 000040210047:t112-3 000040210062:t122-4; do
+    get "https://www.e-stat.go.jp/stat-search/file-download?statInfId=${id%%:*}&fileKind=0" "../raw/housing/estat_hls2023/${id##*:}_${id%%:*}.xlsx"
+  done
+}
+
+# Everything one prefecture's build reads (build_pref.py, hazard_nat.py, housing_nat.py), except the shared
+# national files (jshis, mic, post, hazard_bureaus).
+pref() {
+  for pp in "$@"; do census "$pp"; census25 "$pp"; bound "$pp"; n03_26 "$pp"; land "$pp"; hazard "$pp"; done
+}
+
 cmd=${1:-}; shift || true
-[[ $# -eq 0 && $cmd =~ ^(census|bound|n03|hazard|census25|n03_26|land)$ ]] && set -- $ALL
+[[ $# -eq 0 && $cmd =~ ^(census|bound|n03|hazard|census25|n03_26|land|pref)$ ]] && set -- $ALL
 case $cmd in
-  census|bound|n03|hazard|hazard_bureaus|n02|jshis|mic|isa|census25|n03_26|land) "$cmd" "$@";;
-  *) sed -n '2,19p' "$0"; exit 1;;
+  census|bound|n03|hazard|hazard_bureaus|n02|jshis|mic|isa|census25|n03_26|land|post|hls|pref) "$cmd" "$@";;
+  *) sed -n '2,24p' "$0"; exit 1;;
 esac

@@ -85,7 +85,7 @@ def run(PP):
     # ---- sources ----
     pdirs = [extract(z) for z in sorted(glob.glob(os.path.join(HZ, f'A31a-25_{PP}_*_GEOJSON.zip')))]
     pdirs += [d for d in glob.glob(os.path.join(HZ, f'x_A31a-25_{PP}_*_GEOJSON')) if d not in pdirs]
-    if PP == '14': pdirs += [os.path.join(PROJ, 'raw', 'hazard', 'A31a-25_14_10'), os.path.join(PROJ, 'raw', 'hazard', 'A31a-25_14_20')]
+    if PP == '14': pdirs += [d for d in (os.path.join(PROJ, 'raw', 'hazard', 'A31a-25_14_10'), os.path.join(PROJ, 'raw', 'hazard', 'A31a-25_14_20')) if os.path.isdir(d)]
     bdirs = []
     for b in BUREAU.get(PP, []):
         z = glob.glob(os.path.join(HZ, f'A31a-25_{b}_10_GEOJSON.zip')) + glob.glob(os.path.join(PROJ, 'raw', 'dl', f'A31a-25_{b}_10_GEOJSON.zip'))
@@ -93,7 +93,8 @@ def run(PP):
         else: log('  WARNING no bureau file', b)
     a40 = sorted(glob.glob(os.path.join(HZ, f'A40-*_{PP}_GML.zip')))
     adirs = [extract(a40[-1])] if a40 else []
-    if PP == '14': adirs = [os.path.join(PROJ, 'raw', 'hazard', 'A40-20_14_GML')]
+    # Kanagawa's own build keeps unpacked copies in ../raw/hazard; used only when the zip was not fetched here
+    if PP == '14' and not adirs and os.path.isdir(os.path.join(PROJ, 'raw', 'hazard', 'A40-20_14_GML')): adirs = [os.path.join(PROJ, 'raw', 'hazard', 'A40-20_14_GML')]
     a33 = glob.glob(os.path.join(HZ, f'A33-25_{PP}_GEOJSON.zip'))
     sdirs = [extract(a33[0])] if a33 else ([os.path.join(PROJ, 'raw', 'hazard', 'A33-25_14')] if PP == '14' else [])
     src = {'tsunami': [os.path.basename(d) for d in adirs], 'flood_pref': [os.path.basename(d) for d in pdirs],
@@ -176,4 +177,6 @@ def run(PP):
 
 
 if __name__ == '__main__':
+    if sys.argv[1:2] == ['--bureaus']:  # MLIT bureau files a prefecture needs (used by the national workflow)
+        print(' '.join(BUREAU.get(sys.argv[2].zfill(2), []))); sys.exit()
     for pp in sys.argv[1:]: run(pp.zfill(2))

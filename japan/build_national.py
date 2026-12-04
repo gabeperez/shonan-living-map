@@ -177,8 +177,9 @@ json.dump(cfg, open(os.path.join(HERE, 'regions.json'), 'w'), ensure_ascii=False
 tmp = os.path.join(HERE, 'work', 'national'); os.makedirs(tmp, exist_ok=True)
 feats = []
 for pp in PREFS:
-    g = json.load(open(os.path.join(HERE, 'work', pp, 'muni.json')))
-    for f in g['features']: feats.append({'type': 'Feature', 'properties': {'p': pp}, 'geometry': f['geometry']})
+    # same geometry as work/<pp>/muni.json (build_pref.py writes those features into p/<pp>.json), so a partial
+    # rebuild can reuse the committed files of the prefectures it did not rebuild
+    for f in P[pp]['features']: feats.append({'type': 'Feature', 'properties': {'p': pp}, 'geometry': f['geometry']})
 dump({'type': 'FeatureCollection', 'features': feats}, os.path.join(tmp, 'all_munis.json'))
 ms('-i', os.path.join(tmp, 'all_munis.json'), '-dissolve', 'p', '-filter-islands', 'min-area=1km2', '-simplify', 'interval=1500',
    'keep-shapes', '-o', 'precision=0.001', os.path.join(tmp, 'prefs.json'))

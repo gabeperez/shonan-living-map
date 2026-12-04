@@ -1,0 +1,344 @@
+# Full national data build, from the official sources only (manual). Rebuilds every prefecture's files in
+# japan/web/ (p c n a h l w), the national files (japan.json, names, regions, meta, routes), the Ask index and the
+# national site/data files (life, nb14, who14, rent_japan), commits them and starts site.yml to deploy.
+#
+#   gh workflow run national.yml                         # all 47 prefectures
+#   gh workflow run national.yml -f prefs="13 14"        # rebuild some; the others keep their committed files
+#
+# Jobs: shared (national inputs: MIC register, J-SHIS, address list, Housing Survey, MLIT bureau flood files)
+#       -> pref (one job per prefecture: fetch its sources, build_pref, hazard_nat, housing_nat, sales_nat)
+#       -> national (2025 Census neighbourhood tables, build_nb, build_national, build_who, build_ask, build_life;
+#          check, commit, push, deploy).
+# Downloads are cached (actions/cache, keyed by source edition), so a rerun does not fetch them again; "Re-run failed
+# jobs" also keeps the finished prefecture jobs' artifacts. Not fetched here: MLIT Reinfolib sale prices and the
+# e-Stat Life indicators (committed raw/, refreshed weekly by site.yml) and SUUMO / CHINTAI rents (never scraped in CI).
+name: national
+
+on:
+  workflow_dispatch:
+    inputs:
+      prefs:
+        description: Prefecture codes to rebuild, space separated, or "all"
+        default: all
+      commit:
+        description: Commit, push and deploy the result (off = build and check only)
+        type: boolean
+        default: true
+      archive:
+        description: Copy the small hard-to-refetch sources (Census tables, MIC, Housing Survey, address list) to R2
+        type: boolean
+        default: false
+
+concurrency:
+  group: national
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+
+env:
+  PIP_PKGS: shapely==2.2.0 pyshp==3.1.11 openpyxl==3.1.5 xlrd==2.0.2
+  PAUSE: '3'
+  R2: japan-living-map-sources
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      prefs: ${{ steps.m.outputs.prefs }}
+    steps:
+      - id: m
+        env:
+          PREFS: ${{ inputs.prefs }}
+        run: |
+          if [ -z "$PREFS" ] || [ "$PREFS" = all ]; then PREFS=$(seq -w 1 47); fi
+          echo "prefs=$(for p in $PREFS; do printf '%02d\n' "$((10#$p))"; done | jq -Rsc 'split("\n") | map(select(length > 0))')" >> "$GITHUB_OUTPUT"
+
+  shared:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: python3 -m pip install --quiet $PIP_PKGS
+
+      - id: c-mic
+        uses: actions/cache/restore@v4
+        with: { path: japan/raw/mic, key: mic-2014-2026-v1 }
+      - id: c-jshis
+        uses: actions/cache/restore@v4
+        with: { path: japan/raw/jshis/P-Y2024-MAP-AVR-TTL_MTTL.zip, key: jshis-Y2024-v1 }
+      - id: c-post
+        uses: actions/cache/restore@v4
+        with: { path: raw/post/latest.csv, key: post-740ece6e }
+      - id: c-hls
+        uses: actions/cache/restore@v4
+        with: { path: raw/housing/estat_hls2023, key: hls2023-v1 }
+      - id: c-bureau
+        uses: actions/cache/restore@v4
+        with: { path: "japan/raw/hazard/A31a-25_8?_10_GEOJSON.zip", key: bureaus-A31a-25-v1 }
+
+      - name: Fetch national sources (skips what the cache restored)
+        working-directory: japan
+        run: |
+          ./fetch_sources.sh mic 2>&1 | tee -a ../fetch.log
+          ./fetch_sources.sh jshis 2>&1 | tee -a ../fetch.log
+          ./fetch_sources.sh post 2>&1 | tee -a ../fetch.log
+          ./fetch_sources.sh hls 2>&1 | tee -a ../fetch.log
+          ./fetch_sources.sh hazard_bureaus 2>&1 | tee -a ../fetch.log
+          if grep -q '^FAILED' ../fetch.log; then echo '::error::a download failed'; exit 1; fi
+
+      - if: steps.c-mic.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with: { path: japan/raw/mic, key: mic-2014-2026-v1 }
+      - if: steps.c-jshis.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with: { path: japan/raw/jshis/P-Y2024-MAP-AVR-TTL_MTTL.zip, key: jshis-Y2024-v1 }
+      - if: steps.c-post.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with: { path: raw/post/latest.csv, key: post-740ece6e }
+      - if: steps.c-hls.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with: { path: raw/housing/estat_hls2023, key: hls2023-v1 }
+      - if: steps.c-bureau.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with: { path: "japan/raw/hazard/A31a-25_8?_10_GEOJSON.zip", key: bureaus-A31a-25-v1 }
+
+      - name: Build MIC series and official rents
+        run: |
+          python3 -I japan/build_mic.py
+          python3 -I build/rent_national.py
+
+      - name: Archive sources in R2 (non-fatal)
+        if: inputs.archive
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          put() { (cd cf && npx -y wrangler@4 r2 object put "$R2/$1" --file "$GITHUB_WORKSPACE/$2" --remote >/dev/null 2>&1) \
+                  && echo "archived $1" || echo "::warning::R2 upload failed: $1"; }
+          for f in japan/raw/mic/*; do put "sources/mic/$(basename "$f")" "$f"; done
+          for f in raw/housing/estat_hls2023/*; do put "sources/hls2023/$(basename "$f")" "$f"; done
+          gzip -9kn raw/post/latest.csv && put sources/geolonia-740ece6e/latest.csv.gz raw/post/latest.csv.gz
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shared
+          path: |
+            japan/out/national/mic.json
+            site/data/rent_japan.json
+          retention-days: 7
+
+  pref:
+    needs: [setup, shared]
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        pp: ${{ fromJSON(needs.setup.outputs.prefs) }}
+    env:
+      PP: ${{ matrix.pp }}
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/.ghcup
+          df -h / | tail -1
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: |
+          python3 -m pip install --quiet $PIP_PKGS
+          npx -y mapshaper@0.6.121 -v
+
+      - uses: actions/download-artifact@v4
+        with: { name: shared, path: . }
+      - uses: actions/cache/restore@v4
+        with: { path: japan/raw/jshis/P-Y2024-MAP-AVR-TTL_MTTL.zip, key: jshis-Y2024-v1 }
+      - uses: actions/cache/restore@v4
+        with: { path: raw/post/latest.csv, key: post-740ece6e }
+      - uses: actions/cache/restore@v4
+        with: { path: "japan/raw/hazard/A31a-25_8?_10_GEOJSON.zip", key: bureaus-A31a-25-v1 }
+      - id: c-src
+        uses: actions/cache/restore@v4
+        with:
+          key: src-${{ matrix.pp }}-v1
+          path: |
+            japan/raw/census/${{ matrix.pp }}.csv
+            japan/raw/census2025/${{ matrix.pp }}.csv
+            japan/raw/bound/${{ matrix.pp }}
+            japan/raw/n03_26/${{ matrix.pp }}
+            japan/raw/land/${{ matrix.pp }}
+            japan/raw/hazard/A40-*_${{ matrix.pp }}_GML.zip
+            japan/raw/hazard/A31a-25_${{ matrix.pp }}_*_GEOJSON.zip
+            japan/raw/hazard/A33-25_${{ matrix.pp }}_GEOJSON.zip
+
+      - name: Fetch this prefecture's sources (skips what the cache restored)
+        working-directory: japan
+        run: |
+          ./fetch_sources.sh pref "$PP" 2>&1 | tee ../fetch.log
+          ./fetch_sources.sh jshis 2>&1 | tee -a ../fetch.log
+          ./fetch_sources.sh post 2>&1 | tee -a ../fetch.log
+          B=$(python3 -I hazard_nat.py --bureaus "$PP")
+          # keep only this prefecture's bureau files (disk), fetching any the cache did not have
+          for f in raw/hazard/A31a-25_8?_10_GEOJSON.zip; do b=${f#raw/hazard/A31a-25_}; b=${b%%_*}; [[ " $B " == *" $b "* ]] || rm -f "$f"; done
+          [ -n "$B" ] && ./fetch_sources.sh hazard_bureaus $B 2>&1 | tee -a ../fetch.log
+          if grep -q '^FAILED' ../fetch.log; then echo '::error::a download failed'; exit 1; fi
+          # e-Stat ids are computed from a formula: make sure each Census file is this prefecture's
+          python3 -I - "$PP" <<'EOF'
+          import csv, sys
+          pp = sys.argv[1]
+          for f in (f'raw/census/{pp}.csv', f'raw/census2025/{pp}.csv'):
+              codes = {r[1][:2] for r in csv.reader(open(f, encoding='cp932')) if len(r) > 3 and r[1].isdigit() and len(r[1]) == 5}
+              assert codes == {pp}, f'{f}: city codes start with {sorted(codes)[:5]}'
+          print('census files match', pp)
+          EOF
+          du -sh raw/* | sort -h | tail -4; df -h / | tail -1
+
+      - if: steps.c-src.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          key: src-${{ matrix.pp }}-v1
+          path: |
+            japan/raw/census/${{ matrix.pp }}.csv
+            japan/raw/census2025/${{ matrix.pp }}.csv
+            japan/raw/bound/${{ matrix.pp }}
+            japan/raw/n03_26/${{ matrix.pp }}
+            japan/raw/land/${{ matrix.pp }}
+            japan/raw/hazard/A40-*_${{ matrix.pp }}_GML.zip
+            japan/raw/hazard/A31a-25_${{ matrix.pp }}_*_GEOJSON.zip
+            japan/raw/hazard/A33-25_${{ matrix.pp }}_GEOJSON.zip
+
+      - name: Archive Census tables in R2 (non-fatal)
+        if: inputs.archive
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          put() { (cd cf && npx -y wrangler@4 r2 object put "$R2/$1" --file "$GITHUB_WORKSPACE/$2" --remote >/dev/null 2>&1) \
+                  && echo "archived $1" || echo "::warning::R2 upload failed: $1"; }
+          put "sources/census2020-t2/$PP.csv" "japan/raw/census/$PP.csv"
+          put "sources/census2025-t2/$PP.csv" "japan/raw/census2025/$PP.csv"
+
+      - name: build_pref (towns, neighbourhoods, address index, J-SHIS)
+        run: |
+          rm -f japan/web/c/$PP*.json
+          /usr/bin/time -v python3 -I japan/build_pref.py "$PP" 2>&1 | tee pref.log
+          grep -E "Maximum resident|Elapsed" pref.log
+      - name: hazard_nat (tsunami, flood, sediment exposure)
+        run: |
+          /usr/bin/time -v python3 -I japan/hazard_nat.py "$PP" 2>&1 | tee hz.log
+          grep -E "Maximum resident|Elapsed" hz.log
+          df -h / | tail -1
+      - name: housing_nat + sales_nat (land prices, rents, sale prices)
+        run: |
+          python3 -I japan/housing_nat.py "$PP"
+          python3 -I japan/sales_nat.py "$PP"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pref-${{ matrix.pp }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            japan/web/p/${{ matrix.pp }}.json
+            japan/web/a/${{ matrix.pp }}.json
+            japan/web/h/${{ matrix.pp }}.json
+            japan/web/l/${{ matrix.pp }}.json
+            japan/web/c/${{ matrix.pp }}*.json
+            japan/out/ask/sales${{ matrix.pp }}.json
+            japan/raw/census/${{ matrix.pp }}.csv
+            japan/raw/census2025/${{ matrix.pp }}.csv
+            japan/work/${{ matrix.pp }}/summary.json
+
+  national:
+    needs: [setup, shared, pref]
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: |
+          python3 -m pip install --quiet $PIP_PKGS
+          npx -y mapshaper@0.6.121 -v
+
+      - uses: actions/download-artifact@v4
+        with: { name: shared, path: . }
+      - uses: actions/download-artifact@v4
+        with: { pattern: pref-*, merge-multiple: true, path: stage }
+      - name: Put the prefecture outputs in place
+        env:
+          PREFS: ${{ join(fromJSON(needs.setup.outputs.prefs), ' ') }}
+        run: |
+          python3 -I japan/check_web.py --json before.json > /dev/null || true
+          # a rebuilt prefecture replaces all its town files (towns that no longer exist must go)
+          for pp in $PREFS; do rm -f japan/web/c/$pp*.json; done
+          rsync -a stage/ japan/
+          ls japan/work
+
+      - uses: actions/cache/restore@v4
+        with: { path: raw/post/latest.csv, key: post-740ece6e }
+      - id: c-nb
+        uses: actions/cache/restore@v4
+        with: { path: raw/census2025_nb, key: census2025-nb-v1 }
+      - name: Fetch 2025 Census neighbourhood tables + Census files of prefectures not rebuilt
+        env:
+          ESTAT_APPID: ${{ secrets.ESTAT_APPID }}
+        run: |
+          ( cd japan && ./fetch_sources.sh post && ./fetch_sources.sh census && ./fetch_sources.sh census25 ) 2>&1 | tee fetch.log
+          python3 -I build/scrapers/census25_nb.py
+          if grep -q '^FAILED' fetch.log; then echo '::error::a download failed'; exit 1; fi
+      - if: steps.c-nb.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with: { path: raw/census2025_nb, key: census2025-nb-v1 }
+
+      - name: National builds
+        run: |
+          rm -f japan/web/n/*.json
+          python3 -I japan/build_nb.py
+          python3 -I japan/build_national.py
+          python3 -I japan/build_who.py
+          python3 -I japan/build_ask.py      # build_life reads the town list from ask.json,
+          python3 -I japan/build_life.py     # and ask.json then takes the life figures
+          python3 -I japan/build_ask.py
+
+      - name: Check every prefecture is complete
+        run: |
+          python3 -I japan/check_web.py --json after.json
+          python3 -I - <<'EOF'
+          import json
+          a, b = json.load(open('before.json')), json.load(open('after.json'))
+          for pp in sorted(b):
+              d = {k: (a.get(pp, {}).get(k), v) for k, v in b[pp].items() if a.get(pp, {}).get(k) != v}
+              if d: print(pp, d)
+          EOF
+          du -sh japan/web site/data
+
+      - name: Commit and push
+        id: commit
+        if: inputs.commit
+        run: |
+          git config user.name "living-map-refresh"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A japan/web japan/out/ask japan/out/nb_muni.json japan/regions.json japan/routes.json \
+                     site/data/life.json site/data/nb14.json site/data/who14.json site/data/rent_japan.json
+          git status --short | head -20; git diff --cached --shortstat
+          if git diff --cached --quiet; then echo "no data changes"; echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git commit -q -m "National data build $(date -u +%F) (run ${{ github.run_id }})"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push && break; sleep 10; done
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      # a push made with the workflow token does not start other workflows, so ask site.yml to deploy
+      - name: Deploy (site.yml, no refresh)
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run site.yml --ref main -f refresh=false

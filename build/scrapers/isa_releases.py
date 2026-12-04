@@ -17,6 +17,9 @@ Check: per-municipality sums must equal the workbook's own pivot sheet, and the 
 that fails is not written.
 
 Key: ESTAT_APPID env var or ~/.config/estat/appid (never printed).
+With ISA_ARCHIVE_R2=1 (the weekly CI run), each newly processed workbook is also uploaded to the private R2 bucket
+japan-living-map-sources as isa/<YYYY-MM>/<statInfId>_t2.xlsx and listed in raw/isa/extracted/SOURCES.md
+(needs CLOUDFLARE_API_TOKEN with R2 write; a failed upload is logged and skipped).
 """
 import collections, datetime, json, os, re, sys, time, urllib.parse, urllib.request, zipfile
 
@@ -158,6 +161,35 @@ def process(sid, meta, force_download=False):
             'cells': sum(1 for n in cells.values() if n > 0), 'total': total, 'check': check}
 
 
+R2_BUCKET = 'japan-living-map-sources'
+SOURCES_MD = os.path.join(isa_t2.DIR, 'SOURCES.md')
+
+
+def archive(sid, rel):
+    """Copy a newly processed workbook to the R2 archive and list it in SOURCES.md. Never fatal: e-Stat stays the
+    primary source, and a failed upload only means the next run (or a person) has to add it."""
+    import hashlib, subprocess
+    xlsx = os.path.abspath(os.path.join(RAW, f'{sid}.xlsx'))
+    ym = rel['date'][:7]
+    key = f'isa/{ym}/{sid}_t2.xlsx'
+    try:
+        if os.path.exists(SOURCES_MD) and key in open(SOURCES_MD, encoding='utf-8').read():
+            print(f'{sid}: already archived as {key}', file=sys.stderr); return
+        sha = hashlib.sha256(open(xlsx, 'rb').read()).hexdigest()
+        p = subprocess.run(['npx', '-y', 'wrangler@4', 'r2', 'object', 'put', f'{R2_BUCKET}/{key}', '--file', xlsx, '--remote'],
+                           cwd=os.path.join(HERE, '..', '..', 'cf'), capture_output=True, text=True, timeout=900)
+        if p.returncode:
+            print(f'{sid}: R2 upload failed (exit {p.returncode}); not listed in SOURCES.md', file=sys.stderr)
+            print('\n'.join((p.stdout + p.stderr).strip().splitlines()[-5:]), file=sys.stderr); return
+        lines = open(SOURCES_MD, encoding='utf-8').read().split('\n')
+        last = max(i for i, l in enumerate(lines) if l.startswith('| '))  # after the table's last row
+        lines.insert(last + 1, f'| {ym} | {key} | t2 | {sha} |')
+        open(SOURCES_MD, 'w', encoding='utf-8').write('\n'.join(lines))
+        print(f'{sid}: archived as {R2_BUCKET}/{key}', file=sys.stderr)
+    except Exception as e:  # noqa: BLE001
+        print(f'{sid}: R2 archive skipped ({type(e).__name__}: {e})', file=sys.stderr)
+
+
 def main():
     force = '--force' in sys.argv
     cat = catalog()
@@ -172,6 +204,7 @@ def main():
         try:
             # a changed release date means e-Stat replaced the file, so fetch it again
             known[s] = process(s, cat[s], force_download=s in known and known[s].get('released') != cat[s]['released'])
+            if os.environ.get('ISA_ARCHIVE_R2') == '1': archive(s, known[s])
         except SystemExit as e:
             print(e, file=sys.stderr); failed.append(s)
     if todo:
