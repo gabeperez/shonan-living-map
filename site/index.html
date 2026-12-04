@@ -386,10 +386,20 @@ const CTRL = {inertia: true, dragRotate: false, touchRotate: true, keyboard: tru
 let zFreeze = 0, wasZoom = false;
 window.SLM_ZOOM = () => view && view.zoom;  // read by the touch test (build/tests)
 function zoomEnd(st) { if (wasZoom && !st.isZooming) zFreeze = performance.now() + 700; wasZoom = !!st.isZooming; }
+// Zoom follows log2 of the finger gap, so once the fingers nearly touch, a few pixels of jitter (or one finger
+// lifting) reads as several zoom levels out. Below this gap, further zooming out is ignored.
+const PINCH_MIN_GAP = 50;
+let fingerGap = Infinity;
+{
+  const el = $('deck');
+  const gap = e => { const t = e.touches; fingerGap = t.length >= 2 ? Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) : Infinity; };
+  for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) el.addEventListener(ev, gap, {capture: true, passive: true});
+}
 function zoomGuard({viewState, interactionState: st, oldViewState: o}) {
   if (!o || !st || window.SLM_NOZG) return viewState;
   if (st.inTransition && performance.now() < zFreeze) return {...viewState, zoom: o.zoom};
   const d = viewState.zoom - o.zoom;
+  if (st.isZooming && d < 0 && fingerGap < PINCH_MIN_GAP) return {...viewState, zoom: o.zoom};
   if (st.isZooming && Math.abs(d) > 0.3) return {...viewState, zoom: o.zoom + Math.sign(d) * 0.3};
   return viewState;
 }
