@@ -380,6 +380,19 @@ let D = {}, deckgl, C = {}, view = {longitude: 139.4, latitude: 35.31, zoom: 9.3
 // full 360° rotation by mouse, touch and keyboard
 // mouse rotation is handled by our own right-drag below (faster, full turn, no context menu); deck keeps pan, zoom, touch and keys
 const CTRL = {inertia: true, dragRotate: false, touchRotate: true, keyboard: true};
+// Pinch release on phones: fingers rarely lift together, and the last reading before release can be a huge pinch-out
+// that the zoom glide then carries far away. Pan keeps its glide; zoom stops when the fingers lift, and no single
+// frame may jump more than 0.3 zoom levels (a fast real pinch moves about 0.1 a frame).
+let zFreeze = 0, wasZoom = false;
+window.SLM_ZOOM = () => view && view.zoom;  // read by the touch test (build/tests)
+function zoomEnd(st) { if (wasZoom && !st.isZooming) zFreeze = performance.now() + 700; wasZoom = !!st.isZooming; }
+function zoomGuard({viewState, interactionState: st, oldViewState: o}) {
+  if (!o || !st || window.SLM_NOZG) return viewState;
+  if (st.inTransition && performance.now() < zFreeze) return {...viewState, zoom: o.zoom};
+  const d = viewState.zoom - o.zoom;
+  if (st.isZooming && Math.abs(d) > 0.3) return {...viewState, zoom: o.zoom + Math.sign(d) * 0.3};
+  return viewState;
+}
 const zoneCache = {};
 
 let ISA_DATE = 'June 2024';
@@ -1797,9 +1810,9 @@ const FILES = ['meta', 'kanagawa', 'oaza', 'chome', 'hazard', 'neighbours', 'rai
   if (D.munis.features.some(f => f.properties.isaLatest)) { ISA_DATE = 'Dec 2025'; D.munis.features.forEach(f => { if (f.properties.isaLatest) f.properties.isa = f.properties.isaLatest; }); }
   D.kanaPop = D.munis.features.reduce((s, f) => s + (f.properties.pop || 0), 0);
   themeColors();
-  deckgl = new deck.DeckGL({container: 'deck', initialViewState: view, controller: CTRL, getTooltip: tooltip, onClick, layers: [], onInteractionStateChange: st => { if (st.isDragging) setOrbit(false); },
+  deckgl = new deck.DeckGL({container: 'deck', initialViewState: view, controller: CTRL, getTooltip: tooltip, onClick, layers: [], onInteractionStateChange: st => { zoomEnd(st); if (st.isDragging) setOrbit(false); },
     effects: [new deck.LightingEffect({amb: new deck.AmbientLight({color: [255, 255, 255], intensity: 1.1}), sun: new deck.DirectionalLight({color: [255, 244, 228], intensity: 1.6, direction: [-2, -4, -3]})})],
-    onViewStateChange: ({viewState}) => { view = viewState; needle(); }});
+    onViewStateChange: p => { view = zoomGuard(p); needle(); return view; }});
   $('load').remove();
   go({level: 'pref'});
   syncHome(); loadHousing();

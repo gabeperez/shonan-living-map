@@ -542,9 +542,9 @@ async function natBoot() {
   homeFmt = ((f) => v => noSales() ? yen(v) + '/m²' : f(v))(homeFmt);
   homeName = ((f) => () => noSales() ? 'official residential land price, 2026' : f())(homeName);
   themeColors();
-  deckgl = new deck.DeckGL({container: 'deck', initialViewState: view, controller: CTRL, getTooltip: tooltip, onClick, onHover: natHover, layers: [], onInteractionStateChange: st => { if (st.isDragging) setOrbit(false); },
+  deckgl = new deck.DeckGL({container: 'deck', initialViewState: view, controller: CTRL, getTooltip: tooltip, onClick, onHover: natHover, layers: [], onInteractionStateChange: st => { zoomEnd(st); if (st.isDragging) setOrbit(false); },
     effects: [new deck.LightingEffect({amb: new deck.AmbientLight({color: [255, 255, 255], intensity: 1.1}), sun: new deck.DirectionalLight({color: [255, 244, 228], intensity: 1.6, direction: [-2, -4, -3]})})],
-    onViewStateChange: ({viewState}) => { view = viewState; needle(); }});
+    onViewStateChange: p => { view = zoomGuard(p); needle(); return view; }});
   $('load').remove();
   const route = window.SLM_ROUTE || {t: 'home'};
   S.level = 'japan';
