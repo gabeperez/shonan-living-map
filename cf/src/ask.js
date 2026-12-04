@@ -317,7 +317,7 @@ function rank(q) {
   // the sentence
   const what = metric === 'group' || metric === 'group_share' ? q.groups.map(groupLabel).join(' + ') : metric === 'sale_price' ? `median recorded sale price (${q.ptype === 'house' ? 'houses with land' : 'condos'})` : METRIC_NAME[metric];
   let lead;
-  const where = E.kind === 'japan' ? 'in Japan' : `in ${E.label}`;
+  const where = window.__JA ? (E.kind === 'japan' ? '全国' : E.label) : E.kind === 'japan' ? 'in Japan' : `in ${E.label}`;
   if (!top.length) lead = `No ${q.level === 'pref' ? 'prefecture' : 'municipality'} ${where} matches${applied.length ? ': ' + applied.join(', ') : ''}.` + (over.length ? ` Closest: ${over.slice(0, 3).map(r => `${esc(r.u.label)} ${fmtV(metric, r.v)}`).join(', ')}.` : '');
   else if (units.length === 1) lead = single(q, metric, E, top[0]);
   else {
@@ -382,7 +382,7 @@ function overlap(q) {
   let rows = E.munis.map(m => { const c = gs.map(g => groupCount(m, g)); return {m, c, s: Math.min(...c.map((x, i) => x / tot(gs[i])))}; }).filter(r => r.c.every(x => x > 0));
   rows.sort((a, b) => b.s - a.s);
   const top = rows.slice(0, q.limit || 10), names = gs.map(groupLabel);
-  const where = E.kind === 'japan' ? 'in Japan' : `in ${E.label}`;
+  const where = window.__JA ? (E.kind === 'japan' ? '全国' : E.label) : E.kind === 'japan' ? 'in Japan' : `in ${E.label}`;
   const lead = top.length ? `Biggest overlap of ${esc(names.join(' and '))} ${where}: ` + top.slice(0, 3).map(r => `<b>${esc(muniName(r.m))}</b> (${r.c.map(fmt).join(' and ')})`).join(', ') + '.'
     : `No municipality ${where} has both ${esc(names.join(' and '))}.`;
   const table = `<table class="t ask-t"><thead><tr><th></th><th>Municipality</th>${gs.map(g => `<th class="n">${esc(groupShort(g))}</th>`).join('')}</tr></thead><tbody>${top.map((r, i) => `<tr><td class="n">${i + 1}</td><td><button type="button" class="ask-go" data-ask-go="muni:${r.m.c}">${esc(muniName(r.m))}</button>${E.kind === 'japan' ? `<span class="note"> ${esc(prefEn(r.m.pp))}</span>` : ''}</td>${r.c.map(c => `<td class="n">${fmt(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
