@@ -13,6 +13,7 @@ R = {}
 for f in os.listdir(RAW):
     if f.endswith('.json'): R.update(json.load(open(os.path.join(RAW, f))))
 
+IND_JA = {"inc": "納税義務者1人あたり課税対象所得", "clin": "人口1万人あたり一般診療所数", "hosp": "人口10万人あたり病院数", "dent": "人口1万人あたり歯科診療所数", "nurs": "15歳未満人口1万人あたり保育所等数", "ppt": "小学校教員1人あたり児童数", "kids": "15歳未満人口の割合", "old": "65歳以上人口の割合", "avgAge": "平均年齢", "alone": "単身世帯の割合", "famKids": "夫婦と子供の世帯の割合", "own": "持ち家世帯の割合", "detached": "一戸建に住む世帯の割合", "tall": "11階建以上の共同住宅に住む世帯の割合", "lifeF": "平均寿命（女性）", "lifeM": "平均寿命（男性）", "schools": "小学校・中学校の数"}
 IND = [  # key, label, unit, decimals
     ('inc', 'Income per taxpayer', 'yen a year', 0),
     ('clin', 'Clinics per 10,000 residents', 'per 10k', 1),
@@ -105,10 +106,10 @@ def agg(codes):
 
 areas = set()
 for a in R.values(): areas |= set(a)
-out = {'cols': [k for k, *_ in IND] + ['wardIncome'], 'ind': [{'k': k, 'label': l, 'unit': u, 'dp': d} for k, l, u, d in IND],
+out = {'cols': [k for k, *_ in IND] + ['wardIncome'], 'ind': [{'k': k, 'label': l, 'ja': IND_JA[k], 'unit': u, 'dp': d} for k, l, u, d in IND],
        'm': {}, 'p': {pp: agg([c for c in UNITS if c[:2] == pp]) for pp in sorted({c[:2] for c in UNITS})}, 'j': agg(UNITS),
        'years': {k: max(y for y, *_ in R[k].values()) for k in R},
-       'source': '総務省統計局「社会・人口統計体系 市区町村データ」(e-Stat 00200502): 課税状況調, 学校基本調査, 医療施設調査, 社会福祉施設等調査, 市区町村別生命表; age, households and housing: 令和7年国勢調査 小地域集計 (1 Oct 2025)', 'census2025': bool(NB)}
+       'source': '総務省統計局「社会・人口統計体系 市区町村データ」(e-Stat 00200502): 課税状況調, 学校基本調査, 医療施設調査, 社会福祉施設等調査, 市区町村別生命表; age, households and housing: 令和7年国勢調査 小地域集計 (1 Oct 2025)', 'sourceJa': '総務省統計局「社会・人口統計体系 市区町村データ」（e-Stat 00200502）：課税状況等の調、学校基本調査、医療施設調査、社会福祉施設等調査、市区町村別生命表。年齢・世帯・住宅：令和7年国勢調査 小地域集計（2025年10月1日）', 'census2025': bool(NB)}
 for c in UNITS:
     r = row(c)
     if r: out['m'][c] = r

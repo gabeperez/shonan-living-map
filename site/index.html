@@ -38,6 +38,7 @@ p{margin:0 0 10px}
 .find>button{min-height:44px;border-radius:8px;border:1px solid var(--rule);background:var(--panel);color:var(--acc);font:600 13px Outfit,sans-serif;padding:0 12px;cursor:pointer;white-space:nowrap}
 .find ul{position:absolute;left:0;right:0;top:48px;margin:0;padding:4px;list-style:none;background:var(--panel);border:1px solid var(--rule);border-radius:10px;box-shadow:0 8px 24px rgb(0 0 0/.25);z-index:5;max-height:320px;overflow:auto}
 .find ul[hidden]{display:none}
+#me[aria-pressed=true]{background:var(--acc);color:var(--panel);border-color:var(--acc)}
 .find li button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--ink);font:14px "Zen Kaku Gothic New",sans-serif;padding:8px 10px;min-height:44px;border-radius:6px;cursor:pointer}
 .find li button:hover,.find li button[aria-selected=true]{background:color-mix(in srgb,var(--acc) 14%,transparent)}
 .find li small{color:var(--mute);margin-left:6px}
@@ -48,6 +49,9 @@ input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .crumbs button{background:none;border:0;color:var(--acc);font:inherit;padding:4px 2px;cursor:pointer;border-radius:4px}
 .crumbs button:hover{text-decoration:underline}
 .crumbs span{color:var(--mute)}
+.crumbrow{display:flex;align-items:flex-start;gap:8px}.crumbrow .crumbs{flex:1;min-width:0}
+.langsw{flex:none;min-height:36px;min-width:44px;padding:0 10px;border-radius:8px;border:1px solid var(--rule);background:none;color:var(--acc);font:600 13px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
+.langsw:hover{background:color-mix(in srgb,var(--acc) 12%,transparent)}
 .ctl{display:grid;gap:8px;margin:12px 0 6px}
 .ctl[hidden]{display:none}
 .seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--rule);border-radius:8px;overflow:hidden}
@@ -208,7 +212,7 @@ button.row[aria-pressed=true] .t{font-weight:700}
     </div>
     <div class="find" role="search">
       <input id="q" type="search" placeholder="Address, neighbourhood or chome" aria-label="Search for an address" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="qres">
-      <button id="me" type="button">My location</button>
+      <button id="me" type="button" aria-pressed="false">My location</button>
       <ul id="qres" role="listbox" hidden></ul>
     </div>
     <p class="findmsg" id="findmsg" role="status"></p>
@@ -318,7 +322,7 @@ button.row[aria-pressed=true] .t{font-weight:700}
         </div>
       </div>
     </div>
-    <nav class="crumbs" id="crumbs" aria-label="Map level"></nav>
+    <div class="crumbrow"><nav class="crumbs" id="crumbs" aria-label="Map level"></nav><button type="button" class="langsw" id="langsw"></button></div>
     <h1 id="title">Living in Shonan</h1>
     <p class="lede" id="lede">Loading official statistics for Kanagawa Prefecture…</p>
     <div id="body"></div>
@@ -353,6 +357,10 @@ button.row[aria-pressed=true] .t{font-weight:700}
 <script>
 {
 const $ = id => document.getElementById(id);
+// language switch: the choice is remembered and the page reloads in the other language (same place, same view)
+(() => { const b = $('langsw'); if (!b) return; const ja = typeof __JA !== 'undefined' && __JA;
+  b.textContent = ja ? 'English' : '日本語'; b.lang = ja ? 'en' : 'ja'; b.setAttribute('aria-label', ja ? 'Show this page in English' : '日本語で表示');
+  b.addEventListener('click', () => { const u = new URL(location.href); u.searchParams.set('lang', ja ? 'en' : 'ja'); try { localStorage.setItem('slm-lang', ja ? 'en' : 'ja'); } catch (e) {} location.replace(u); }); })();
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => n == null || isNaN(n) ? '–' : Math.round(n).toLocaleString('en-US');
 const pct = (n, d = 1) => n == null || isNaN(n) ? '–' : n.toFixed(d) + '%';
@@ -591,7 +599,7 @@ function pkRender() {
     const xs = items.filter(hit).sort((a, b) => rank(a) - rank(b)); if (!xs.length) continue;
     html += `<div role="group" aria-labelledby="wg-${id}"><div class="pk-h" id="wg-${id}" aria-hidden="true">${title}</div>` + xs.map(it => {
       const oid = 'wo-' + PK.ids.length; PK.ids.push(it.tok);
-      return `<div role="option" id="${oid}" class="opt" data-tok="${esc(it.tok)}" aria-selected="${whoHas(it.tok)}"><span class="ck" aria-hidden="true"></span><span class="nm">${esc(it.name)}${it.ja ? `<small lang="ja">${esc(it.ja)}</small>` : ''}${it.mem ? `<span class="mem">${esc(it.mem)}</span>` : ''}</span><span class="ct">${fmt(it.n)}</span></div>`;
+      return `<div role="option" id="${oid}" class="opt" data-tok="${esc(it.tok)}" aria-selected="${whoHas(it.tok)}"><span class="ck" aria-hidden="true"></span><span class="nm">${esc(__JA && it.ja ? it.ja : it.name)}${it.ja && !__JA ? `<small lang="ja">${esc(it.ja)}</small>` : ''}${it.mem ? `<span class="mem">${esc(it.mem)}</span>` : ''}</span><span class="ct">${fmt(it.n)}</span></div>`;
     }).join('') + '</div>';
   }
   list.innerHTML = html || `<div class="pk-empty">No nationality, region or visa status matches “${esc($('who-q').value.trim())}”.</div>`;
@@ -729,13 +737,13 @@ function nbRow(kind, p) { const c = p.c || String(p.o || p.k || '').slice(0, 5),
 window.SLM_NB = {ensure: c => nbEnsure(c), cols: NB_COLS};
 function nbVal(kind, p, k = S.life) { const r = nbRow(kind, p); return r ? r[NB_COLS.indexOf(k)] : null; }
 function lifeEnsure() { return LF.p || (LF.p = load('life').then(d => { LF.data = d; })); }
-const lifeInd = (k = S.life) => (LF.data ? LF.data.ind.find(x => x.k === k) : null) || {k, label: 'Life', unit: '', dp: 1};
+const lifeInd = (k = S.life) => { const x = (LF.data ? LF.data.ind.find(x => x.k === k) : null) || {k, label: 'Life', unit: '', dp: 1}; return __JA && x.ja ? {...x, label: x.ja} : x; };
 function lifeRow(code, pref) { if (!LF.data || code == null) return null; return pref ? LF.data.p[code] : LF.data.m[code]; }
 function lifeVal(code, pref, k = S.life) { const r = lifeRow(code, pref); return r ? r[LF.data.cols.indexOf(k)] : null; }
 function lifeFmt(v, k = S.life) {
   if (v == null) return '–';
   const i = lifeInd(k);
-  return i.unit === 'yen a year' ? yen(v) : i.unit === '%' ? pct(v, i.dp) : i.unit === 'years' ? v.toFixed(1) + ' yrs' : i.unit === 'schools' ? fmt(v) : (+v).toFixed(i.dp);
+  return i.unit === 'yen a year' ? yen(v) : i.unit === '%' ? pct(v, i.dp) : i.unit === 'years' ? v.toFixed(1) + (__JA ? '歳' : ' yrs') : i.unit === 'schools' ? fmt(v) : (+v).toFixed(i.dp);
 }
 function lifeSrc() {
   if (!LF.data) return 'e-Stat';
@@ -752,7 +760,7 @@ const LIFE_NOTE = {inc: 'Taxable income divided by people paying resident income
   own: 'Households living in a home they own, 2025 Census.', detached: 'Households living in a detached house, 2025 Census.', tall: 'Households in apartment buildings of 11 floors or more, 2025 Census.', lifeF: 'Life expectancy at birth, women, 2020 municipal life tables.', lifeM: 'Life expectancy at birth, men, 2020 municipal life tables.'};
 const lifeWait = () => { $('title').textContent = 'Life'; $('lede').textContent = 'Loading town statistics…'; return ''; };
 function lifeTable(code, prefCode, prefName) {
-  const rows = LF.data.ind.map(i => `<tr${i.k === S.life ? ' style="font-weight:700"' : ''}><td>${esc(i.label)}</td><td class="n">${lifeFmt(lifeVal(code, false, i.k), i.k)}</td><td class="n">${lifeFmt(lifeVal(prefCode, true, i.k), i.k)}</td><td class="n">${lifeFmt(LF.data.j[LF.data.cols.indexOf(i.k)], i.k)}</td></tr>`).join('');
+  const rows = LF.data.ind.map(i => lifeInd(i.k)).map(i => `<tr${i.k === S.life ? ' style="font-weight:700"' : ''}><td>${esc(i.label)}</td><td class="n">${lifeFmt(lifeVal(code, false, i.k), i.k)}</td><td class="n">${lifeFmt(lifeVal(prefCode, true, i.k), i.k)}</td><td class="n">${lifeFmt(LF.data.j[LF.data.cols.indexOf(i.k)], i.k)}</td></tr>`).join('');
   return `<table class="t life-t"><thead><tr><th></th><th class="n">Here</th><th class="n">${esc(prefName)}</th><th class="n">Japan</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 function lifeRank(units, label, go) {
@@ -770,7 +778,7 @@ function lifePref() {
   const i = lifeInd(), units = D.munis.features.map(f => f.properties).filter(p => typeof SHONAN === 'undefined' || !S.region || SHONAN.includes(p.c));
   $('title').textContent = `${i.label}: Kanagawa ${lifeFmt(lifeVal('14', true))}, Japan ${lifeFmt(LF.data.j[LF.data.cols.indexOf(S.life)])}`;
   $('lede').textContent = 'Official statistics for every town. Pick a measure above; click a town for its full profile.';
-  return lifeRank(units, i.label, p => 'c:' + p.c) + `<p class="note">${esc(LIFE_NOTE[S.life] || '')} Source: ${esc(LF.data.source)}.</p>`;
+  return lifeRank(units, i.label, p => 'c:' + p.c) + `<p class="note">${esc(LIFE_NOTE[S.life] || '')} Source: ${esc(__JA && LF.data.sourceJa ? LF.data.sourceJa : LF.data.source)}.</p>`;
 }
 function nbProfile(cp, op, chp) {
   const d = NB[cp.c]; if (!d) { nbEnsure(cp.c).then(() => refresh()); return '<p class="note">Loading neighbourhood profile…</p>'; }
@@ -790,7 +798,7 @@ function nbRank(cp) {
   const name = o => (D.oazaByCode && D.oazaByCode[o] && D.oazaByCode[o].ja) || null;
   const rows = Object.entries(d.o).map(([o, r]) => ({o, n: name(o), v: r[NB_COLS.indexOf(S.life)], pop: r[0]})).filter(x => x.n && x.v != null && x.pop >= 200).sort((a, b) => b.v - a.v);
   if (rows.length < 4) return '';
-  const f = v => S.life === 'avgAge' ? v.toFixed(1) + ' yrs' : pct(v, 1), mx = rows[0].v;
+  const f = v => S.life === 'avgAge' ? v.toFixed(1) + (__JA ? '歳' : ' yrs') : pct(v, 1), mx = rows[0].v;
   return `<h2>Neighbourhoods by ${esc(lifeInd().label.toLowerCase())}</h2>` + bars(rows.slice(0, 10).map(x => ({label: x.n, v: x.v, txt: f(x.v), go: 'o:' + x.o})), mx)
     + `<h2>Lowest</h2>` + bars(rows.slice(-8).reverse().map(x => ({label: x.n, v: x.v, txt: f(x.v), go: 'o:' + x.o})), mx)
     + `<p class="note">2025 Census, neighbourhoods with 200 or more residents.</p>`;
@@ -815,7 +823,7 @@ function lifeCity(cp, op, chp) {
     + lifeTable(cp.c, pc, pn)
     + nbRank(cp)
     + (r[r.length - 1] ? `<p class="note">Income is the figure for the whole city; tax records are not split by ward.</p>` : '')
-    + `<p class="note">${esc(LIFE_NOTE[S.life] || '')}</p><p class="note">Sources: ${esc(LF.data.source)}. Years: income and schools 2024, clinics and childcare 2023, age, households and housing 2025 Census, life expectancy 2020.</p>`;
+    + `<p class="note">${esc(LIFE_NOTE[S.life] || '')}</p><p class="note">Sources: ${esc(__JA && LF.data.sourceJa ? LF.data.sourceJa : LF.data.source)}. Years: income and schools 2024, clinics and childcare 2023, age, households and housing 2025 Census, life expectancy 2020.</p>`;
 }
 
 // housing is wired in when data/housing.json exists
@@ -893,9 +901,9 @@ function homeInfo(kind, p) {
 }
 let homeVal = (kind, p) => { const i = homeInfo(kind, p); return i ? i.v : null; };
 let homeFmt = v => S.home.mode === 'rent' ? yen(v) + '/mo' : S.home.unit === 'm2' ? yen(v) + '/m²' : yen(v);
-const typeName = () => ({condo: 'condos', house: 'houses', land: 'land'})[S.home.type];
-const layName = () => S.home.type === 'land' ? '' : ({any: '', 1: '1-room ', 2: '2-room ', x2LDK: '2LDK ', 3: '3-room ', 4: '4+ room '})[S.home.lay];
-let homeName = () => S.home.mode === 'rent' ? `rent, ${S.home.rl} ${S.home.rb === 'mansion' ? 'condo-type' : 'low-rise'}` : `${{median: 'median', mean: 'average', max: 'highest'}[S.home.stat] || 'median'} ${S.home.unit === 'm2' ? 'price per m²' : 'price'}, ${layName()}${typeName()}`;
+const typeName = () => (__JA ? {condo: 'マンション', house: '戸建て', land: '土地'} : {condo: 'condos', house: 'houses', land: 'land'})[S.home.type];
+const layName = () => S.home.type === 'land' ? '' : (__JA ? {any: '', 1: '1部屋の', 2: '2部屋の', x2LDK: '2LDKの', 3: '3部屋の', 4: '4部屋以上の'} : {any: '', 1: '1-room ', 2: '2-room ', x2LDK: '2LDK ', 3: '3-room ', 4: '4+ room '})[S.home.lay];
+let homeName = () => __JA ? (S.home.mode === 'rent' ? `家賃（${S.home.rl}、${S.home.rb === 'mansion' ? 'マンションタイプ' : 'アパートタイプ'}）` : `${layName()}${typeName()}の${S.home.unit === 'm2' ? '1m²あたり価格' : '価格'}（${{median: '中央値', mean: '平均', max: '最高'}[S.home.stat] || '中央値'}）`) : S.home.mode === 'rent' ? `rent, ${S.home.rl} ${S.home.rb === 'mansion' ? 'condo-type' : 'low-rise'}` : `${{median: 'median', mean: 'average', max: 'highest'}[S.home.stat] || 'median'} ${S.home.unit === 'm2' ? 'price per m²' : 'price'}, ${layName()}${typeName()}`;
 
 function ramp(t, lens = S.lens) {
   const R = RAMPS[lens]; t = Math.max(0, Math.min(1, t)); const x = t * (R.length - 1), i = Math.min(Math.floor(x), R.length - 2), f = x - i;
@@ -1038,13 +1046,15 @@ function layers(zones) {
     getPosition: p => { const v = !lvlDeep ? val('m', p) : null; return [...D.muniCentre[p.c], v == null ? 300 : 60 + norm(v, fs) * 2600 + 200]; },
     getText: p => p.en.replace(' (Town)', ''), getSize: lvlDeep ? 12 : 13, getColor: [...C.ink, lvlDeep ? 200 : 255], fontFamily: 'Outfit, sans-serif', fontWeight: 600,
     fontSettings: {sdf: true}, outlineWidth: 4, outlineColor: [...C.panel, 255], updateTriggers: {getPosition: trig}}));
+  if ($('me')) $('me').setAttribute('aria-pressed', String(!!(S.pin && S.pin.me)));
   if (S.pin) {
-    // a needle tall enough to clear the blocks around it
+    // a needle tall enough to clear the blocks around it; the dot and label ignore depth so blocks never hide them
+    const onTop = {depthCompare: 'always', depthWriteEnabled: false};
     const top = [S.pin.lon, S.pin.lat, 1000];
     L.push(new deck.LineLayer({id: 'pin-l', data: [0], getSourcePosition: [S.pin.lon, S.pin.lat, 0], getTargetPosition: top, getColor: [...C.ink, 255], getWidth: 2.5, widthUnits: 'pixels'}));
-    L.push(new deck.ScatterplotLayer({id: 'pin-d', data: [0], getPosition: top, getRadius: 8, radiusUnits: 'pixels', getFillColor: [...C.acc, 255], getLineColor: [...C.panel, 255], stroked: true, lineWidthMinPixels: 3}));
+    L.push(new deck.ScatterplotLayer({id: 'pin-d', data: [0], getPosition: top, getRadius: 8, radiusUnits: 'pixels', getFillColor: [...C.acc, 255], getLineColor: [...C.panel, 255], stroked: true, lineWidthMinPixels: 3, parameters: onTop}));
     L.push(new deck.TextLayer({id: 'pin-t', data: [0], getPosition: top, getText: () => S.pin.label, getSize: 13, getPixelOffset: [0, -20], getColor: [...C.ink, 255], characterSet: 'auto',
-      fontFamily: '"Zen Kaku Gothic New", sans-serif', fontWeight: 700, fontSettings: {sdf: true}, outlineWidth: 4, outlineColor: [...C.panel, 255]}));
+      fontFamily: '"Zen Kaku Gothic New", sans-serif', fontWeight: 700, fontSettings: {sdf: true}, outlineWidth: 4, outlineColor: [...C.panel, 255], parameters: onTop}));
   }
   return L;
 }
@@ -1159,7 +1169,7 @@ function drawChart(el) {
   const path = (yy, vv) => yy.map((y, i) => vv[i] == null ? null : `${X(y).toFixed(1)},${Y(vv[i]).toFixed(1)}`).filter(Boolean).join(' ');
   let g = '';
   const today = spec.proj ? spec.proj.years[0] : null;
-  if (today) g += `<line x1="${X(today)}" x2="${X(today)}" y1="${mt}" y2="${Ht - mb}" stroke="var(--rule)" stroke-width="1.5"/><text x="${X(today) + 4}" y="${mt + 10}">now</text>`;
+  if (today) g += `<line x1="${X(today)}" x2="${X(today)}" y1="${mt}" y2="${Ht - mb}" stroke="var(--rule)" stroke-width="1.5"/><text x="${X(today) + 4}" y="${mt + 10}">${__JA ? '現在' : 'now'}</text>`;
   if (spec.proj) {
     const pr = spec.proj, c = pr.color || spec.lines[0].color;
     g += `<polygon points="${path(pr.years, pr.hi)} ${path([...pr.years].reverse(), [...pr.lo].reverse())}" fill="${c}" opacity=".16"/>`;
@@ -1263,8 +1273,8 @@ function resPref() {
 function resCity(p) {
   const t = p.trend, g = t['2021'] ? (t['2026'] / t['2021'] - 1) * 100 : null, i = p.isa;
   const west = i ? WEST.reduce((s, r) => s + (i.reg[r] || 0), 0) : 0;
-  $('title').textContent = S.who === 'jp' ? `${short(p)}: ${fmt(jpOf(p))} Japanese residents` : S.who === 'everyone' ? `${short(p)}: ${fmt(p.pop)} residents` : `${short(p)}: ${fmt(p.for)} foreign residents${g != null ? `, ${g >= 0 ? 'up' : 'down'} ${Math.abs(Math.round(g))}% since 2021` : ''}`;
-  $('lede').textContent = `${p.ja}. ${pct(p.for / p.pop * 100)} of ${fmt(p.pop)} residents (Kanagawa ${pct(D.kanaTrend[2026] / D.kanaPop * 100)}).` + (i ? ` Largest group: ${i.nat[0][0]} (${fmt(i.nat[0][1])}). Western nationals: ${fmt(west)}.` : '');
+  $('title').textContent = S.who === 'jp' ? `${short(p)}: ${fmt(jpOf(p))} Japanese residents` : S.who === 'everyone' ? `${short(p)}: ${fmt(p.pop)} residents` : `${short(p)}: ${fmt(p.for)} foreign residents${g != null ? `, ${__JA ? (g >= 0 ? '増' : '減') : g >= 0 ? 'up' : 'down'} ${Math.abs(Math.round(g))}% since 2021` : ''}`;
+  $('lede').textContent = `${p.ja}. ${pct(p.for / p.pop * 100)} of ${fmt(p.pop)} residents (Kanagawa ${pct(D.kanaTrend[2026] / D.kanaPop * 100)}).` + (i ? ` Largest group: ${__JA && i.nat[0][3] ? i.nat[0][3] : i.nat[0][0]} (${fmt(i.nat[0][1])}). Western nationals: ${fmt(west)}.` : '');
   let h = `<div class="figs"><div class="fig"><b>${fmt(p.for)}</b><small>foreign residents, Jan 2026</small></div><div class="fig"><b>${pct(p.for / p.pop * 100)}</b><small>of residents</small></div><div class="fig"><b>${fmt(p.area ? p.for / p.area : null)}</b><small>per km²</small></div></div>`;
   h += `<p class="note" style="margin-top:10px">Japanese residents: <b>${fmt(jpOf(p))}</b> (${pct(jpOf(p) / p.pop * 100)}). Total population ${fmt(p.pop)}, Jan 2026.</p>`;
   h += whoHere(p, short(p), SHONAN.includes(p.c));
@@ -1276,11 +1286,11 @@ function resCity(p) {
   }
   if (i) {
     const nat = i.nat.slice(0, 12);
-    h += `<h2>Nationalities (${ISA_DATE})</h2>` + `<p class="note">Select a row to add it to the map, or remove it.</p>` + bars(nat.map(n => ({label: n[0], v: n[1], txt: fmt(n[1]), who: natTok(n), sel: whoHas(natTok(n))})), nat[0][1]);
+    h += `<h2>Nationalities (${ISA_DATE})</h2>` + `<p class="note">Select a row to add it to the map, or remove it.</p>` + bars(nat.map(n => ({label: __JA && n[3] ? n[3] : n[0], v: n[1], txt: fmt(n[1]), who: natTok(n), sel: whoHas(natTok(n))})), nat[0][1]);
     const gr = GROUPS.map(([k, l]) => ({label: l, v: i.grp[k] || 0, txt: pct((i.grp[k] || 0) / i.total * 100, 0), who: 'grp:' + k, sel: whoHas('grp:' + k)}));
     h += `<h2>Residence status (${ISA_DATE})</h2>` + bars(gr, Math.max(...gr.map(x => x.v)));
     const st = i.st.filter(s => s[2] === 'pro').slice(0, 5);
-    if (st.length) h += `<p class="note">Largest professional visas: ${st.map(s => `${esc(s[0])} ${fmt(s[1])}`).join('; ')}.</p>`;
+    if (st.length) h += `<p class="note">Largest professional visas: ${st.map(s => `${esc(__JA && window.STATUS_JA && STATUS_JA[s[0]] || s[0])} ${fmt(s[1])}`).join(__JA ? '、' : '; ')}.</p>`;
   }
   return h;
 }
@@ -1320,7 +1330,7 @@ function c25Gap(c) {
   if (!C25) return '';
   const un = Object.entries(C25.unmatched).filter(([k]) => k.startsWith(c)); if (!un.length) return '';
   const pop = un.reduce((s, [, v]) => s + v[1], 0), fr = un.reduce((s, [, v]) => s + v[2], 0);
-  return `<p class="note">The 2025 Census also lists ${fmt(pop)} residents (${fmt(fr)} foreign) in ${un.length} renumbered area${un.length > 1 ? 's' : ''} (${esc(un.slice(0, 3).map(([, v]) => v[0]).join(', '))}${un.length > 3 ? '…' : ''}) that can't be drawn until the 2025 outlines are published.</p>`;
+  return `<p class="note">The 2025 Census also lists ${fmt(pop)} residents (${fmt(fr)} foreign) in ${un.length} renumbered area${!__JA && un.length > 1 ? 's' : ''} (${esc(un.slice(0, 3).map(([, v]) => v[0]).join(', '))}${un.length > 3 ? '…' : ''}) that can't be drawn until the 2025 outlines are published.</p>`;
 }
 function rankIn(list, item, key) {
   const s = list.map(x => [x[key], x.for / x.pop]).sort((a, b) => b[1] - a[1]); const i = s.findIndex(x => x[0] === item[key]);
@@ -1344,7 +1354,7 @@ function hzProfile(kind, id, refKind, refId) {
   if (!r) return '<p class="note">No hazard figures for this area.</p>';
   const order = ['any','tsu','tsu2','flood','flood05','flood3','floodPlan','dur12h','collapse','slide','slideRed','eq60','eq55'].filter(k => hzIdx(k) >= 0);
   return bars(order.map(k => ({label: HZ_SHORT[k], v: r[hzIdx(k)], ref: ref ? ref[hzIdx(k)] : null, txt: pct(r[hzIdx(k)], 0), sel: k === S.hz})), 100, 'risk')
-    + (ref ? `<p class="note">The dark tick on each bar marks the ${refKind === 'm' ? esc(short(muniP(refId))) + ' average' : 'neighbourhood average'}.</p>` : '');
+    + (ref ? `<p class="note">The dark tick on each bar marks the ${__JA ? (refKind === 'm' ? esc(short(muniP(refId))) + 'の平均' : '地区の平均') : refKind === 'm' ? esc(short(muniP(refId))) + ' average' : 'neighbourhood average'}.</p>` : '');
 }
 function hazPref() {
   const k = S.hz, rows = SHONAN.map(c => ({p: muniP(c), v: hzVal('m', muniP(c))})).filter(r => r.v != null).sort((a, b) => a.v - b.v);
@@ -1384,7 +1394,7 @@ function hazChome(cp, o, c) {
 
 // housing (filled in once data/housing.json is available)
 const nTxt = i => i ? (i.mean === true ? `avg of ${fmt(i.n)}` : `${fmt(i.n)} sales`) : '';
-const statWord = i => i && i.mean === true ? 'average' : {median: 'median', mean: 'average', max: 'highest'}[S.home.stat] || 'median';
+const statWord = i => __JA ? (i && i.mean === true ? '平均' : {median: '中央値', mean: '平均', max: '最高'}[S.home.stat] || '中央値') : i && i.mean === true ? 'average' : {median: 'median', mean: 'average', max: 'highest'}[S.home.stat] || 'median';
 // median, average, highest and lowest together, so one number never stands alone
 const statLine = i => i && i.med != null ? `<p class="note">Median ${homeFmt(i.med)} · average ${homeFmt(i.mean)} · highest ${homeFmt(i.max)} · lowest ${homeFmt(i.min)}, from ${fmt(i.n)} sales. A few very large deals pull the average above the median.</p>` : '';
 function homeWait() { $('title').textContent = 'Housing prices'; $('lede').textContent = 'Loading sale and rent data…'; return ''; }
@@ -1393,7 +1403,7 @@ function rentPending(c) {
 }
 function filtersLine() {
   const h = S.home;
-  if (h.mode === 'rent') return `${h.rl}, ${h.rb === 'mansion' ? 'condo-type' : 'low-rise'}, ${h.walk} min or less to a station, ${h.age === '0' ? 'new build' : h.age + ' years old or less'}`;
+  if (h.mode === 'rent') return `${h.rl}, ${__JA ? (h.rb === 'mansion' ? 'マンションタイプ' : 'アパートタイプ') : h.rb === 'mansion' ? 'condo-type' : 'low-rise'}, ${h.walk} min or less to a station, ${h.age === '0' ? 'new build' : h.age + ' years old or less'}`;
   const bits = [layName().trim() || 'any layout', typeName()];
   if (h.amin || h.amax) bits.push(`${h.amin || 0}–${h.amax || '∞'} m²`);
   if (+h.built && h.type !== 'land') bits.push(`built ${h.built}+`);
@@ -1489,7 +1499,7 @@ function homeOaza(cp, o) {
   if (!H.data) return homeWait();
   if (S.home.mode === 'rent') { $('title').textContent = `${o.ja}: rent`; $('lede').textContent = `${short(cp)}. Rent is only published per city.`; return homeCity(cp); }
   const st = buyStats(), i = st.o[o.o], ci = st.m[cp.c];
-  $('title').textContent = i ? `${o.ja}: ${statWord(i)} ${homeFmt(i.v)}` : `${o.ja}: ${i ? 'few' : 'no'} matching sales`;
+  $('title').textContent = i ? `${o.ja}: ${statWord(i)} ${homeFmt(i.v)}` : `${o.ja}: ${i ? (__JA ? '少数の' : 'few') : (__JA ? '0件の' : 'no')} matching sales`;
   $('lede').textContent = `${short(cp)}. ${filtersLine()}.${ci ? ` ${short(cp)} ${statWord(ci)} ${homeFmt(ci.v)}.` : ''}`;
   let h = i ? `<div class="figs"><div class="fig"><b>${homeFmt(i.v)}</b><small>${statWord(i)}${i.n < MIN_N.o ? ' (thin sample)' : ''}</small></div><div class="fig"><b>${fmt(i.n)}</b><small>matching sales</small></div><div class="fig"><b>${ci ? (i.v / ci.v * 100 - 100 >= 0 ? '+' : '') + Math.round(i.v / ci.v * 100 - 100) + '%' : '–'}</b><small>vs city median</small></div></div>` : '<p class="note">No sales match the filters here. Widen them above.</p>';
   h += salesChart(st.yO[o.o], 3, landTrend(cp.c) ? landTrend(cp.c).g10 : null, `Price trend and projection, ${o.ja}`);
@@ -1510,7 +1520,7 @@ function homeChome(cp, o, c) {
 }
 
 function legend() {
-  const sc = scene(), lvl = {m: 'municipality', o: 'neighbourhood', k: 'chome'}[sc.fkind];
+  const sc = scene(), lvl = (__JA ? {m: '市区町村', o: '地区', k: '丁目'} : {m: 'municipality', o: 'neighbourhood', k: 'chome'})[sc.fkind];
   const R = RAMPS[S.lens];
   let src = S.lens === 'life' ? lifeSrc() : S.lens === 'haz' ? (S.hz.startsWith('eq') ? 'J-SHIS 2024' : 'MLIT hazard zones') : S.lens === 'home' ? (S.home.mode === 'rent' ? 'SUUMO asking-rent 相場, city level' : 'MLIT sale records 2021–26' + (sc.fkind === 'k' ? '; chome show their neighbourhood' : '') + (sc.fkind === 'm' ? '; outside Shonan: average' : '')) : sc.fkind === 'm' ? (SMALL_WHO.includes(S.who) ? 'Population and resident register, Jan 2026' : esc(whoLabel()) + ', ' + ISA_DATE) : (C25 ? '2025 Census (Oct 2025) on 2020 outlines, ' : '2020 Census, ') + (SMALL_WHO.includes(S.who) ? whoNoun() : 'all foreign residents');
   if (S.lens === 'res' && sc.fkind !== 'm' && sc.ckind === 'm') src += `; surrounding towns: ${esc(whoLabel())}`;
@@ -1598,7 +1608,7 @@ function inFeature(x, y, f) {
 function placeAt(lon, lat, label, me) {
   const muni = D.munis.features.find(f => { const b = D.cityBox[f.properties.c]; return lon >= b[0] && lon <= b[2] && lat >= b[1] && lat <= b[3] && inFeature(lon, lat, f); });
   if (!muni) { $('findmsg').textContent = 'That point is outside Kanagawa. This map covers Kanagawa for now.'; return; }
-  S.pin = {lon, lat, label};
+  S.pin = {lon, lat, label, me: !!me};
   const c = muni.properties.c;
   const ch = SHONAN.includes(c) && D.chome.features.find(f => f.properties.c === c && inFeature(lon, lat, f));
   if (ch) {
@@ -1631,6 +1641,8 @@ $('q').addEventListener('keydown', e => {
 $('qres').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) choose(results[+b.dataset.i]); });
 document.addEventListener('click', e => { if (!e.target.closest('.find')) $('qres').hidden = true; });
 $('me').addEventListener('click', () => {
+  // a toggle: a second press takes the you-are-here pin away
+  if (S.pin && S.pin.me) { S.pin = null; S.point = null; $('findmsg').textContent = ''; refresh(); return; }
   if (!navigator.geolocation) { $('findmsg').textContent = 'This browser cannot share a location. Search an address instead.'; return; }
   $('findmsg').textContent = 'Finding your location…';
   navigator.geolocation.getCurrentPosition(

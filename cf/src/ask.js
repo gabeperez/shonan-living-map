@@ -159,7 +159,7 @@ function fmtV(metric, v) {
   if (metric === 'class_size') return v.toFixed(1);
   if (metric === 'childcare') return Math.round(v) + ' per 10k children';
   if (metric === 'children' || metric === 'elderly') return pct(v, 1);
-  if (metric === 'life_exp' || metric === 'avg_age') return v.toFixed(1) + ' years';
+  if (metric === 'life_exp' || metric === 'avg_age') return v.toFixed(1) + (window.__JA ? '歳' : ' years');
   if (metric === 'rent') return yen(v) + '/mo';
   if (metric === 'sale_price') return yen(v);
   return String(v);
@@ -303,14 +303,14 @@ function rank(q) {
   // per-person rates swing wildly in villages of a few hundred people, so rankings use towns of 10,000+
   if (A.LIFE_KEY[metric] && !['income', 'children', 'elderly'].includes(metric) && q.level !== 'pref' && rows.length > 8) { const n0 = rows.length; rows = rows.filter(r => sum(r.u.munis, m => m.pop) >= 10000); if (rows.length < n0) notes.push('Only towns with 10,000 or more residents are ranked; per-person rates in tiny villages swing too much.'); }
   // tax records are per city: a designated city's wards all carry the city's income, so keep one row per city
-  if (metric === 'income' && q.level !== 'pref') { const seen = new Set(); rows = rows.filter(r => { const m = r.u.munis[0]; if (!m || !m.life || !m.life.ward) return true; const c = (m.en || '').replace(/ \S+ Ward$/, ''); if (seen.has(c)) return false; seen.add(c); r.u = {...r.u, label: c + ' (city-wide)'}; return true; }); if (seen.size) notes.push('Income is published per city, so each designated city appears once with its city-wide figure.'); }
+  if (metric === 'income' && q.level !== 'pref') { const seen = new Set(); rows = rows.filter(r => { const m = r.u.munis[0]; if (!m || !m.life || !m.life.ward) return true; const c = (m.en || '').replace(/ \S+ Ward$/, ''); if (seen.has(c)) return false; seen.add(c); r.u = {...r.u, label: (window.__JA && m.parent ? m.parent : c) + ' (city-wide)'}; return true; }); if (seen.size) notes.push('Income is published per city, so each designated city appears once with its city-wide figure.'); }
   // filters
   const applied = [];
   if (f.near_sea) { rows = rows.filter(r => r.u.munis.some(m => m.coast)); applied.push('on the coast'); }
   if (f.max_hazard) { rows = rows.filter(r => { const h = val(r.u, 'hazard_any', q); return h != null && h <= f.max_hazard; }); applied.push(`under ${f.max_hazard}% of land in a hazard zone (only prefectures where that is computed)`); }
   const budget = metric === 'rent' ? f.max_rent : (metric === 'sale_price' || metric === 'land_price') ? f.max_price : 0;
   let over = [];
-  if (budget) { over = rows.filter(r => r.v > budget).sort((a, b) => a.v - b.v); rows = rows.filter(r => r.v <= budget); applied.push(`${metric === 'rent' ? 'rent' : 'price'} at most ${yen(budget)}${metric === 'rent' ? '/mo' : ''}`); }
+  if (budget) { over = rows.filter(r => r.v > budget).sort((a, b) => a.v - b.v); rows = rows.filter(r => r.v <= budget); applied.push(`${window.__JA ? (metric === 'rent' ? '家賃' : '価格') : metric === 'rent' ? 'rent' : 'price'} at most ${yen(budget)}${metric === 'rent' ? '/mo' : ''}`); }
   if (metric === 'rent' && f.max_price && !f.max_rent) notes.push('That budget looks like a purchase price; this ranks rents. Ask about buying to rank sale prices.');
   rows.sort((a, b) => q.sort === 'asc' ? a.v - b.v : b.v - a.v);
   const top = rows.slice(0, q.limit || 10);
@@ -322,16 +322,19 @@ function rank(q) {
   else if (units.length === 1) lead = single(q, metric, E, top[0]);
   else {
     const adj = A.LIFE_KEY[metric] ? (q.sort === 'asc' ? 'Lowest' : 'Highest') : q.sort === 'asc' ? (isHaz(metric) ? 'Lowest' : metric === 'rent' || metric.endsWith('price') ? 'Cheapest' : 'Fewest') : (isHaz(metric) ? 'Highest' : metric === 'rent' || metric.endsWith('price') ? 'Most expensive' : 'Most');
-    lead = metric === 'group' ? `${q.sort === 'asc' ? 'Fewest' : 'Most'} ${esc(what)} ${where}: ` : `${adj} ${esc(what)} ${where}: `;
-    lead += top.slice(0, 3).map(r => `<b>${esc(r.u.label)}</b>${r.u.kind === 'muni' && E.kind === 'japan' ? ', ' + esc(prefEn(r.u.pp)) : ''} (${fmtV(metric, r.v)})`).join(', ') + '.';
+    // Japanese reads "<where>、<what>が<order>：", the order word depending on what is ranked
+    const priceLike = metric === 'rent' || metric.endsWith('price'), countLike = !A.LIFE_KEY[metric] && !isHaz(metric) && !priceLike;
+    const jaOrder = q.sort === 'asc' ? (priceLike ? '安い順' : countLike || metric === 'group' ? '少ない順' : '低い順') : (priceLike ? '高い順' : countLike || metric === 'group' ? '多い順' : '高い順');
+    lead = window.__JA ? `${where}、${esc(what)}が${jaOrder}：` : metric === 'group' ? `${q.sort === 'asc' ? 'Fewest' : 'Most'} ${esc(what)} ${where}: ` : `${adj} ${esc(what)} ${where}: `;
+    lead += window.__JA ? top.slice(0, 3).map(r => `<b>${esc(r.u.label)}</b>${r.u.kind === 'muni' && E.kind === 'japan' ? '（' + esc(prefEn(r.u.pp)) + '）' : ''}（${fmtV(metric, r.v)}）`).join('、') + '。' : top.slice(0, 3).map(r => `<b>${esc(r.u.label)}</b>${r.u.kind === 'muni' && E.kind === 'japan' ? ', ' + esc(prefEn(r.u.pp)) : ''} (${fmtV(metric, r.v)})`).join(', ') + '.';
     if (applied.length) lead = `${fmt(rows.length)} ${rows.length === 1 ? 'place matches' : 'places match'} ${applied.join(', ')}${rows.length > top.length ? `; top ${top.length} shown` : ''}. ` + lead;
   }
   if (natGroups.length && q.groups.length > natGroups.length) notes.push('Counts for a nationality and a visa group are added together here; the index has no nationality-by-status cross-table.');
   if (q.groups.includes('high_skill')) notes.push('Highly skilled = statuses 高度専門職 (all types), 技術・人文知識・国際業務 (engineer / specialist in humanities / international services), 経営・管理 (business manager), 企業内転勤, 法律・会計業務, 医療, 研究, 教授.');
   if (isHaz(metric) && metric !== 'quake' && missing.length) notes.push(`Hazard-zone shares are not computed yet for ${[...new Set(missing.map(r => prefEn(r.u.pp)))].slice(0, 8).join(', ')}${missing.length > 8 ? ' and others' : ''}; those places are left out.`);
-  if (showSpreadNote(metric, q)) notes.push('Ranked by median. The last column is the average and the highest single ' + (metric === 'land_price' ? 'survey point' : 'sale') + '; a few very large deals pull the average above the median.');
+  if (showSpreadNote(metric, q)) notes.push('Ranked by median. The last column is the average and the highest single ' + (metric === 'land_price' ? 'survey point' : window.__JA ? '取引' : 'sale') + '; a few very large deals pull the average above the median.');
   if (f.near_sea) notes.push('"On the coast" = the municipality\'s outline touches the shoreline (lake shores of large lakes count too); not distance from a home.');
-  if (metric === 'sale_price' && missing.length) notes.push(`${fmt(missing.length)} ${missing.length === 1 ? 'place has' : 'places have'} too few recorded sales (under 5) to give a median and ${missing.length === 1 ? 'is' : 'are'} left out.`);
+  if (metric === 'sale_price' && missing.length) notes.push(`${fmt(missing.length)} ${missing.length === 1 ? 'place has' : 'places have'} too few recorded sales (under 5) to give a median and ${window.__JA ? '' : missing.length === 1 ? 'is' : 'are'} left out.`);
   if (metric === 'rent' && rows.length && API.MEM) notes.push('Signed in: the SUUMO column shows asking rents for condo-type buildings within 15 minutes of a station, up to 20 years old.');
   if (E.note) notes.push(esc(E.note));
   const showMarket = metric === 'rent' && API.MEM && top.some(r => marketRent(r.u.munis[0], f.layout) != null);
@@ -433,7 +436,7 @@ async function smallAsync(q, E, notes) {
   rows.sort((a, b) => q.sort === 'asc' ? a.v - b.v : b.v - a.v);
   const top = rows.slice(0, q.limit || 10);
   const unit = lvl === 'chome' ? 'blocks (chome)' : 'neighbourhoods';
-  const lead = top.length ? `${q.sort === 'asc' ? 'Lowest' : 'Highest'} ${esc(METRIC_NAME[metric])} among ${unit} in ${esc(muniName(m))}: ` + top.slice(0, 3).map(r => `<b>${esc(r.p.ja)}</b> (${fmtV(metric, r.v)})`).join(', ') + '.' : `No ${unit} figures for that in ${esc(muniName(m))}.`;
+  const lead = top.length && window.__JA ? `${esc(muniName(m))}の${lvl === 'chome' ? '丁目' : '地区'}、${esc(METRIC_NAME[metric])}が${q.sort === 'asc' ? '低い順' : '高い順'}：` + top.slice(0, 3).map(r => `<b>${esc(r.p.ja)}</b>（${fmtV(metric, r.v)}）`).join('、') + '。' : top.length ? `${q.sort === 'asc' ? 'Lowest' : 'Highest'} ${esc(METRIC_NAME[metric])} among ${unit} in ${esc(muniName(m))}: ` + top.slice(0, 3).map(r => `<b>${esc(r.p.ja)}</b> (${fmtV(metric, r.v)})`).join(', ') + '.' : `No ${unit} figures for that in ${esc(muniName(m))}.`;
   const table = `<table class="t ask-t"><tbody>${top.map((r, i) => `<tr><td class="n">${i + 1}</td><td><button type="button" class="ask-go" data-ask-go="${lvl === 'chome' ? 'k:' + r.p.k : 'o:' + r.p.o}">${esc(r.p.ja)}</button></td><td class="n">${esc(fmtV(metric, r.v))}</td></tr>`).join('')}</tbody></table>`;
   const cyNote = top.some(r => r.p.cy !== 2025) ? ' Some areas show the 2020 Census where no 2025 figure could be matched.' : '';
   const src = nbk ? '2025 Census small-area tables (1 Oct 2025); areas under 100 residents left out' : isHaz(metric) ? (metric === 'quake' ? 'NIED J-SHIS 2024' : 'MLIT hazard zones, share of each area\'s land') : `2025 Census (1 Oct 2025) on 2020 outlines${cyNote}${metric === 'foreign_share' ? ' Areas with under 100 residents are left out of shares.' : ''}`;

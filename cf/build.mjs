@@ -3,6 +3,7 @@
 // site/ is read only. Data is copied fresh each time, so edits to site/data/* ship on the next deploy.
 //   --with-hz   also ship site/data/hz/* as a fallback for when the live GSI hazard tiles fail
 import fs from 'node:fs';
+import {translateJS, translateHTML, loadCat} from './i18n.mjs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import {fileURLToPath} from 'node:url';
@@ -10,6 +11,7 @@ import {fileURLToPath} from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SITE = path.join(HERE, '..', 'site');
 const DIST = path.join(HERE, 'dist');
+const JA_CAT = loadCat(), JA_SEEN = new Set();
 const BUILD = path.join(HERE, '.build');
 const WITH_HZ = process.argv.includes('--with-hz');
 
@@ -153,7 +155,7 @@ patch(`function rentRow(c, layout = S.home.rl) {`, `function rentRow(c, layout =
 patch(`const rentCities = () => new Set(H.data.rentMarket.rows.map(r => r[0]));`, `const rentCities = () => new Set(MR() ? H.data.rentMarket.rows.map(r => r[0]) : []);`);
 patch(`if (S.home.mode === 'rent') { if (kind !== 'm') return null; const v = rentRow(p.c); return v == null ? null : {v, n: null}; }`,
   `if (S.home.mode === 'rent') { if (kind !== 'm') return null; const v = MR() ? rentRow(p.c) : (officialRent(p.c) || {}).v; return v == null ? null : {v, n: null}; }`);
-patch(`let homeName = () => S.home.mode === 'rent' ?`, `let homeName = () => S.home.mode === 'rent' && !MR() ? 'average rent paid, 2023 survey' : S.home.mode === 'rent' ?`);
+patch(`let homeName = () => __JA ?`, `let homeName = () => S.home.mode === 'rent' && !MR() ? 'average rent paid, 2023 survey' : __JA ?`);
 patch(`  if (S.home.mode === 'rent') {
     const have = rentCities(), rows`, `  if (S.home.mode === 'rent' && !MR()) return rentPublicPref();
   if (S.home.mode === 'rent') {
@@ -175,9 +177,9 @@ patch(`$('h-buy').hidden = h.mode !== 'buy'; $('h-rent').hidden = h.mode !== 're
 patch(`qTimer = setTimeout(async () => { if (!D.munis) return; results = await search($('q').value); cursor = results.length ? 0 : -1; showResults(); }, 120);`,
   `qTimer = setTimeout(async () => { if (!D.munis) return; const mine = ++qSeq, v = $('q').value, r = await searchLive(v); if (mine !== qSeq) return; results = r; cursor = results.length ? 0 : -1; showResults(); }, isPostcode($('q').value) ? 60 : 160);`);
 patch(`No match. Try the neighbourhood name, e.g. 鵠沼海岸 or Kugenuma Kaigan.`, `No match. Try a neighbourhood (鵠沼海岸, Kugenuma Kaigan), a kanji address or a 7-digit postcode.`);
-patch(`  S.pin = {lon, lat, label};
+patch(`  S.pin = {lon, lat, label, me: !!me};
   const c = muni.properties.c;
-  const ch = SHONAN.includes(c) && D.chome.features.find(f => f.properties.c === c && inFeature(lon, lat, f));`, `  S.pin = {lon, lat, label};
+  const ch = SHONAN.includes(c) && D.chome.features.find(f => f.properties.c === c && inFeature(lon, lat, f));`, `  S.pin = {lon, lat, label, me: !!me};
   const c = muni.properties.c;
   const ch = SHONAN.includes(c) && D.chome.features.find(f => f.properties.c === c && inFeature(lon, lat, f));
   S.point = ch ? {lon, lat, src: me ? 'me' : 'search', k: ch.properties.k} : null;`);
@@ -218,7 +220,7 @@ if (!fs.existsSync(ASKIX)) throw new Error('japan/out/ask/ask.json is missing: r
 const ASK_TIERS = JSON.parse(fs.readFileSync(path.join(HERE, 'src', 'ask-tiers.json'), 'utf8'));
 const ASK_MODEL = Object.keys(ASK_TIERS).length > 0;
 const ASK = {};
-for (const [k, file, buf] of [['core', 'ask-core.js', Buffer.from(read('ask-core.js'))], ['ask', 'ask.js', Buffer.from(read('ask.js'))], ['index', 'ask-index.json', fs.readFileSync(ASKIX)],
+for (const [k, file, buf] of [['core', 'ask-core.js', Buffer.from(read('ask-core.js'))], ['ask', 'ask.js', Buffer.from(translateJS(read('ask.js'), JA_CAT, JA_SEEN))], ['index', 'ask-index.json', fs.readFileSync(ASKIX)],
   ...(ASK_MODEL ? [['worker', 'ask-worker.js', Buffer.from(read('ask-worker.js'))], ['webllm', 'web-llm-0.2.89.js', fs.readFileSync(path.join(HERE, 'vendor', 'web-llm-0.2.89.js'))]] : [])]) {
   const name = file.replace(/(\.[a-z]+)$/, `.${hash(buf)}$1`);
   fs.writeFileSync(path.join(DIST, 'lib', name), buf); ASK[k] = `/lib/${name}`;
@@ -307,7 +309,7 @@ patch(`  $('body').innerHTML = fn[li](cp, op, chp) +`, `  $('body').innerHTML = 
 patch(`go(n === 'pref' ? {level: 'pref'} :`, `go(n === 'japan' ? {level: 'japan'} : n === 'pref' ? {level: 'pref', region: null} :`);
 patch(`  if (k === 'c') go({level: 'city', city: v});`, `  if (k === 'p') go({level: 'pref', pref: v}); else if (k === 'r') go(regionNav(v)); else if (k === 'c') go({level: 'city', city: v});`);
 patch(`go({level: 'pref'}); });`, `go({level: NAT ? 'japan' : 'pref'}); });`);
-patch(`lvl = {m: 'municipality', o: 'neighbourhood', k: 'chome'}[sc.fkind];`, `lvl = {p: 'prefecture', m: 'municipality', o: 'neighbourhood', k: 'chome'}[sc.fkind];`);
+patch(`lvl = (__JA ? {m: '市区町村', o: '地区', k: '丁目'} : {m: 'municipality', o: 'neighbourhood', k: 'chome'})[sc.fkind];`, `lvl = (__JA ? {p: '都道府県', m: '市区町村', o: '地区', k: '丁目'} : {p: 'prefecture', m: 'municipality', o: 'neighbourhood', k: 'chome'})[sc.fkind];`);
 patch(`  if (S.lens === 'res' && sc.fkind !== 'm' && sc.ckind === 'm') src +=`, `  if (NAT) src = natLegendSrc(sc, src);\n  if (S.lens === 'res' && sc.fkind !== 'm' && sc.fkind !== 'p' && sc.ckind === 'm') src +=`);
 patch(`function homeInfo(kind, p) {\n  if (!H.data) return null;`, `function homeInfo(kind, p) {\n  if (!H.data || kind === 'p') return null;`);
 patch(`if (SHONAN.includes(c)) push(yAll`, `if (SH12.includes(c)) push(yAll`);
@@ -345,7 +347,13 @@ window.ASK_LIBS = ${JSON.stringify({core: ASK.core, ask: ASK.ask, worker: ASK.wo
   });
 })();
 (async () => {\n  if (NAT) return natBoot();`);
+fs.mkdirSync(BUILD, {recursive: true}); fs.writeFileSync(path.join(BUILD, 'index.en.html'), html); // what i18n.mjs reads to list strings
+html = translateHTML(html, JA_CAT, JA_SEEN);
+// visa status names in Japanese (ISA's own names), for the status lists the page shows
+{ const ix = JSON.parse(fs.readFileSync(ASKIX, 'utf8')), m = {}; for (const g of ix.groups) (g[2] || []).forEach((en, i) => { if (g[3] && g[3][i]) m[en] = g[3][i]; });
+  html = html.replace('</head>', `<script>window.STATUS_JA=${JSON.stringify(m)};</script>\n</head>`); }
 fs.writeFileSync(path.join(DIST, 'index.html'), html);
+{ const missing = [...JA_SEEN].filter(k => !(k in JA_CAT)); if (missing.length) console.log(`i18n: ${missing.length} strings have no Japanese yet (node i18n.mjs lists them)`); }
 fs.copyFileSync(path.join(HERE, 'src', '_headers'), path.join(DIST, '_headers'));
 
 const size = f => fs.statSync(f).size;

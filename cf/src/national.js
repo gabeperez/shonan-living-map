@@ -302,7 +302,7 @@ function resPrefN() {
     + whoCompare(natMunis().map(f => f.properties), 'Town', short, p => 'c:' + p.c);
   h += foreignChart(t, `Foreign residents in ${p.en}`);
   if (i) {
-    h += `<h2>Nationalities (${ISA_DATE})</h2>` + `<p class="note">Select a row to add it to the map, or remove it.</p>` + bars(i.nat.slice(0, 12).map(n => ({label: n[0], v: n[1], txt: fmt(n[1]), who: natTok(n), sel: whoHas(natTok(n))})), i.nat[0][1]);
+    h += `<h2>Nationalities (${ISA_DATE})</h2>` + `<p class="note">Select a row to add it to the map, or remove it.</p>` + bars(i.nat.slice(0, 12).map(n => ({label: __JA && n[3] ? n[3] : n[0], v: n[1], txt: fmt(n[1]), who: natTok(n), sel: whoHas(natTok(n))})), i.nat[0][1]);
     const gr = GROUPS.map(([k, l]) => ({label: l, v: i.grp[k] || 0, txt: pct((i.grp[k] || 0) / i.total * 100, 0), who: 'grp:' + k, sel: whoHas('grp:' + k)}));
     h += `<h2>Residence status (${ISA_DATE})</h2>` + bars(gr, Math.max(...gr.map(x => x.v)));
   }
@@ -413,7 +413,7 @@ function regionPanel() {
   $('lede').textContent = 'Official land prices inside the area (2026) and the town\'s average rent paid (2023).';
   const city = r.codes[0].slice(0, 5), off = officialRent(city), res = lp.filter(x => x[8] === 'residential');
   return (H.data.sales ? '' : `<div class="pending">Sale prices coming soon for ${esc(D.prefP[r.pref].en)}.</div>`)
-    + (res.length ? `<p>Median residential land price: <b>${yen(median(res.map(x => x[2])))}/m²</b> across ${res.length} survey point${res.length > 1 ? 's' : ''}.</p>` : '')
+    + (res.length ? `<p>Median residential land price: <b>${yen(median(res.map(x => x[2])))}/m²</b> across ${res.length} survey point${!__JA && res.length > 1 ? 's' : ''}.</p>` : '')
     + (lp.length ? landTable(lp, 12) : '<p class="note">No official land price point falls inside the area.</p>')
     + (off ? `<h2>Average rent paid in ${esc(short(D.muniByCode[city]))} (2023)</h2><p>${yen(off.v)} a month.</p>` + officialNote : '');
 }
@@ -512,7 +512,7 @@ async function natPlaceAt(lon, lat, label, me) {
   }
   if (!muni) { $('findmsg').textContent = 'That point is not inside any municipality on the map (offshore, or between outlines).'; return; }
   const c = muni.properties.c;
-  S.pin = {lon, lat, label};
+  S.pin = {lon, lat, label, me: !!me};
   await ensureCity(c).catch(() => {});
   const ch = D.chome.features.find(f => f.properties.c === c && inFeature(lon, lat, f));
   S.point = ch ? {lon, lat, src: me ? 'me' : 'search', k: ch.properties.k} : null;

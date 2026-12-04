@@ -24,7 +24,7 @@ function englishText(s) {
   const t = s.replace(/<[^>]*>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ').replace(/⟦\d+⟧/g, ' ').trim();
   if (!ENGLISH.test(t)) return false;
   if (/^\/mo$/.test(t)) return true;                         // '/mo' after a rent
-  if (/^(https?:|\/|#|\.|data:|rgba?\(|url\()/.test(t)) return false;
+  if (/^(https?:|\/|#|data:|rgba?\(|url\()/.test(t) || /^\.[a-z]/.test(t)) return false;
   if (/^[a-z][a-zA-Z0-9]*$/.test(t)) return false;          // camelCase or lower-case token: a key
   if (/^[a-z0-9_-]+(:[a-z0-9_.-]*)?$/i.test(t) && !/^[A-Z][a-z]+$/.test(t) && !/\s/.test(t)) return false; // ids like nat:all, l-life
   if (/^[\w-]+\s*:\s*[^;]+;/.test(t) || /[{};]\s*$/.test(t) && /:/.test(t)) return false; // css
@@ -129,7 +129,7 @@ export function translateHTML(html, cat, seen) {
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
   const cat = loadCat(), rows = new Map();
   const add = (key, file, ctx) => { if (!rows.has(key)) rows.set(key, {en: key, file, ctx, ja: cat[key] ?? null}); };
-  const html = fs.readFileSync(path.join(HERE, 'dist', 'index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(HERE, '.build', 'index.en.html'), 'utf8');
   for (const s of markupStrings(html)) add(s, 'markup', '');
   for (const m of html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)) {
     const code = m[1]; if (!code.trim() || code.trim().startsWith('{"')) continue;
