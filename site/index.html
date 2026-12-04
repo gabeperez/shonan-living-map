@@ -512,12 +512,12 @@ function normWho(v) {
 }
 function tokLabel(t) {
   const k = tokKind(t), x = tokVal(t);
-  if (k === 'nat') return x;
+  if (k === 'nat') { const n = __JA && W.idx && W.idx.byName.get(x.toLowerCase()); return n && n.ja || x; }
   if (k === 'reg') return (REGIONS.find(r => r[0] === x) || [0, x])[1];
   if (k === 'grp') return (GROUPS.find(g => g[0] === x) || [0, x])[1];
-  const s = W.idx && W.idx.stBy.get(x); return s ? s.en : x;
+  const s = W.idx && W.idx.stBy.get(x); return s ? (__JA && window.STATUS_JA && STATUS_JA[s.en] || s.en) : x;
 }
-const orList = a => a.length <= 2 ? a.join(' or ') : a.length === 3 ? `${a[0]}, ${a[1]} or ${a[2]}` : `${a.length} groups`;
+const orList = a => __JA ? (a.length <= 3 ? a.join('・') : `${a.length}グループ`) : a.length <= 2 ? a.join(' or ') : a.length === 3 ? `${a[0]}, ${a[1]} or ${a[2]}` : `${a.length} groups`;
 function whoLabel() {
   if (S.who === 'all') return 'All foreign residents';
   if (S.who === 'jp') return 'Japanese residents';
@@ -777,6 +777,20 @@ function measureName(kind) {
   const m = kind === 'm' ? S.metric : smallMetric(), n = whoNoun();
   const nn = kind === 'o' || kind === 'k' ? whoNoun(kind) : n;
   return ({share: S.who === 'jp' ? 'Japanese share of residents' : 'share of residents', count: nn, density: nn + ' per km²', growth: 'growth 2021 to 2026', overlap: `overlap: smaller share of each group's ${whoScope()} total`})[m];
+}
+// legend title: name the group on the map ("Residents from United States as % of all residents"), never a bare "residents"
+function legendName(kind) {
+  if (S.lens !== 'res') return measureName(kind);
+  const m = kind === 'm' ? S.metric : smallMetric();
+  if (m === 'overlap' || (S.who === 'everyone' && m === 'share')) return measureName(kind);
+  let g;
+  if (isSel() && kind === 'm') {
+    if (__JA) g = whoLabel() + 'の住民';
+    else { const w = whoSel(), n = orList(w.nt.map(tokLabel)), v = orList(w.vt.map(tokLabel)); g = (n ? 'Residents from ' + n : 'Residents') + (v ? ` (${v})` : ''); }
+  } else g = whoNoun(kind);
+  if (!__JA) g = g[0].toUpperCase() + g.slice(1);
+  if (__JA) return {share: g + 'の割合', count: g, density: g + '（1km²あたり）', growth: g + 'の増加率（2021〜2026年）'}[m] || measureName(kind);
+  return {share: g + ' as % of all residents', count: g, density: g + ' per km²', growth: g + ', growth 2021 to 2026'}[m] || measureName(kind);
 }
 // life: official per-town statistics (schools, clinics, childcare, income, age, life expectancy) from e-Stat
 const LF = {data: null, p: null};
@@ -1598,7 +1612,7 @@ function legend() {
     const s = (c, l) => `<span><i style="background:rgb(${c})"></i>${l}</span>`;
     sw = `<div class="sw">${s(ZONE.tsunami[2], 'Tsunami')}${s(ZONE.flood[2], 'Flood')}${s(ZONE.flood[3], 'Flood 3 m+')}${s(ZONE.slide[1], 'Landslide')}${s(ZONE.slide[2], 'Red zone')}</div>`;
   }
-  const name = measureName(sc.fkind);
+  const name = legendName(sc.fkind);
   $('legend').innerHTML = `<b>${esc(name[0].toUpperCase() + name.slice(1))}</b>, by ${lvl}<div class="ramp" style="background:linear-gradient(90deg,${R.map(c => `rgb(${c})`).join(',')})"></div><div class="ends">${LEG && LEG.hi > LEG.lo ? `<span>${LEG.lo === 0 ? '0' : esc(fmtVal(LEG.lo, LEG.kind))}</span><span>${esc(fmtVal(LEG.hi, LEG.kind))}+</span>` : `<span>lower</span><span>higher</span>`}</div>${sw}<div class="note" style="margin-top:4px">${src}</div>`;
 }
 function syncSeg() { document.querySelectorAll('#metric button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === S.metric)); }
