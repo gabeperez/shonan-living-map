@@ -24,6 +24,9 @@ on:
         description: Commit, push and deploy the result (off = build and check only)
         type: boolean
         default: true
+      reuse_run:
+        description: Run id whose prefecture artifacts to reuse (e.g. finish a run where one prefecture failed; prefs then lists only the ones to rebuild)
+        default: ''
       archive:
         description: Copy the small hard-to-refetch sources (Census tables, MIC, Housing Survey, address list) to R2
         type: boolean
@@ -276,13 +279,15 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with: { name: shared, path: . }
-      - uses: actions/download-artifact@v4
+      - if: inputs.reuse_run != ''
+        uses: actions/download-artifact@v4
+        with: { pattern: pref-*, merge-multiple: true, path: stage, run-id: '${{ inputs.reuse_run }}', github-token: '${{ github.token }}' }
+      - uses: actions/download-artifact@v4   # this run's prefectures win over reused ones
         with: { pattern: pref-*, merge-multiple: true, path: stage }
       - name: Put the prefecture outputs in place
-        env:
-          PREFS: ${{ join(fromJSON(needs.setup.outputs.prefs), ' ') }}
         run: |
           python3 -I japan/check_web.py --json before.json > /dev/null || true
+          PREFS=$(ls stage/web/p | sed 's/\.json$//' | tr '\n' ' '); echo "prefectures rebuilt: $PREFS"
           # a rebuilt prefecture replaces all its town files (towns that no longer exist must go)
           for pp in $PREFS; do rm -f japan/web/c/$pp*.json; done
           rsync -a stage/ japan/

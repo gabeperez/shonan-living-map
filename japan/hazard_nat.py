@@ -70,7 +70,7 @@ def run(PP):
         return sorted(out)
 
     def load(paths, prop, clip=False, keep=None):
-        res = []
+        n = 0
         for fn in paths:
             for f in json.load(open(fn))['features']:
                 if not f['geometry']: continue
@@ -78,9 +78,27 @@ def run(PP):
                 if keep and not keep(p): continue
                 g = shape(f['geometry'])
                 if clip and not OUT_P.intersects(g): continue
-                res.append((int(p.get(prop) or 0) if prop else p, shapely.make_valid(g)))
-        log('  ', len(paths), 'files', len(res), 'polygons', prop or '')
-        return res
+                n += 1
+                yield (int(p.get(prop) or 0) if prop else p, shapely.make_valid(g))
+        log('  ', len(paths), 'files', n, 'polygons', prop or '')
+
+    CHUNK = 100000
+
+    def zunion(items, preds):
+        """Union of the polygons whose value passes each predicate, in chunks of CHUNK so memory stays low
+        (Hokkaido's flood layer alone is 2.4 million polygons). Same result as one union of the whole list."""
+        buf = {k: [] for k in preds}; part = {k: [] for k in preds}; n = 0
+
+        def flush(k):
+            if buf[k]: part[k].append(union(buf[k])); buf[k] = []
+        for v, g in items:
+            n += 1
+            for k, ok in preds.items():
+                if ok(v):
+                    buf[k].append(g)
+                    if len(buf[k]) >= CHUNK: flush(k)
+        for k in preds: flush(k)
+        return {k: (part[k][0] if len(part[k]) == 1 else shapely.union_all(part[k]) if part[k] else Polygon()) for k in preds}
 
     # ---- sources ----
     pdirs = [extract(z) for z in sorted(glob.glob(os.path.join(HZ, f'A31a-25_{PP}_*_GEOJSON.zip')))]
@@ -106,38 +124,38 @@ def run(PP):
     # tsunami (A40_003 = depth class text, e.g. "2.0m以上5.0m未満")
     def tsu_lo(s):
         m = re.match(r'([\d.]+)m以上', s or ''); return float(m.group(1)) if m else 0
-    tp = []
-    for d in adirs:
-        for fn in glob.glob(os.path.join(d, '**', '*.geojson'), recursive=True):
-            for f in json.load(open(fn))['features']:
-                if f['geometry']: tp.append((tsu_lo(f['properties'].get('A40_003')), shapely.make_valid(shape(f['geometry']))))
-        if not tp:
-            import shapefile
-            for fn in glob.glob(os.path.join(d, '**', '*.shp'), recursive=True):
-                r = shapefile.Reader(fn, encoding='cp932'); names = [x[0] for x in r.fields[1:]]
-                for sr in r.iterShapeRecords():
-                    if sr.shape.points: tp.append((tsu_lo(dict(zip(names, sr.record)).get('A40_003')), shapely.make_valid(shape(sr.shape.__geo_interface__))))
-    log('tsunami polygons', len(tp), '(none: landlocked or not distributed)' if not tp else '')
-    zones['tsu'] = union([g for _, g in tp]); zones['tsu2'] = union([g for d, g in tp if d >= 2])
+    ntp = [0]
+
+    def tsunami():
+        for d in adirs:
+            gj = glob.glob(os.path.join(d, '**', '*.geojson'), recursive=True)
+            for fn in gj:
+                for f in json.load(open(fn))['features']:
+                    if f['geometry']: ntp[0] += 1; yield (tsu_lo(f['properties'].get('A40_003')), shapely.make_valid(shape(f['geometry'])))
+            if not gj:
+                import shapefile
+                for fn in glob.glob(os.path.join(d, '**', '*.shp'), recursive=True):
+                    r = shapefile.Reader(fn, encoding='cp932'); names = [x[0] for x in r.fields[1:]]
+                    for sr in r.iterShapeRecords():
+                        if sr.shape.points: ntp[0] += 1; yield (tsu_lo(dict(zip(names, sr.record)).get('A40_003')), shapely.make_valid(shape(sr.shape.__geo_interface__)))
+    zones.update(zunion(tsunami(), {'tsu': lambda d: True, 'tsu2': lambda d: d >= 2}))
+    log('tsunami polygons', ntp[0], '(none: landlocked or not distributed)' if not ntp[0] else '')
 
     # sediment: designated zones only
     sp = load([f for f in files(sdirs, '') if 'Polygon' in os.path.basename(f)], 'A33_002', keep=lambda p: p.get('A33_002') in (1, 2))
-    zones['slide'] = union([g for _, g in sp]); zones['slideRed'] = union([g for z, g in sp if z == 2])
+    zones.update(zunion(sp, {'slide': lambda z: True, 'slideRed': lambda z: z == 2}))
 
     # flood: prefecture + national rivers
     def a31(sub, prop):
-        return load(files(pdirs, sub), prop, clip=True) + load(files(bdirs, sub), prop, clip=True)
-    fp = a31('20_', 'A31a_205')
-    zones['flood'] = union([g for _, g in fp]); zones['flood05'] = union([g for d, g in fp if d >= 2])
-    zones['flood3'] = union([g for d, g in fp if d >= 3]); del fp
-    zones['collapseFlow'] = union([g for _, g in a31('41_', 'A31a_405')])
-    zones['collapseErosion'] = union([g for _, g in a31('42_', 'A31a_405')])
+        yield from load(files(pdirs, sub), prop, clip=True)
+        yield from load(files(bdirs, sub), prop, clip=True)
+    anyv = lambda d: True
+    zones.update(zunion(a31('20_', 'A31a_205'), {'flood': anyv, 'flood05': lambda d: d >= 2, 'flood3': lambda d: d >= 3}))
+    zones['collapseFlow'] = zunion(a31('41_', 'A31a_405'), {'x': anyv})['x']
+    zones['collapseErosion'] = zunion(a31('42_', 'A31a_405'), {'x': anyv})['x']
     zones['collapse'] = union([zones['collapseFlow'], zones['collapseErosion']])
-    zones['floodPlan'] = union([g for _, g in a31('10_', 'A31a_105')])
-    dur = a31('30_', 'A31a_305')
-    for key, k in (('dur12h', 2), ('dur1d', 3), ('dur3d', 4), ('dur1w', 5)):
-        zones[key] = union([g for d, g in dur if d >= k])
-    del dur
+    zones['floodPlan'] = zunion(a31('10_', 'A31a_105'), {'x': anyv})['x']
+    zones.update(zunion(a31('30_', 'A31a_305'), {key: (lambda k: lambda d: d >= k)(k) for key, k in (('dur12h', 2), ('dur1d', 3), ('dur3d', 4), ('dur1w', 5))}))
     zones['any'] = union([zones['tsu'], zones['slide'], zones['flood']])
 
     trees = {}
