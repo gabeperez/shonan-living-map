@@ -157,13 +157,13 @@ isa() {
 }
 
 # geolonia japanese-addresses (MIT; built from the Digital Agency address registry + MLIT location reference data).
-# Pinned to the commit that last changed data/latest.csv (2023-07-02), checked by SHA-256.
-POST_COMMIT=740ece6e4a19ba330e487e8ecac7969bed4730d8
+# Pinned to the master commit of 2023-06-08 (the repo is no longer updated), checked by SHA-256.
+POST_COMMIT=dcf2c3cc819206741368686f17e4092933ae7f69
 POST_SHA=3edd04b15b787e2e0ae2fcaf3e8201346161048dc808e8f8ca5944d77d00a61b
 post() {
   local dest=../raw/post/latest.csv
   get "https://raw.githubusercontent.com/geolonia/japanese-addresses/$POST_COMMIT/data/latest.csv" "$dest"
-  echo "$POST_SHA  $dest" | shasum -a 256 -c - >/dev/null || { echo "post: checksum mismatch" >&2; rm -f "$dest"; return 1; }
+  echo "$POST_SHA  $dest" | shasum -a 256 -c - >/dev/null || { echo "FAILED post: checksum mismatch" >&2; rm -f "$dest"; return 1; }
 }
 
 # 総務省 令和5年住宅・土地統計調査 基本集計 (e-Stat toukei 00200522): the four tables build/rent_national.py reads

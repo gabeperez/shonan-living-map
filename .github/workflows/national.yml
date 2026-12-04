@@ -37,6 +37,10 @@ permissions:
   contents: write
   actions: write
 
+defaults:
+  run:
+    shell: bash   # -eo pipefail: a failing command before `| tee` fails the step
+
 env:
   PIP_PKGS: shapely==2.2.0 pyshp==3.1.11 openpyxl==3.1.5 xlrd==2.0.2
   PAUSE: '3'
@@ -74,7 +78,7 @@ jobs:
         with: { path: japan/raw/jshis/P-Y2024-MAP-AVR-TTL_MTTL.zip, key: jshis-Y2024-v1 }
       - id: c-post
         uses: actions/cache/restore@v4
-        with: { path: raw/post/latest.csv, key: post-740ece6e }
+        with: { path: raw/post/latest.csv, key: post-dcf2c3cc }
       - id: c-hls
         uses: actions/cache/restore@v4
         with: { path: raw/housing/estat_hls2023, key: hls2023-v1 }
@@ -100,7 +104,7 @@ jobs:
         with: { path: japan/raw/jshis/P-Y2024-MAP-AVR-TTL_MTTL.zip, key: jshis-Y2024-v1 }
       - if: steps.c-post.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
-        with: { path: raw/post/latest.csv, key: post-740ece6e }
+        with: { path: raw/post/latest.csv, key: post-dcf2c3cc }
       - if: steps.c-hls.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with: { path: raw/housing/estat_hls2023, key: hls2023-v1 }
@@ -122,7 +126,7 @@ jobs:
                   && echo "archived $1" || echo "::warning::R2 upload failed: $1"; }
           for f in japan/raw/mic/*; do put "sources/mic/$(basename "$f")" "$f"; done
           for f in raw/housing/estat_hls2023/*; do put "sources/hls2023/$(basename "$f")" "$f"; done
-          gzip -9kn raw/post/latest.csv && put sources/geolonia-740ece6e/latest.csv.gz raw/post/latest.csv.gz
+          gzip -9kn raw/post/latest.csv && put sources/geolonia-dcf2c3cc/latest.csv.gz raw/post/latest.csv.gz
 
       - uses: actions/upload-artifact@v4
         with:
@@ -162,7 +166,7 @@ jobs:
       - uses: actions/cache/restore@v4
         with: { path: japan/raw/jshis/P-Y2024-MAP-AVR-TTL_MTTL.zip, key: jshis-Y2024-v1 }
       - uses: actions/cache/restore@v4
-        with: { path: raw/post/latest.csv, key: post-740ece6e }
+        with: { path: raw/post/latest.csv, key: post-dcf2c3cc }
       - uses: actions/cache/restore@v4
         with: { path: "japan/raw/hazard/A31a-25_8?_10_GEOJSON.zip", key: bureaus-A31a-25-v1 }
       - id: c-src
@@ -285,7 +289,7 @@ jobs:
           ls japan/work
 
       - uses: actions/cache/restore@v4
-        with: { path: raw/post/latest.csv, key: post-740ece6e }
+        with: { path: raw/post/latest.csv, key: post-dcf2c3cc }
       - id: c-nb
         uses: actions/cache/restore@v4
         with: { path: raw/census2025_nb, key: census2025-nb-v1 }
