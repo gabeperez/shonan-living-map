@@ -145,7 +145,7 @@ jobs:
     timeout-minutes: 330
     strategy:
       fail-fast: false
-      max-parallel: 8
+      max-parallel: 20   # GitHub-hosted runners allow 20 concurrent jobs
       matrix:
         pp: ${{ fromJSON(needs.setup.outputs.prefs) }}
     env:
