@@ -1008,6 +1008,62 @@
    "expect": {
     "intent": "explain"
    }
+  },
+  {
+   "id": 61,
+   "q": "If the share of foreigners is trending downward, why is this? What ethnicity is shrinking?",
+   "ctx": null,
+   "tags": [
+    "change"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "foreign_growth",
+    "breakdown": "change",
+    "scope": "japan"
+   }
+  },
+  {
+   "id": 62,
+   "q": "Which nationalities are shrinking in Fujisawa?",
+   "ctx": null,
+   "tags": [
+    "change"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "foreign_growth",
+    "breakdown": "change",
+    "scope": "Fujisawa"
+   }
+  },
+  {
+   "id": 63,
+   "q": "Why is the foreign share falling in Osaka?",
+   "ctx": null,
+   "tags": [
+    "change"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "foreign_growth",
+    "breakdown": "change",
+    "scope": "Osaka"
+   }
+  },
+  {
+   "id": 64,
+   "q": "国籍別にどの国が減っている？",
+   "ctx": null,
+   "tags": [
+    "change"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "foreign_growth",
+    "breakdown": "change",
+    "scope": "japan"
+   }
   }
  ]
 }

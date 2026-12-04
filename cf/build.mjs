@@ -310,7 +310,7 @@ patch('  if (S.pin) {', '  if (window.ASK_HL && window.askPins) L.push(...window
 patch(`(async () => {\n  if (NAT) return natBoot();`, `// ---------- Ask (loads on first click) ----------
 // the page script is one block; the Ask panel (a separate script) reaches its state through this
 window.SLM_API = {get S() { return S; }, get D() { return D; }, get H() { return H; }, get C() { return C; },
-  go, fly, regionNav, ensureCity, refresh, fmt, pct, yen, centroid, short, HZ_KEYS};
+  go, fly, regionNav, ensureCity, refresh, fmt, pct, yen, centroid, short, HZ_KEYS, jget: typeof jget === 'function' ? jget : null};
 window.ASK_LIBS = ${JSON.stringify({core: ASK.core, ask: ASK.ask, worker: ASK.worker, index: ASK.index, tiers: ASK_TIERS})};
 (function askStub() {
   const find = document.querySelector('.find'); if (!find || !window.Worker) return;

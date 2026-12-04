@@ -280,18 +280,21 @@ const R = {
   flood: W('\\b(flood|floods|flooding|flooded|inundation)\\b|洪水|浸水|水害|氾濫'),
   slide: W('\\b(landslides?|mudslides?|debris flows?|slope failure)\\b|土砂|がけ崩れ|崖崩れ|地すべり|土石流'),
   quake: W('\\b(earthquakes?|quakes?|seismic|shaking|tremors?)\\b|地震|揺れ|震度'),
-  growth: W('\\b(grow|grows|growing|growth|grew|increase|increasing|increased|rising|rise|fastest|losing|lose|lost|boom|booming|trend|trends|declin(e|ing)|shrink(ing)?|decrease|decreasing|change|changed|over time|since 20\\d\\d)\\b|増加|増え|伸び|減少|減って|推移|トレンド|成長|急増'),
+  growth: W('\\b(grow|grows|growing|growth|grew|increase|increasing|increased|rising|rise|fastest|losing|lose|lost|boom|booming|trend|trends|declin(e|es|ed|ing)|shrink(s|ing)?|shrank|decrease|decreasing|change|changed|over time|since 20\\d\\d|trending|downward|upward|falling|fall(s|en)?|dropp(ing|ed)|drops?)\\b|増加|増え|伸び|減少|減って|推移|トレンド|成長|急増'),
   foreign: W('\\b(foreign|foreigners|immigrants?|expats?|non[- ]japanese|international residents?|migrants?|gaijin|diverse|diversity|multicultural)\\b|外国人|外国籍|在留外国人|移民|多国籍|国際'),
   share: W('\\b(share|percent|percentage|proportion|ratio|rate|%|concentration|concentrated|density of|highest share|most diverse|diverse|diversity|per capita)\\b|割合|比率|率|％|多国籍|密度'),
   pop: W('\\b(population|populated|people|residents|inhabitants|biggest|largest towns?|largest cities)\\b|人口|住民'),
   japanese: W('\\b(japanese (people|residents|nationals|population))\\b|日本人'),
-  asc: W('\\b(least|lowest|fewest|che+a?pe?st|cheaper|cheap|losing|lose|smallest|safest|safe|safer|low|lower|minimum|min|affordable|less|declin(e|ing)|shrink(ing)?|decreas(e|ing)|bottom)\\b|少な|低い|安い|安く|安全|最小|減'),
+  asc: W('\\b(least|lowest|fewest|che+a?pe?st|cheaper|cheap|losing|lose|smallest|safest|safe|safer|low|lower|minimum|min|affordable|less|declin(e|ing)|shrink(ing)?|decreas(e|ing)|bottom|downward|falling|dropping)\\b|少な|低い|安い|安く|安全|最小|減'),
   desc: W('\\b(most|highest|largest|biggest|greatest|top|max|maximum|many|lots|more|dangerous|risky|riskiest|worst|expensive|priciest)\\b|最も多|多い|一番多|高い|危険|最大'),
   sea: W('\\b(sea|seaside|ocean|beach|beaches|coast|coastal|coastline|waterfront|by the water|surf|surfing|bay)\\b|海|ビーチ|海沿い|海辺|海岸|湾'),
   oaza: W('\\b(neighbou?rhoods?|districts?|areas? (in|of|within)|parts? of|which part|blocks?|streets?|oaza)\\b|地区|町内|エリア内|どの辺|どのあたり|大字|地域内'),
   chome: W('\\b(chome|blocks?)\\b|丁目|町丁'),
   pref: W('\\b(which prefectures?|prefectures?|by prefecture|prefecture level)\\b|都道府県|どの県|県別'),
   nationwide: W('\\b(in japan|across japan|all of japan|nationwide|whole country|the country|anywhere)\\b|全国|日本全国|日本で|日本の'),
+  // which nationalities are behind a change, and why a share moved: answered as a breakdown of the change
+  natWord: W('\\b(ethnic\\w*|etnic\\w*|nationalit(y|ies)|races?|origins?|(which|what) (countries|groups|communities|people)|where (are )?(they|people|foreigners) (are )?from)\\b|国籍|民族|どの国|どこの国'),
+  why: W('\\b(why|reasons?|causes?|caused|driv(e|es|ing|en|ers?)|behind)\\b|なぜ|どうして|理由|原因'),
   explainQ: W('^(what|why|how|explain|tell me about|define)\\b(?!.*\\b(most|least|cheapest|safest|highest|lowest|many|which)\\b)|とは|って何|説明|どういう意味|出典|データ'),
 };
 A.rules = function (V, question, ctx) {
@@ -335,6 +338,10 @@ A.rules = function (V, question, ctx) {
   if (has('sea')) raw.filters.near_sea = true;
   if (lay) raw.filters.layout = lay;
   if (money.length) { if (metric === 'rent') raw.filters.max_rent = money[0].v; else if (metric === 'sale_price' || metric === 'land_price') raw.filters.max_price = money[0].v; }
+  // "which nationality is shrinking", "why is the foreign share falling": break the change down instead of ranking towns
+  if (!groups.length && has('growth') && (has('natWord') || (has('why') && (has('foreign') || has('share') || metric === 'foreign_growth' || metric === 'foreign_share'))) && ['none', 'foreign', 'foreign_share', 'foreign_growth', 'population_growth'].includes(metric)) {
+    raw.breakdown = 'change'; metric = 'foreign_growth';
+  }
   // intent
   const nonHere = places.filter(p => p.kind !== 'japan');
   if (nat.length >= 2 || (groups.length >= 2 && has('overlap'))) intent = 'overlap';
@@ -498,6 +505,7 @@ A.normalize = function (V, raw, ctx) {
   q.superlative = raw.superlative !== false;
   q.profile = !!raw.profile;
   q.ptype = raw.ptype === 'house' ? 'house' : 'condo';
+  q.breakdown = raw.breakdown === 'change' && !q.groups.length && q.intent !== 'compare' ? 'change' : null;
   if (q.unknownGroups.length) notes.push('unknown-group');
   return q;
 };
@@ -506,7 +514,7 @@ A.scopeKey = s => !s ? 'japan' : s.kind === 'japan' ? 'japan' : s.kind + ':' + s
 A.key = function (q) {
   return {intent: q.intent, scope: A.scopeKey(q.scope), places: q.places.map(A.scopeKey).sort().join('|'), level: q.level, metric: q.metric,
     groups: [...q.groups].sort().join('|'), layout: q.filters.layout, max_rent: q.filters.max_rent, max_price: q.filters.max_price, near_sea: q.filters.near_sea,
-    max_hazard: q.filters.max_hazard > 0, sort: q.sort};
+    max_hazard: q.filters.max_hazard > 0, sort: q.sort, breakdown: q.breakdown || null};
 };
 // expected: the fields that matter for that question; arrays mean "any of"
 A.score = function (V, expected, q, ctx) {

@@ -192,6 +192,7 @@ function answer(q) {
   if (q.intent === 'navigate') return navigate(q);
   if (q.intent === 'compare') return compare(q);
   if (q.intent === 'overlap') return overlap(q);
+  if (q.breakdown === 'change') return {async: changeAsync(q)};
   return rank(q, out);
 }
 // ---------- broad questions: one place's profile, or a shortlist of towns with the main figures side by side ----------
@@ -449,6 +450,121 @@ async function smallAsync(q, E, notes) {
 }
 function small(q, E, notes) { return {async: smallAsync(q, E, notes)}; }
 
+// ---------- what changed and who drove it: "which nationality is shrinking", "why is the foreign share falling" ----------
+// Two official series, kept apart because they count differently: the resident register (1 Jan each year, every
+// resident) for the share, and the ISA half-yearly tables (nationality x status per municipality, Dec 2023 on).
+// The data shows who arrived or left, not why; the answer says so instead of guessing.
+async function histFor(E, pick) {
+  const jget = API.jget; if (!jget) return null;
+  const [idx, nat] = await Promise.all([jget('w/japan.json'), jget('w/h/japan.json')]);
+  const dates = nat.dates, R = dates.length, st = 2 + R;
+  let series = [], na = new Set();
+  if (E.kind === 'japan') series = Object.values(nat.a);
+  else if (E.kind === 'pref') series = [nat.a[E.id]].filter(Boolean);
+  else {
+    const pps = [...new Set(E.munis.map(m => m.pp))];
+    const files = await Promise.all(pps.map(pp => jget(`w/h/${pp}.json`)));
+    for (const f of files) for (const m of E.munis) {
+      if (f.a[m.c]) series.push(f.a[m.c]);
+      for (const i of (f.na && f.na[m.c]) || []) na.add(i);
+    }
+  }
+  if (!series.length) return null;
+  // first release in which every town of the area is listed (ISA pooled small towns before mid-2024)
+  let b = 0; while (na.has(b) && b < R - 1) b++;
+  const byNat = new Map(), byGrp = new Map(), tot = [0, 0], sel = [0, 0], selGrp = new Map();
+  // the group picked on the map: nationalities (or their regions) AND visa groups, as the page combines them
+  const nSet = pick && pick.nat.length ? new Set(idx.nats.map((n, i) => pick.nat.includes(n[0]) ? i : -1).filter(i => i >= 0)) : null;
+  const gSet = pick && pick.grp.length ? new Set(pick.grp) : null;
+  for (const a of series) for (let i = 0; i < a.length; i += st) {
+    const v0 = a[i + 2 + b], v1 = a[i + 2 + R - 1], g = idx.sts[a[i + 1]][3];
+    const n = byNat.get(a[i]) || [0, 0]; n[0] += v0; n[1] += v1; byNat.set(a[i], n);
+    const gg = byGrp.get(g) || [0, 0]; gg[0] += v0; gg[1] += v1; byGrp.set(g, gg);
+    tot[0] += v0; tot[1] += v1;
+    if ((nSet || gSet) && (!nSet || nSet.has(a[i])) && (!gSet || gSet.has(g))) { sel[0] += v0; sel[1] += v1; const x = selGrp.get(g) || [0, 0]; x[0] += v0; x[1] += v1; selGrp.set(g, x); }
+  }
+  return {idx, from: dates[b], to: dates[R - 1], byNat, byGrp, tot, sel: nSet || gSet ? sel : null, selGrp};
+}
+const histDate = d => { const [y, m] = d.split('-').map(Number); return window.__JA ? `${y}年${m}月` : `${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1]} ${y}`; };
+const signed = v => (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.abs(v));
+const signedPct = (v, d = 1) => v == null || !isFinite(v) ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d) + '%';
+// the group picked on the map (who=nat:…, grp:…, reg:…), when the question names none: "why is the share trending down" is about it
+function mapPick() {
+  const w = String(S.who || 'all'); if (!/(^|,)(nat|grp|reg):/.test(w)) return null;
+  const p = {nat: [], grp: [], reg: [], label: ''};
+  for (const t of w.split(',')) { const [k, v] = t.split(/:(.*)/s); if (p[k]) p[k].push(v); }
+  // regions (reg:…) are left to the general breakdown: their membership lives in the page's picker, not here
+  if (p.reg.length) return null;
+  const names = p.nat.map(n => { const x = IX.nats.find(x => x[0] === n); return window.__JA && x ? x[1] : n; });
+  const vis = p.grp.map(g => groupShort(g));
+  p.label = (window.__JA ? names.join('・') : names.join(' or ')) + (vis.length ? (names.length ? ` (${vis.join(window.__JA ? '・' : ' or ')})` : vis.join(window.__JA ? '・' : ' or ')) : '');
+  return p;
+}
+async function changeAsync(q) {
+  const E = ent(q.scope) || ent(null), JA = window.__JA, where = E.kind === 'japan' && JA ? '日本' : E.label;
+  const f21 = sum(E.munis, m => m.f21), f26 = sum(E.munis, m => m.f26), p21 = sum(E.munis, m => m.p21), p26 = sum(E.munis, m => m.p26);
+  const s21 = f21 != null && p21 ? f21 / p21 * 100 : null, s26 = f26 != null && p26 ? f26 / p26 * 100 : null;
+  const df = f26 - f21, dp = p26 - p21, gf = f21 ? df / f21 * 100 : null, gp = p21 ? dp / p21 * 100 : null;
+  const sp = v => v == null ? '–' : pct(v, v < 1 ? 2 : 1);
+  let html = '';
+  // 1. the share: did it fall, and was that fewer foreign residents or more residents overall
+  if (s21 != null && s26 != null) {
+    const fell = s26 < s21 - 0.005, rose = s26 > s21 + 0.005;
+    let why;
+    if (fell && df < 0) why = JA ? `外国人住民が減ったため（${signed(df)}人、${signedPct(gf)}）。` : `because the number of foreign residents fell (${signed(df)}, ${signedPct(gf)}).`;
+    else if (fell) why = JA ? `外国人住民は増えた（${signed(df)}人、${signedPct(gf)}）が、住民全体の増加（${signedPct(gp)}）の方が大きかったため。` : `Foreign residents grew (${signed(df)}, ${signedPct(gf)}), but all residents grew faster (${signedPct(gp)}).`;
+    else if (rose && dp < 0) why = JA ? `外国人住民は${signed(df)}人（${signedPct(gf)}）、住民全体は${signedPct(gp)}。日本人住民の減少を外国人住民の増加が一部補っている。` : `Foreign residents changed by ${signed(df)} (${signedPct(gf)}) while all residents changed by ${signedPct(gp)}: fewer Japanese residents, more foreign ones.`;
+    else why = JA ? `外国人住民は${signed(df)}人（${signedPct(gf)}）、住民全体は${signedPct(gp)}。` : `Foreign residents changed by ${signed(df)} (${signedPct(gf)}), all residents by ${signedPct(gp)}.`;
+    const head = JA ? `<b>${esc(where)}</b>の外国人住民の割合：2021年1月 ${sp(s21)} → 2026年1月 <b>${sp(s26)}</b>。${fell ? '減少しているのは' : rose ? '割合は下がっておらず、上がっている。' : 'ほぼ横ばい。'}`
+      : `Foreign share of residents in <b>${esc(where)}</b>: ${sp(s21)} in Jan 2021, <b>${sp(s26)}</b> in Jan 2026. ${fell ? 'It fell ' : rose ? 'It has not fallen; it rose. ' : 'It barely moved. '}`;
+    html += `<p>${head}${!JA && fell && df >= 0 ? '. ' : ''}${why}</p>`;
+  }
+  // 2. nationalities and visa types behind it (ISA)
+  const pick = mapPick(), HS = await histFor(E, pick).catch(() => null);
+  if (HS && HS.sel) {
+    // the picked group first: its count, and its share of foreign residents, which is what the map's trend chart shows
+    const [a, b] = HS.sel, sa = HS.tot[0] ? a / HS.tot[0] * 100 : null, sb = HS.tot[1] ? b / HS.tot[1] * 100 : null;
+    const ga = a ? (b - a) / a * 100 : null, gt = HS.tot[0] ? (HS.tot[1] - HS.tot[0]) / HS.tot[0] * 100 : null;
+    const lab = esc(pick.label), span0 = histDate(HS.from), span1 = histDate(HS.to);
+    let why;
+    if (sb < sa - 0.005 && b >= a) why = JA ? `人数は増えたが（${signedPct(ga, 0)}）、外国人住民全体の増加（${signedPct(gt, 0)}）の方が速かったため、割合が下がった。` : `Their number grew (${signedPct(ga, 0)}), but all foreign residents grew faster (${signedPct(gt, 0)}), so their share fell.`;
+    else if (sb < sa - 0.005) why = JA ? `人数そのものが減ったため（${signed(b - a)}人）。` : `Their number fell (${signed(b - a)}).`;
+    else if (sb > sa + 0.005) why = JA ? `割合は上がっている。` : `Their share rose.`;
+    else why = JA ? 'ほぼ横ばい。' : 'Their share barely moved.';
+    html = `<p>${JA ? `<b>${esc(where)}</b>の${lab}：${span0} ${fmt(a)}人 → ${span1} <b>${fmt(b)}人</b>、外国人住民に占める割合 ${sp(sa)} → <b>${sp(sb)}</b>。` : `<b>${lab}</b> in <b>${esc(where)}</b>: ${fmt(a)} in ${span0}, <b>${fmt(b)}</b> in ${span1}; share of foreign residents ${sp(sa)} to <b>${sp(sb)}</b>. `}${why}</p>`;
+    const gl = g => { const x = IX.groups.find(x => x[0] === g); return JA ? (GROUP_JA[g] || g) : x ? x[1] : g; };
+    const gr = [...HS.selGrp].map(([g, [x, y]]) => ({g, x, y, d: y - x})).filter(r => r.x || r.y).sort((u, v) => u.d - v.d);
+    if (gr.length > 1) html += `<p>${JA ? `${lab}の在留資格別の増減：` : `${lab} by visa type: `}${gr.map(r => `${esc(gl(r.g))} ${signed(r.d)}`).join(JA ? '、' : ', ')}${JA ? '。' : '.'}</p>`;
+    html += `<p class="ask-sub"><b>${JA ? '参考：外国人住民全体' : 'For context, all foreign residents'}</b></p>`;
+  }
+  if (HS) {
+    const nm = i => { const n = HS.idx.nats[i]; return n ? (JA ? n[1] : n[0]) : '?'; };
+    const rows = [...HS.byNat].map(([i, [a, b]]) => ({i, a, b, d: b - a})).filter(r => r.a || r.b);
+    const down = rows.filter(r => r.d < 0).sort((x, y) => x.d - y.d), up = rows.filter(r => r.d > 0).sort((x, y) => y.d - x.d);
+    const span = `${histDate(HS.from)}${JA ? '〜' : ' to '}${histDate(HS.to)}`;
+    const list = rs => rs.slice(0, 3).map(r => `<b>${esc(nm(r.i))}</b> ${signed(r.d)}`).join(JA ? '、' : ', ');
+    html += `<p>${JA ? `国籍別（${span}、外国人住民 ${fmt(HS.tot[0])} → ${fmt(HS.tot[1])}）：` : `By nationality, ${span} (foreign residents ${fmt(HS.tot[0])} to ${fmt(HS.tot[1])}): `}`
+      + (down.length ? (JA ? `減少が大きいのは${list(down)}。` : `shrinking most: ${list(down)}. `) : (JA ? '減った国籍はない。' : 'no nationality shrank. '))
+      + (up.length ? (JA ? `増加が大きいのは${list(up)}。` : `Growing most: ${list(up)}.`) : '') + '</p>';
+    const tbl = (rs, head) => rs.length ? `<table class="t ask-t"><thead><tr><th>${head}</th><th class="n">${histDate(HS.from)}</th><th class="n">${histDate(HS.to)}</th><th class="n">${JA ? '増減' : 'Change'}</th></tr></thead><tbody>`
+      + rs.map(r => `<tr><td>${esc(r.label || nm(r.i))}</td><td class="n">${fmt(r.a)}</td><td class="n">${fmt(r.b)}</td><td class="n">${signed(r.d)}${r.a ? ` <span class="note">(${signedPct(r.d / r.a * 100, 0)})</span>` : ''}</td></tr>`).join('') + '</tbody></table>' : '';
+    const pick = [...down.slice(0, 5), ...up.slice(0, 5)].sort((x, y) => x.d - y.d);
+    html += tbl(pick, JA ? '国籍' : 'Nationality');
+    const gl = g => { const x = IX.groups.find(x => x[0] === g); return JA ? (GROUP_JA[g] || g) : x ? x[1] : g; };
+    const grows = [...HS.byGrp].map(([g, [a, b]]) => ({label: gl(g), a, b, d: b - a})).filter(r => r.a || r.b).sort((x, y) => x.d - y.d);
+    html += `<p>${JA ? '在留資格別の増減（理由に最も近い手がかり）：' : 'By visa type, the closest the data gets to a reason:'}</p>` + tbl(grows, JA ? '在留資格' : 'Visa type');
+  }
+  const notes = [JA ? 'データが示すのは誰が増減したかで、その理由ではない。日本が公表しているのは国籍で、民族ではない。'
+    : 'The data shows who arrived or left, not why. Japan publishes nationality, not ethnicity.'];
+  if (HS && E.munis.length === 1 && E.kind !== 'pref' && E.kind !== 'japan' && HS.from !== '2023-12-31') notes.push(JA ? `この町は2024年6月以前のISA表に個別に載っていないため、${histDate(HS.from)}から比較。` : `ISA did not list this town separately before ${histDate(HS.from)}, so the comparison starts there.`);
+  if (E.note) notes.push(esc(E.note));
+  const src = JA ? '割合：住民基本台帳（総務省）、2021年1月1日と2026年1月1日。国籍・在留資格：出入国在留管理庁 在留外国人統計（市区町村別）。'
+    : 'Share: resident register (総務省 住民基本台帳), 1 Jan 2021 and 1 Jan 2026. Nationality and visa type: Immigration Services Agency, foreign residents by municipality, nationality and status, half-yearly.';
+  // keep the group the user picked on the map; with none, show foreign-resident growth
+  const mp = mapFor(q, 'foreign_growth', E, []);
+  return {html: html + notesHtml(notes) + `<p class="note">${JA ? '出典' : 'Source'}: ${esc(src)}</p>`, rows: [], map: pick ? {nav: mp.nav, pins: []} : {...mp, groups: []}};
+}
+
 // ---------- the map follows the answer ----------
 function mapFor(q, metric, E, units) {
   const lens = metric ? A.METRIC_LENS[metric] : null;
@@ -543,6 +659,7 @@ async function understand(text) {
 }
 function describe(q) {
   const lookup = q.intent === 'rank' && !q.superlative && q.scope && q.scope.kind === 'muni';
+  if (q.breakdown === 'change') return ['what changed and who drove it', 'foreign residents', q.scope && q.scope.kind !== 'japan' ? 'in ' + q.scope.label : 'Japan'].join(' · ');
   const parts = [lookup ? 'lookup' : q.profile && q.intent !== 'compare' && (q.metric === 'none' || q.metric === 'overview') && !q.groups.length && !q.topic ? 'overview' : q.intent];
   if (q.metric && q.metric !== 'none' && q.metric !== 'overview') parts.push((METRIC_NAME[q.metric] || q.metric) + (q.metric === 'sale_price' ? (q.ptype === 'house' ? ', houses' : ', condos') : ''));
   if (q.groups.length) parts.push(q.groups.map(groupShort).join(' + '));
