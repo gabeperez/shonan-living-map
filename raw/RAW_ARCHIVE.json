@@ -1,0 +1,623 @@
+{
+ "japan/raw/bound": {
+  "parts": [
+   {
+    "asset": "japan__raw__bound.tar.00",
+    "bytes": 582072320,
+    "sha256": "0f7fe374521467bc4f95572469731db713109300fe142e23d996a61e82d8e8cf"
+   }
+  ]
+ },
+ "japan/raw/census": {
+  "parts": [
+   {
+    "asset": "japan__raw__census.tar.00",
+    "bytes": 22415360,
+    "sha256": "7cfbba1ce2cd55dd34e00ee4200737d9eb73156711cc99f95bdf9e8a84cc6b84"
+   }
+  ]
+ },
+ "japan/raw/census2025": {
+  "parts": [
+   {
+    "asset": "japan__raw__census2025.tar.00",
+    "bytes": 28139520,
+    "sha256": "f7af41e81aa928208112808d0c9a2b3c160a91290f89e6ac1939d4c638b02ab7"
+   }
+  ]
+ },
+ "japan/raw/hazard/A31a-25_13_10_GEOJSON.zip": {
+  "parts": [
+   {
+    "asset": "japan__raw__hazard__A31a-25_13_10_GEOJSON.zip.tar.00",
+    "bytes": 12021760,
+    "sha256": "425d4ef157521bf5cabab01a8e3e8aa63dd87c979b1cf9a482cc0fa7a215249b"
+   }
+  ]
+ },
+ "japan/raw/hazard/A31a-25_13_20_GEOJSON.zip": {
+  "parts": [
+   {
+    "asset": "japan__raw__hazard__A31a-25_13_20_GEOJSON.zip.tar.00",
+    "bytes": 20500480,
+    "sha256": "024c1ad367c6d909c07d084ad9e72415e059a1fcb0db34d129c739728bfd3d5b"
+   }
+  ]
+ },
+ "japan/raw/hazard/A31a-25_14_10_GEOJSON.zip": {
+  "parts": [
+   {
+    "asset": "japan__raw__hazard__A31a-25_14_10_GEOJSON.zip.tar.00",
+    "bytes": 32829440,
+    "sha256": "ef1f9ecd4b5934b179ea9d266ab38a6ec4012f93aa09b1bebf77ffa8fa2f24df"
+   }
+  ]
+ },
+ "japan/raw/hazard/A31a-25_14_20_GEOJSON.zip": {
+  "parts": [
+   {
+    "asset": "japan__raw__hazard__A31a-25_14_20_GEOJSON.zip.tar.00",
+    "bytes": 10240,
+    "sha256": "23e6c4fa71670e39655f8552b2aad7dae0e2fd42028e3ebf1315c6d7e4959740"
+   }
+  ]
+ },
+ "japan/raw/hazard/A31a-25_20_10_GEOJSON.zip": {
+  "parts": [
+   {
+    "asset": "japan__raw__hazard__A31a-25_20_10_GEOJSON.zip.tar.00",
+    "bytes": 30474240,
+    "sha256": "2f1d901fc43ee0b44b15c7881dcf3ea5177219a29f0d2f0e27ceaf24ffa475c7"
+   }
+  ]
+ },
+ "japan/raw/hazard/A31a-25_20_20_GEOJSON.zip": {
+  "parts": [
+   {
+    "asset": "japan__raw__hazard__A31a-25_20_20_GEOJSON.zip.tar.00",
+    "bytes": 29798400,
+    "sha256": "c6a642f2d2712197b66b218c488def3f4eebf3b1229a233b2b8482db6ed4d19c"
+   }
+  ]
+ },
+ "japan/raw/hazard/A31a-25_26_10_GEOJSON.zip": {
+  "parts": [
+   {
+    "asset": "japan__raw__hazard__A31a-25_26_10_GEOJSON.zip.tar.00",
+    "bytes": 12216320,
+    "sha256": "d8761e3dbf187f2c1ceddde60722416bd7135823f539a38190c48fca64f3a789"
+   }
+  ]
+ },
+ "japan/raw/hazard/A31a-25_26_20_GEOJSON.zip": {
+  "parts": [
+   {
+    "asset": "japan__raw__hazard__A31a-25_26_20_GEOJSON.zip.tar.00",
+    "bytes": 12001280,
+    "sha256": "a97c44c179fcae15f83efe439157ddc9ff311671e69114b5b105eadd242ec68e"
+   }
+  ]
+ },
+ "japan/raw/hazard/A31a-25_27_10_GEOJSON.zip": {
+  "parts": [
+   {
+    "asset": "japan__raw__hazard__A31a-25_27_10_GEOJSON.zip.tar.00",
+    "bytes": 17408000,
+    "sha256": "6ce5b0657a0e797f32c605d16d11b7d477e13528ac2b659944b1e56060a5487f"
+   }
+  ]
+ },
+ "japan/raw/hazard/A31a-25_27_20_GEOJSON.zip": {
+  "parts": [
+   {
+    "asset": "japan__raw__hazard__A31a-25_27_20_GEOJSON.zip.tar.00",
+    "bytes": 2426880,
+    "sha256": "f3e7a5ed4e0d790b7be6462cd82821bf20a2fe0e2e97994d54270a1e62db78bd"
+   }
+  ]
+ },
+ "japan/raw/hazard/A31a-25_28_10_GEOJSON.zip": {
+  "parts": [
+   {
+    "asset": "japan__raw__hazard__A31a-25_28_10_GEOJSON.zip.tar.00",
+    "bytes": 86364160,
+    "sha256": "2b68aca06b9e1480b974c649357c35d9a8c3d8494eb314b27fd6fd426674beb2"
+   }
+  ]
+ },
+ "japan/raw/hazard/A31a-25_47_10_GEOJSON.zip": {
+  "parts": [
+   {
+    "asset": "japan__raw__hazard__A31a-25_47_10_GEOJSON.zip.tar.00",
+    "bytes": 1116160,
+    "sha256": "1b9875c88d85d54da140296897d12f9a1a9a642cc407b0d033c61c9f1422e20d"
+   }
+  ]
+ },
+ "japan/raw/hazard/A31a-25_47_20_GEOJSON.zip": {
+  "parts": [
+   {
+    "asset": "japan__raw__hazard__A31a-25_47_20_GEOJSON.zip.tar.00",
+    "bytes": 634880,
+    "sha256": "633381160af8e6600f42f05c03e23c7cf89eb12c20388ba0ef28b6617aefd3c5"
+   }
+  ]
+ },
+ "japan/raw/hazard/A31a-25_84_10_GEOJSON.zip": {
+  "parts": [
+   {
+    "asset": "japan__raw__hazard__A31a-25_84_10_GEOJSON.zip.tar.00",
+    "bytes": 310159360,
+    "sha256": "25314fa310dcef525997642e5777db21a652069415aacf2acff891cb515a5188"
+   }
+  ]
+ },
+ "japan/raw/hazard/A31a-25_85_10_GEOJSON.zip": {
+  "parts": [
+   {
+    "asset": "japan__raw__hazard__A31a-25_85_10_GEOJSON.zip.tar.00",
+    "bytes": 141189120,
+    "sha256": "6d96a7f5746d7b81fe7b3fb55751adf854afb76427317d6bef9b2e5173d49773"
+   }
+  ]
+ },
+ "japan/raw/hazard/A31a-25_86_10_GEOJSON.zip": {
+  "parts": [
+   {
+    "asset": "japan__raw__hazard__A31a-25_86_10_GEOJSON.zip.tar.00",
+    "bytes": 68300800,
+    "sha256": "f67d4c0b16fe8d1f846ec37769d3d9fbfc5d15e4e70a1707554172855eca8371"
+   }
+  ]
+ },
+ "japan/raw/hazard/A33-25_13_GEOJSON.zip": {
+  "parts": [
+   {
+    "asset": "japan__raw__hazard__A33-25_13_GEOJSON.zip.tar.00",
+    "bytes": 7014400,
+    "sha256": "421ec85f46caedadcbc68420412bdaf6a89c95babf0a0f38b69fd9c516f33b40"
+   }
+  ]
+ },
+ "japan/raw/hazard/A33-25_14_GEOJSON.zip": {
+  "parts": [
+   {
+    "asset": "japan__raw__hazard__A33-25_14_GEOJSON.zip.tar.00",
+    "bytes": 15073280,
+    "sha256": "c457e63ef25b3b6febf315254dfe39aa7bf4c68bff75fbde8f9059437f837d87"
+   }
+  ]
+ },
+ "japan/raw/hazard/A33-25_20_GEOJSON.zip": {
+  "parts": [
+   {
+    "asset": "japan__raw__hazard__A33-25_20_GEOJSON.zip.tar.00",
+    "bytes": 13946880,
+    "sha256": "1dca6e52bd5110c8a5241f0d540565b8a61ce86d294ebaa3d4d9a12e1df25a4f"
+   }
+  ]
+ },
+ "japan/raw/hazard/A33-25_26_GEOJSON.zip": {
+  "parts": [
+   {
+    "asset": "japan__raw__hazard__A33-25_26_GEOJSON.zip.tar.00",
+    "bytes": 10055680,
+    "sha256": "4b708f8c1b6fa666bc63b55531bc33324a75d465381ed376042a391dae95197c"
+   }
+  ]
+ },
+ "japan/raw/hazard/A33-25_27_GEOJSON.zip": {
+  "parts": [
+   {
+    "asset": "japan__raw__hazard__A33-25_27_GEOJSON.zip.tar.00",
+    "bytes": 3983360,
+    "sha256": "e2678d7228788f101297afaf1a6383d921b27c66f144b4c165467316366995af"
+   }
+  ]
+ },
+ "japan/raw/hazard/A33-25_28_GEOJSON.zip": {
+  "parts": [
+   {
+    "asset": "japan__raw__hazard__A33-25_28_GEOJSON.zip.tar.00",
+    "bytes": 11827200,
+    "sha256": "407487e36bd5a6b277cf6d88f3980ca25a86222cbc528390a4aa1764e6536b9f"
+   }
+  ]
+ },
+ "japan/raw/hazard/A33-25_47_GEOJSON.zip": {
+  "parts": [
+   {
+    "asset": "japan__raw__hazard__A33-25_47_GEOJSON.zip.tar.00",
+    "bytes": 1054720,
+    "sha256": "0eb2bb276dbdd0c3c67619175000bdf37836585c012c1e3a5a3b0c3760c10f1e"
+   }
+  ]
+ },
+ "japan/raw/hazard/A40-16_26_GML.zip": {
+  "parts": [
+   {
+    "asset": "japan__raw__hazard__A40-16_26_GML.zip.tar.00",
+    "bytes": 2600960,
+    "sha256": "a3b8109e54ff1f90f87b18c7deacb8aa3e8a748a9a555f2deb19cb549383ef04"
+   }
+  ]
+ },
+ "japan/raw/hazard/A40-16_47_GML.zip": {
+  "parts": [
+   {
+    "asset": "japan__raw__hazard__A40-16_47_GML.zip.tar.00",
+    "bytes": 39731200,
+    "sha256": "1b5667baf130926c497cee7d728d8eb0c6900568ef890cc46e60b7e4cd2f87a3"
+   }
+  ]
+ },
+ "japan/raw/hazard/A40-18_28_GML.zip": {
+  "parts": [
+   {
+    "asset": "japan__raw__hazard__A40-18_28_GML.zip.tar.00",
+    "bytes": 2641920,
+    "sha256": "db0e0ceec32080d1b56fa83b99c98113146e56d44c0d3f68a6c8d604b1d9275f"
+   }
+  ]
+ },
+ "japan/raw/hazard/A40-20_14_GML.zip": {
+  "parts": [
+   {
+    "asset": "japan__raw__hazard__A40-20_14_GML.zip.tar.00",
+    "bytes": 29829120,
+    "sha256": "e20342257790d397da58893729860cc96f944bb333c6e0e0298a6131cbc1c35b"
+   }
+  ]
+ },
+ "japan/raw/hazard/A40-23_13_GML.zip": {
+  "parts": [
+   {
+    "asset": "japan__raw__hazard__A40-23_13_GML.zip.tar.00",
+    "bytes": 8714240,
+    "sha256": "634811c0bc5ef9607237488e565f3f81566b75ce36d9df5644771336fc804468"
+   }
+  ]
+ },
+ "japan/raw/hazard/A40-23_27_GML.zip": {
+  "parts": [
+   {
+    "asset": "japan__raw__hazard__A40-23_27_GML.zip.tar.00",
+    "bytes": 25692160,
+    "sha256": "7998ef72314aacd6753380776bfdd5c5400838e6fbc21267c3c820a145454ca6"
+   }
+  ]
+ },
+ "japan/raw/jshis": {
+  "parts": [
+   {
+    "asset": "japan__raw__jshis.tar.00",
+    "bytes": 595507200,
+    "sha256": "a46f389de356a8ed0163bf4c09ff741b2fd9da4f04e55321e580d1f58726f443"
+   }
+  ]
+ },
+ "japan/raw/land": {
+  "parts": [
+   {
+    "asset": "japan__raw__land.tar.00",
+    "bytes": 159733760,
+    "sha256": "2d16e6950d13e06f609677da7679d88c3a10c1bb50b1b068f66f9f2f47dc3c67"
+   }
+  ]
+ },
+ "japan/raw/mic": {
+  "parts": [
+   {
+    "asset": "japan__raw__mic.tar.00",
+    "bytes": 15206400,
+    "sha256": "99cb676baae12e2718652961e86f632c5d2ad44a8cd264ced070810dddf6e039"
+   }
+  ]
+ },
+ "japan/raw/n03_26": {
+  "parts": [
+   {
+    "asset": "japan__raw__n03_26.tar.00",
+    "bytes": 620298240,
+    "sha256": "c15b734dbe97d186e41e2664ab74bbd533b122e410f0c8663385d3bfabe03f3b"
+   }
+  ]
+ },
+ "raw/bound": {
+  "parts": [
+   {
+    "asset": "raw__bound.tar.00",
+    "bytes": 3645440,
+    "sha256": "e6e55a50fc190048e9138c5d26cd48e9e38bdddb23436a94f84fc76676caa9c0"
+   }
+  ]
+ },
+ "raw/census2020_t2_chome.csv": {
+  "parts": [
+   {
+    "asset": "raw__census2020_t2_chome.csv.tar.00",
+    "bytes": 583680,
+    "sha256": "54dca5e6f43e4f4dce0a4be65865177871d1f98b30d3f76c48d7316dfadf2471"
+   }
+  ]
+ },
+ "raw/census2025": {
+  "parts": [
+   {
+    "asset": "raw__census2025.tar.00",
+    "bytes": 757760,
+    "sha256": "f3296f51bb5746889eb75daeb094f4ac698661a13d538a0b92c8831d64b9c686"
+   }
+  ]
+ },
+ "raw/census2025_nb": {
+  "parts": [
+   {
+    "asset": "raw__census2025_nb.tar.00",
+    "bytes": 389314560,
+    "sha256": "53b3528050a3e6f7ca32f6dbe8a52218e2039064bed991ae3374f48c67713816"
+   }
+  ]
+ },
+ "raw/dl": {
+  "parts": [
+   {
+    "asset": "raw__dl.tar.00",
+    "bytes": 630620160,
+    "sha256": "bd09b2461f940feea9fc58619893156b64f69909702cd0371e8de4b5f7950310"
+   }
+  ]
+ },
+ "raw/hazard": {
+  "parts": [
+   {
+    "asset": "raw__hazard.tar.00",
+    "bytes": 1777735680,
+    "sha256": "7e81f7035be0a2d5f88c7941c333591c3cdb835f07ef2717f3fa3f7f08df9086"
+   }
+  ]
+ },
+ "raw/housing/estat_hls2023": {
+  "parts": [
+   {
+    "asset": "raw__housing__estat_hls2023.tar.00",
+    "bytes": 2283520,
+    "sha256": "a3bbfdc69437f2074596ec4f3754bb621566af0efef670ecb1bbec19f10102cb"
+   }
+  ]
+ },
+ "raw/housing/ksj": {
+  "parts": [
+   {
+    "asset": "raw__housing__ksj.tar.00",
+    "bytes": 41256960,
+    "sha256": "9a563731eda0d7cd9e193d731391833ffcf9cbf171f0c47fba905e130507a2eb"
+   }
+  ]
+ },
+ "raw/housing/mlit_ppi": {
+  "parts": [
+   {
+    "asset": "raw__housing__mlit_ppi.tar.00",
+    "bytes": 880640,
+    "sha256": "6d573232d8080683481314d45523c94155815628a5018175f3f3c027f75c2b3d"
+   }
+  ]
+ },
+ "raw/housing/reinfolib": {
+  "parts": [
+   {
+    "asset": "raw__housing__reinfolib.tar.00",
+    "bytes": 42004480,
+    "sha256": "cf76ea835d3b0a5b22ffb113e5987cbd83138d3663af7e1eb3cbb9e8702ecbbe"
+   }
+  ]
+ },
+ "raw/isa.html": {
+  "parts": [
+   {
+    "asset": "raw__isa.html.tar.00",
+    "bytes": 337920,
+    "sha256": "cd2d491c4cd451769494420733d2d4574c3770582812f15964e08bf11f4cbfa1"
+   }
+  ]
+ },
+ "raw/isa/000040186955.xlsx": {
+  "parts": [
+   {
+    "asset": "raw__isa__000040186955.xlsx.tar.00",
+    "bytes": 81920,
+    "sha256": "c9fc78b56ce5804049978c28b584d4009511742eb6b87974615e3330c7a150a7"
+   }
+  ]
+ },
+ "raw/isa/000040186957.xlsx": {
+  "parts": [
+   {
+    "asset": "raw__isa__000040186957.xlsx.tar.00",
+    "bytes": 7464960,
+    "sha256": "ecc8a44d232f4a140118823c04b2597fddd16665bb69f564d17c6b0f75adef75"
+   }
+  ]
+ },
+ "raw/isa/000040228084.xlsx": {
+  "parts": [
+   {
+    "asset": "raw__isa__000040228084.xlsx.tar.00",
+    "bytes": 81920,
+    "sha256": "a0d057ec57d3be44930b0344699597966e803436adbabfbf7637143bded92f28"
+   }
+  ]
+ },
+ "raw/isa/000040228086.xlsx": {
+  "parts": [
+   {
+    "asset": "raw__isa__000040228086.xlsx.tar.00",
+    "bytes": 7475200,
+    "sha256": "0dc71360ee1c65796f858c151782c590785a343e5daa213acf090b7d93f7f0b0"
+   }
+  ]
+ },
+ "raw/isa/000040292373.xlsx": {
+  "parts": [
+   {
+    "asset": "raw__isa__000040292373.xlsx.tar.00",
+    "bytes": 4700160,
+    "sha256": "93ed2eab637bf79551beb57950b64526f83e35ede00ccff2db2fb5a2062c9bc0"
+   }
+  ]
+ },
+ "raw/isa/000040379766.xlsx": {
+  "parts": [
+   {
+    "asset": "raw__isa__000040379766.xlsx.tar.00",
+    "bytes": 6031360,
+    "sha256": "a87ca60e1d91e221f081358be54036fbb1caad33e02467b5f036b9206bc9d924"
+   }
+  ]
+ },
+ "raw/isa/000040472266.xlsx": {
+  "parts": [
+   {
+    "asset": "raw__isa__000040472266.xlsx.tar.00",
+    "bytes": 6676480,
+    "sha256": "a0a5a4a5e9139a472a3763ed35784af0b2021b0d3cf8746e814b2a6dde6bce77"
+   }
+  ]
+ },
+ "raw/isa1.html": {
+  "parts": [
+   {
+    "asset": "raw__isa1.html.tar.00",
+    "bytes": 358400,
+    "sha256": "b203ebab3e85f15c93197773b8224ef728a47f31b028c7eec64c958a829e98e5"
+   }
+  ]
+ },
+ "raw/isa2.html": {
+  "parts": [
+   {
+    "asset": "raw__isa2.html.tar.00",
+    "bytes": 153600,
+    "sha256": "d8d9fb6a873bd79817a6a8086c01cbf10c6f715dfb62964101f6dc95b34dac29"
+   }
+  ]
+ },
+ "raw/kohyo.html": {
+  "parts": [
+   {
+    "asset": "raw__kohyo.html.tar.00",
+    "bytes": 40960,
+    "sha256": "8fb987a0251b7adfd159004b3f51b69740cd9e6acf77be97b61ef341646d49eb"
+   }
+  ]
+ },
+ "raw/n02.zip": {
+  "parts": [
+   {
+    "asset": "raw__n02.zip.tar.00",
+    "bytes": 17530880,
+    "sha256": "2558cc7836e3ee78ed6a08c7178c46ffb8ad3cfd643c3b4b111c4a8568284882"
+   }
+  ]
+ },
+ "raw/n02_25": {
+  "parts": [
+   {
+    "asset": "raw__n02_25.tar.00",
+    "bytes": 116551680,
+    "sha256": "cac0ffbc27c7a1f0593944943ec0640d104ec4cb159ab9fac8842dae552729c2"
+   }
+  ]
+ },
+ "raw/n03.zip": {
+  "parts": [
+   {
+    "asset": "raw__n03.zip.tar.00",
+    "bytes": 4546560,
+    "sha256": "20108c1052e4141eab950b4b7805acba835057b29f38b4d784abeae64a2ec88b"
+   }
+  ]
+ },
+ "raw/n03_13.zip": {
+  "parts": [
+   {
+    "asset": "raw__n03_13.zip.tar.00",
+    "bytes": 11243520,
+    "sha256": "f4e8f45b1861e0c23b859c6456e793aaa863cf806da3909d76819e86cb7a700d"
+   }
+  ]
+ },
+ "raw/n03_19.zip": {
+  "parts": [
+   {
+    "asset": "raw__n03_19.zip.tar.00",
+    "bytes": 3123200,
+    "sha256": "b4ab9b644372ec74d4d267b7a93093c983d1fe8ec657ac336c226a892b2c2e21"
+   }
+  ]
+ },
+ "raw/n03_2026": {
+  "parts": [
+   {
+    "asset": "raw__n03_2026.tar.00",
+    "bytes": 119009280,
+    "sha256": "9fd066287504036787556d3f9bf8c4e342cd0ac9cc744f5d47178032cc318589"
+   }
+  ]
+ },
+ "raw/n03_22.zip": {
+  "parts": [
+   {
+    "asset": "raw__n03_22.zip.tar.00",
+    "bytes": 11458560,
+    "sha256": "a2a96b256f11df22fcee60dec0f9589af2ff9f8ef9a9b3764de71b1167303539"
+   }
+  ]
+ },
+ "raw/pop_2026_01.xlsx": {
+  "parts": [
+   {
+    "asset": "raw__pop_2026_01.xlsx.tar.00",
+    "bytes": 30720,
+    "sha256": "8f5762a2c8f49461699f60cdde4ee85208f2e0c3171d5b84f748ee081bf096f1"
+   }
+  ]
+ },
+ "raw/popest": {
+  "parts": [
+   {
+    "asset": "raw__popest.tar.00",
+    "bytes": 51200,
+    "sha256": "cddf55bed679f9e369776bbd8409c50a7cba94c5854038ecc822664633d41480"
+   }
+  ]
+ },
+ "raw/poptrend": {
+  "parts": [
+   {
+    "asset": "raw__poptrend.tar.00",
+    "bytes": 55879680,
+    "sha256": "4b0a24f944589ea2e9bc1389a871f1e6dc2805d1fe5e394ae0bb98184a62d6da"
+   }
+  ]
+ },
+ "raw/post": {
+  "parts": [
+   {
+    "asset": "raw__post.tar.00",
+    "bytes": 52101120,
+    "sha256": "e74f430e322c449a1d32085893be7ba4dee3fdd17d06b1d676c7f2760fa45178"
+   }
+  ]
+ },
+ "raw/pref": {
+  "parts": [
+   {
+    "asset": "raw__pref.tar.00",
+    "bytes": 450560,
+    "sha256": "b51a31d9864718a27dec138a0bcb51be742baf2be8d7250d235e30bd9e977b4b"
+   }
+  ]
+ }
+}

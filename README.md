@@ -54,6 +54,8 @@ Where each input comes from:
 | Sale prices | MLIT Reinfolib API | `build/scrapers/reinfolib_api.py` (REINFOLIB_KEY); responses committed in `raw/housing/reinfolib_api` |
 | Life indicators | e-Stat API | `build/scrapers/estat_life.py`; committed in `raw/estat_life` |
 
+Downloaded source files are not in git. The originals (about 6 GB, unzipped copies left out) are kept as assets of the GitHub release `raw-backup`, listed with sha256 checksums in `raw/RAW_ARCHIVE.json`. `python3 -I build/raw_archive.py pull` restores them (or `pull raw/census2025_nb` for one entry); `push` uploads whatever changed.
+
 Not rebuilt by either workflow (committed outputs, rebuilt by hand with `build/*.py` when needed):
 
 - The Kanagawa page files `site/data/{kanagawa,oaza,chome,hazard,hz,neighbours,rail,stations,addr,popTrend,housing,meta}.json`. Their inputs include Kanagawa Prefecture's own Excel tables and the Reinfolib website CSV; `build/build.py`, `hazard.py`, `housing.py`, `pop_trend.py`, `addr.py` list them. `build_ask.py` reads `site/data/housing.json` for Kanagawa sale prices.
