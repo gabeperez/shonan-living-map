@@ -51,7 +51,7 @@ jobs:
           git config user.name "living-map-refresh"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A site/data japan/web japan/out raw
-          if git diff --cached --quiet; then echo "no data changes"; else git commit -q -m "Data refresh $(date -u +%F)" && git push; fi
+          if git diff --cached --quiet; then echo "no data changes"; else git commit -q -m "Data refresh $(date -u +%F)" && git pull -q --rebase origin main && git push; fi
 
       - uses: actions/setup-node@v4
         with:
