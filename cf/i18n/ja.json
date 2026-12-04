@@ -149,7 +149,6 @@
  "; via e-Stat 社会・人口統計体系": "。e-Stat 社会・人口統計体系より",
  "; ⟦0⟧ yen per m²": "、1m²あたり⟦0⟧円",
  "</tbody></table><p class=\"note\">令和7年国勢調査 小地域集計 (1 Oct 2025), tables 3, 5-2, 6-1, 7-1 and 8-1. Household shares are of private households.</p>": "</tbody></table><p class=\"note\">令和7年国勢調査 小地域集計（2025年10月1日）、第3、5-2、6-1、7-1、8-1表。世帯の割合は一般世帯に占める割合。</p>",
- "<b>⟦0⟧</b>, by ⟦1⟧<div class=\"ramp\" style=\"background:linear-gradient(90deg,⟦2⟧)\"></div><div class=\"ends\"><span>lower</span><span>higher</span></div>⟦3⟧<div class=\"note\" style=\"margin-top:4px\">⟦4⟧</div>": "<b>⟦0⟧</b>（⟦1⟧別）<div class=\"ramp\" style=\"background:linear-gradient(90deg,⟦2⟧)\"></div><div class=\"ends\"><span>低</span><span>高</span></div>⟦3⟧<div class=\"note\" style=\"margin-top:4px\">⟦4⟧</div>",
  "<b>⟦0⟧</b>, ⟦1⟧: ⟦2⟧ residents, ⟦3⟧ of them foreign nationals (⟦4⟧).": "<b>⟦0⟧</b>（⟦1⟧）：住民⟦2⟧人、うち外国人⟦3⟧人（⟦4⟧）。",
  "<br>Rent still being collected": "<br>家賃データ収集中",
  "<br>Too few matching sales": "<br>該当する取引が少ないため表示なし",
@@ -934,5 +933,10 @@
  "⟦0⟧<br>Click to open": "⟦0⟧<br>クリックして開く",
  "⟦0⟧Official land prices; sale prices for ⟦1⟧ are coming soon.": "⟦0⟧公示地価を表示。⟦1⟧の取引価格は近日公開。",
  "⟦0⟧⟦1⟧: highest in ⟦2⟧, ⟦3⟧⟦4⟧": "⟦0⟧⟦1⟧：最高は⟦2⟧、⟦3⟧⟦4⟧",
- "地価公示 2026, median residential point": "地価公示 2026年、住宅地点の中央値"
+ "地価公示 2026, median residential point": "地価公示 2026年、住宅地点の中央値",
+ "<b>⟦0⟧</b>, by ⟦1⟧<div class=\"ramp\" style=\"background:linear-gradient(90deg,⟦2⟧)\"></div><div class=\"ends\">⟦3⟧</div>⟦4⟧<div class=\"note\" style=\"margin-top:4px\">⟦5⟧</div>": "<b>⟦0⟧</b>（⟦1⟧別）<div class=\"ramp\" style=\"background:linear-gradient(90deg,⟦2⟧)\"></div><div class=\"ends\">⟦3⟧</div>⟦4⟧<div class=\"note\" style=\"margin-top:4px\">⟦5⟧</div>",
+ "<span>lower</span><span>higher</span>": "<span>低</span><span>高</span>",
+ "Zoom in": "拡大",
+ "Zoom out": "縮小",
+ "Zoom": "ズーム"
 }

@@ -129,10 +129,12 @@ patch(`function go(n) {
 patch(`  refresh();
 }
 async function refresh() {
+  LEG = null;
   panel();`, `  refresh(); trackNav();
 }
 async function refresh() {
   if (!DEEP.ready && needsDeep()) await deep();
+  LEG = null;
   panel();`);
 patch(`function placeAt(lon, lat, label, me) {`, `function placeAt(lon, lat, label, me) {
   if (!DEEP.ready) { deep().then(() => placeAt(lon, lat, label, me)); return; }`);
@@ -145,8 +147,8 @@ patch(`  syncHome(); loadHousing();`, `  syncHome(); postBoot();`);
 patch(`async function loadHousing() {
   try { H.data = await load('housing');`, `async function loadHousing0() {
   try { H.data = await load('housing'); if (MEM) H.data.rentMarket = MEM.rentMarket;`);
-patch(`document.querySelector('.lens').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; S.lens = b.dataset.l; refresh(); });`,
-  `document.querySelector('.lens').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; S.lens = b.dataset.l; if (S.lens === 'home') loadHousing(); if (S.lens === 'haz') syncTileSel(); refresh(); trackNav(); });`);
+patch(`S.lens = b.dataset.l; document.querySelectorAll('.lens button').forEach(x => x.setAttribute('aria-pressed', x === b)); refreshSoon(); });`,
+  `S.lens = b.dataset.l; document.querySelectorAll('.lens button').forEach(x => x.setAttribute('aria-pressed', x === b)); if (S.lens === 'home') loadHousing(); if (S.lens === 'haz') syncTileSel(); refreshSoon(); trackNav(); });`);
 
 // rent: official survey for everyone, market rents (SUUMO, CHINTAI) for signed-in members
 patch(`function rentRow(c, layout = S.home.rl) {`, `function rentRow(c, layout = S.home.rl) {

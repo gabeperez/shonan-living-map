@@ -36,6 +36,18 @@
   "ja": "現在地"
  },
  {
+  "en": "Living in Japan",
+  "file": "markup",
+  "ctx": "",
+  "ja": "日本で暮らす"
+ },
+ {
+  "en": "Loading official statistics for Japan…",
+  "file": "markup",
+  "ctx": "",
+  "ja": "日本の公的統計を読み込み中…"
+ },
+ {
   "en": "Who",
   "file": "markup",
   "ctx": "",
@@ -654,18 +666,6 @@
   "ja": "30年以内"
  },
  {
-  "en": "Living in Japan",
-  "file": "markup",
-  "ctx": "",
-  "ja": "日本で暮らす"
- },
- {
-  "en": "Loading official statistics for Japan…",
-  "file": "markup",
-  "ctx": "",
-  "ja": "日本の公的統計を読み込み中…"
- },
- {
   "en": "Sources",
   "file": "markup",
   "ctx": "",
@@ -906,10 +906,10 @@
   "ja": "地図データを読み込み中…"
  },
  {
-  "en": "Reset",
+  "en": "Start over",
   "file": "markup",
   "ctx": "",
-  "ja": "リセット"
+  "ja": "最初から"
  },
  {
   "en": "Reset view",
@@ -954,10 +954,10 @@
   "ja": "1本指：移動 · 2本指：回転・傾き・ズーム · タップ：開く"
  },
  {
-  "en": "width=device-width, initial-scale=1",
+  "en": "width=device-width, initial-scale=1, viewport-fit=cover",
   "file": "markup",
   "ctx": "",
-  "ja": ""
+  "ja": null
  },
  {
   "en": "3D map of Shonan and Kanagawa: who lives where, hazard zones, sale prices and official rents, from Japanese government data.",
@@ -978,16 +978,22 @@
   "ja": "地図に表示する項目"
  },
  {
-  "en": "Address, neighbourhood, chome or postcode",
+  "en": "Place, address or postcode",
   "file": "markup",
   "ctx": "",
-  "ja": "住所、地区、丁目、郵便番号"
+  "ja": "地名・住所・郵便番号"
  },
  {
   "en": "Search for an address",
   "file": "markup",
   "ctx": "",
   "ja": "住所を検索"
+ },
+ {
+  "en": "Map level",
+  "file": "markup",
+  "ctx": "",
+  "ja": "地図のレベル"
  },
  {
   "en": "Population",
@@ -1038,16 +1044,10 @@
   "ja": "表示する数値"
  },
  {
-  "en": "Map level",
+  "en": "Start over: all of Japan, search cleared",
   "file": "markup",
   "ctx": "",
-  "ja": "地図のレベル"
- },
- {
-  "en": "Back to all of Japan",
-  "file": "markup",
-  "ctx": "",
-  "ja": "全国に戻る"
+  "ja": "最初から：全国の地図に戻り、検索をクリア"
  },
  {
   "en": "Reset the camera: face north, default tilt, fit this area",
@@ -1922,7 +1922,7 @@
  {
   "en": " style=\"font-weight:700\"",
   "file": "page",
-  "ctx": "const rows = LF.data.ind.map(i => `<tr${i.k === S.life ? ' style=\"font-weight:700\"' : ''}><td>${esc(i.label)}</td><td class=\"n\">${lifeFmt(lifeVal(code, false, i",
+  "ctx": "const rows = LF.data.ind.map(i => lifeInd(i.k)).map(i => `<tr${i.k === S.life ? ' style=\"font-weight:700\"' : ''}><td>${esc(i.label)}</td><td class=\"n\">${lifeFmt",
   "ja": ""
  },
  {
@@ -2139,7 +2139,7 @@
   "en": "2LDKの",
   "file": "page",
   "ctx": "const layName = () => S.home.type === 'land' ? '' : (__JA ? {any: '', 1: '1部屋の', 2: '2部屋の', x2LDK: '2LDKの', 3: '3部屋の', 4: '4部屋以上の'} : {any: '', 1: '1-room ', 2:",
-  "ja": null
+  "ja": ""
  },
  {
   "en": "4+ room ",
@@ -2150,19 +2150,19 @@
  {
   "en": "average rent paid, 2023 survey",
   "file": "page",
-  "ctx": "let homeName = () => S.home.mode === 'rent' && !MR() ? 'average rent paid, 2023 survey' : S.home.mode === 'rent' ? `rent, ${S.home.rl} ${S.home.rb === 'mansion'",
+  "ctx": "let homeName = () => S.home.mode === 'rent' && !MR() ? 'average rent paid, 2023 survey' : __JA ? (S.home.mode === 'rent' ? `家賃（${S.home.rl}、${S.home.rb === 'man",
   "ja": "平均支払家賃（2023年調査）"
  },
  {
   "en": "rent, ⟦0⟧ ⟦1⟧",
   "file": "page",
-  "ctx": "let homeName = () => S.home.mode === 'rent' && !MR() ? 'average rent paid, 2023 survey' : S.home.mode === 'rent' ? `rent, ${S.home.rl} ${S.home.rb === 'mansion'",
+  "ctx": "let homeName = () => S.home.mode === 'rent' && !MR() ? 'average rent paid, 2023 survey' : __JA ? (S.home.mode === 'rent' ? `家賃（${S.home.rl}、${S.home.rb === 'man",
   "ja": "家賃（⟦0⟧・⟦1⟧）"
  },
  {
   "en": "price per m²",
   "file": "page",
-  "ctx": "let homeName = () => S.home.mode === 'rent' && !MR() ? 'average rent paid, 2023 survey' : S.home.mode === 'rent' ? `rent, ${S.home.rl} ${S.home.rb === 'mansion'",
+  "ctx": "let homeName = () => S.home.mode === 'rent' && !MR() ? 'average rent paid, 2023 survey' : __JA ? (S.home.mode === 'rent' ? `家賃（${S.home.rl}、${S.home.rb === 'man",
   "ja": "m²単価"
  },
  {
@@ -2268,21 +2268,21 @@
   "ja": ""
  },
  {
-  "en": "<tr><td>⟦0⟧ <span class=\"note\">(+⟦1⟧ yrs)</span></td>⟦2⟧⟦3⟧</tr>",
+  "en": "<tr><th scope=\"row\">⟦0⟧ <span class=\"note\">(+⟦1⟧ yrs)</span></th>⟦2⟧⟦3⟧</tr>",
   "file": "page",
-  "ctx": "return `<tr><td>${y} <span class=\"note\">(+${t} yrs)</span></td>${pr ? `<td class=\"n\">${pi >= 0 ? spec.fmt(pr.mid[pi]) : '–'}</td><td class=\"n note\">${pi >= 0 ? ",
-  "ja": "<tr><td>⟦0⟧年 <span class=\"note\">（+⟦1⟧年）</span></td>⟦2⟧⟦3⟧</tr>"
+  "ctx": "return `<tr><th scope=\"row\">${y} <span class=\"note\">(+${t} yrs)</span></th>${pr ? `<td class=\"n\">${pi >= 0 ? spec.fmt(pr.mid[pi]) : '–'}</td><td class=\"n note\">",
+  "ja": null
  },
  {
   "en": "<th class=\"n\">Projection</th><th class=\"n\">80% range</th>",
   "file": "page",
-  "ctx": "if (rows) tbl = `<table class=\"t\"><thead><tr><th></th>${spec.proj ? '<th class=\"n\">Projection</th><th class=\"n\">80% range</th>' : ''}${spec.official ? `<th clas",
+  "ctx": "if (rows) tbl = `<table class=\"t\"><thead><tr><td></td>${spec.proj ? '<th class=\"n\">Projection</th><th class=\"n\">80% range</th>' : ''}${spec.official ? `<th clas",
   "ja": "<th class=\"n\">予測</th><th class=\"n\">80%区間</th>"
  },
  {
   "en": "Official",
   "file": "page",
-  "ctx": "if (rows) tbl = `<table class=\"t\"><thead><tr><th></th>${spec.proj ? '<th class=\"n\">Projection</th><th class=\"n\">80% range</th>' : ''}${spec.official ? `<th clas",
+  "ctx": "if (rows) tbl = `<table class=\"t\"><thead><tr><td></td>${spec.proj ? '<th class=\"n\">Projection</th><th class=\"n\">80% range</th>' : ''}${spec.official ? `<th clas",
   "ja": "公式推計"
  },
  {
@@ -2504,13 +2504,13 @@
  {
   "en": "<h2>Nationalities (⟦0⟧)</h2>",
   "file": "page",
-  "ctx": "h += `<h2>Nationalities (${ISA_DATE})</h2>` + `<p class=\"note\">Select a row to add it to the map, or remove it.</p>` + bars(nat.map(n => ({label: n[0], v: n[1],",
+  "ctx": "h += `<h2>Nationalities (${ISA_DATE})</h2>` + `<p class=\"note\">Select a row to add it to the map, or remove it.</p>` + bars(nat.map(n => ({label: __JA && n[3] ?",
   "ja": "<h2>国籍（⟦0⟧）</h2>"
  },
  {
   "en": "<p class=\"note\">Select a row to add it to the map, or remove it.</p>",
   "file": "page",
-  "ctx": "h += `<h2>Nationalities (${ISA_DATE})</h2>` + `<p class=\"note\">Select a row to add it to the map, or remove it.</p>` + bars(nat.map(n => ({label: n[0], v: n[1],",
+  "ctx": "h += `<h2>Nationalities (${ISA_DATE})</h2>` + `<p class=\"note\">Select a row to add it to the map, or remove it.</p>` + bars(nat.map(n => ({label: __JA && n[3] ?",
   "ja": "<p class=\"note\">行を選ぶと地図に追加、もう一度選ぶと削除。</p>"
  },
  {
@@ -2648,13 +2648,13 @@
  {
   "en": "neighbourhood average",
   "file": "page",
-  "ctx": "+ (ref ? `<p class=\"note\">The dark tick on each bar marks the ${refKind === 'm' ? esc(short(muniP(refId))) + ' average' : 'neighbourhood average'}.</p>` : '');",
+  "ctx": "+ (ref ? `<p class=\"note\">The dark tick on each bar marks the ${__JA ? (refKind === 'm' ? esc(short(muniP(refId))) + 'の平均' : '地区の平均') : refKind === 'm' ? esc(sh",
   "ja": "地区平均"
  },
  {
   "en": "<p class=\"note\">The dark tick on each bar marks the ⟦0⟧.</p>",
   "file": "page",
-  "ctx": "+ (ref ? `<p class=\"note\">The dark tick on each bar marks the ${refKind === 'm' ? esc(short(muniP(refId))) + ' average' : 'neighbourhood average'}.</p>` : '');",
+  "ctx": "+ (ref ? `<p class=\"note\">The dark tick on each bar marks the ${__JA ? (refKind === 'm' ? esc(short(muniP(refId))) + 'の平均' : '地区の平均') : refKind === 'm' ? esc(sh",
   "ja": "<p class=\"note\">各バーの濃い目盛りは⟦0⟧を示す。</p>"
  },
  {
@@ -5024,7 +5024,7 @@
  {
   "en": "in Japan",
   "file": "ask",
-  "ctx": "const where = E.kind === 'japan' ? 'in Japan' : `in ${E.label}`;",
+  "ctx": "const where = window.__JA ? (E.kind === 'japan' ? '全国' : E.label) : E.kind === 'japan' ? 'in Japan' : `in ${E.label}`;",
   "ja": "全国で"
  },
  {
@@ -5235,7 +5235,7 @@
   "en": "Biggest overlap of ⟦0⟧ ⟦1⟧: ",
   "file": "ask",
   "ctx": "const lead = top.length ? `Biggest overlap of ${esc(names.join(' and '))} ${where}: ` + top.slice(0, 3).map(r => `<b>${esc(muniName(r.m))}</b> (${r.c.map(fmt).j",
-  "ja": "⟦1⟧⟦0⟧の重なりが大きい市区町村："
+  "ja": "⟦1⟧で⟦0⟧の重なりが大きい市区町村："
  },
  {
   "en": "No municipality ⟦0⟧ has both ⟦1⟧.",
@@ -5336,13 +5336,13 @@
  {
   "en": "⟦0⟧ ⟦1⟧ among ⟦2⟧ in ⟦3⟧: ",
   "file": "ask",
-  "ctx": "const lead = top.length ? `${q.sort === 'asc' ? 'Lowest' : 'Highest'} ${esc(METRIC_NAME[metric])} among ${unit} in ${esc(muniName(m))}: ` + top.slice(0, 3).map(",
+  "ctx": "const lead = top.length && window.__JA ? `${esc(muniName(m))}の${lvl === 'chome' ? '丁目' : '地区'}、${esc(METRIC_NAME[metric])}が${q.sort === 'asc' ? '低い順' : '高い順'}：`",
   "ja": "⟦3⟧で⟦1⟧が⟦0⟧の⟦2⟧："
  },
  {
   "en": "No ⟦0⟧ figures for that in ⟦1⟧.",
   "file": "ask",
-  "ctx": "const lead = top.length ? `${q.sort === 'asc' ? 'Lowest' : 'Highest'} ${esc(METRIC_NAME[metric])} among ${unit} in ${esc(muniName(m))}: ` + top.slice(0, 3).map(",
+  "ctx": "const lead = top.length && window.__JA ? `${esc(muniName(m))}の${lvl === 'chome' ? '丁目' : '地区'}、${esc(METRIC_NAME[metric])}が${q.sort === 'asc' ? '低い順' : '高い順'}：`",
   "ja": "⟦1⟧には該当する⟦0⟧の数値がない。"
  },
  {
