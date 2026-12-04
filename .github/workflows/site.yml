@@ -28,6 +28,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # a real Python install, so `python3 -I` (no user site-packages) still sees the libraries
+      - uses: actions/setup-python@v5
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh)
+        with:
+          python-version: '3.13'
+
       - name: Refresh data
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh)
         id: refresh
@@ -35,7 +41,7 @@ jobs:
           REINFOLIB_KEY: ${{ secrets.REINFOLIB_KEY }}
           ESTAT_APPID: ${{ secrets.ESTAT_APPID }}
         run: |
-          python3 -m pip install --quiet shapely openpyxl
+          python3 -m pip install --quiet shapely openpyxl pyshp xlrd
           python3 -I build/refresh.py --ci
           cat logs/refresh.log
 
