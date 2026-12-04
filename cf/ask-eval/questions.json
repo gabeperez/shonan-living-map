@@ -1,0 +1,1013 @@
+{
+ "contexts": {
+  "fujisawa": {
+   "level": "city",
+   "pref": "14",
+   "city": "14205",
+   "cityLabel": "Fujisawa",
+   "prefLabel": "Kanagawa",
+   "lens": "res"
+  },
+  "kanagawa": {
+   "level": "pref",
+   "pref": "14",
+   "prefLabel": "Kanagawa",
+   "lens": "res"
+  },
+  "japan": {
+   "level": "japan",
+   "lens": "res"
+  }
+ },
+ "questions": [
+  {
+   "id": 1,
+   "q": "Where do most Americans live?",
+   "ctx": null,
+   "tags": [
+    "nationality"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "United States"
+    ],
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 2,
+   "q": "Where do the most Colombians live?",
+   "ctx": null,
+   "tags": [
+    "nationality"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "Colombia"
+    ],
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 3,
+   "q": "Where is the biggest overlap of Americans and Colombians?",
+   "ctx": null,
+   "tags": [
+    "nationality",
+    "overlap"
+   ],
+   "expect": {
+    "intent": "overlap",
+    "groups": [
+     "United States",
+     "Colombia"
+    ],
+    "scope": "japan"
+   }
+  },
+  {
+   "id": 4,
+   "q": "Which town has the most Brazilians?",
+   "ctx": null,
+   "tags": [
+    "nationality"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "Brazil"
+    ],
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 5,
+   "q": "Where in Kanagawa do the most Filipinos live?",
+   "ctx": null,
+   "tags": [
+    "nationality"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "Philippines"
+    ],
+    "scope": "Kanagawa",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 6,
+   "q": "Which ward of Tokyo has the most French people?",
+   "ctx": null,
+   "tags": [
+    "nationality"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "France"
+    ],
+    "scope": "Tokyo",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 7,
+   "q": "Where do British and Australian people both live?",
+   "ctx": null,
+   "tags": [
+    "nationality",
+    "overlap"
+   ],
+   "expect": {
+    "intent": "overlap",
+    "groups": [
+     "United Kingdom",
+     "Australia"
+    ]
+   }
+  },
+  {
+   "id": 8,
+   "q": "What share of residents in Shinjuku are Chinese?",
+   "ctx": null,
+   "tags": [
+    "nationality"
+   ],
+   "expect": {
+    "intent": [
+     "rank",
+     "find"
+    ],
+    "metric": "group_share",
+    "groups": [
+     "China"
+    ],
+    "scope": "Shinjuku"
+   }
+  },
+  {
+   "id": 9,
+   "q": "Which neighbourhoods in Fujisawa have the most Americans?",
+   "ctx": null,
+   "tags": [
+    "nationality",
+    "granularity"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "United States"
+    ],
+    "scope": "Fujisawa",
+    "level": "oaza"
+   }
+  },
+  {
+   "id": 10,
+   "q": "Where do Nepalese people live in Japan?",
+   "ctx": null,
+   "tags": [
+    "nationality"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "Nepal"
+    ],
+    "scope": "japan"
+   }
+  },
+  {
+   "id": 11,
+   "q": "Where do high-achieving foreigners live?",
+   "ctx": null,
+   "tags": [
+    "visa"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": [
+     "group",
+     "group_share"
+    ],
+    "groups": [
+     "high_skill"
+    ],
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 12,
+   "q": "Which cities have the most highly skilled professionals?",
+   "ctx": null,
+   "tags": [
+    "visa"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "high_skill"
+    ],
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 13,
+   "q": "Where are technical interns concentrated?",
+   "ctx": null,
+   "tags": [
+    "visa"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": [
+     "group",
+     "group_share"
+    ],
+    "groups": [
+     "intern"
+    ],
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 14,
+   "q": "Where do international students live in Osaka?",
+   "ctx": null,
+   "tags": [
+    "visa"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": [
+     "group",
+     "group_share"
+    ],
+    "groups": [
+     "student"
+    ],
+    "scope": [
+     "大阪府",
+     "大阪市"
+    ]
+   }
+  },
+  {
+   "id": 15,
+   "q": "Which towns have the most permanent residents per capita?",
+   "ctx": null,
+   "tags": [
+    "visa"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group_share",
+    "groups": [
+     "perm"
+    ],
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 16,
+   "q": "Where should I look for a 2LDK under ¥150,000 near the sea?",
+   "ctx": null,
+   "tags": [
+    "housing"
+   ],
+   "expect": {
+    "intent": "find",
+    "metric": "rent",
+    "layout": "2LDK",
+    "max_rent": 150000,
+    "near_sea": true,
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 17,
+   "q": "cheapest 2LDK rent in Kanagawa",
+   "ctx": null,
+   "tags": [
+    "housing"
+   ],
+   "expect": {
+    "intent": [
+     "rank",
+     "find"
+    ],
+    "metric": "rent",
+    "layout": "2LDK",
+    "scope": "Kanagawa",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 18,
+   "q": "Fujisawa cheapest 2LDK",
+   "ctx": null,
+   "tags": [
+    "housing"
+   ],
+   "expect": {
+    "intent": [
+     "rank",
+     "find"
+    ],
+    "metric": "rent",
+    "layout": "2LDK",
+    "scope": "Fujisawa",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 19,
+   "q": "I want to buy a condo under 40 million yen near the beach",
+   "ctx": null,
+   "tags": [
+    "housing"
+   ],
+   "expect": {
+    "intent": "find",
+    "metric": "sale_price",
+    "max_price": 40000000,
+    "near_sea": true
+   }
+  },
+  {
+   "id": 20,
+   "q": "Where is land cheapest in Tokyo?",
+   "ctx": null,
+   "tags": [
+    "housing"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "land_price",
+    "scope": "Tokyo",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 21,
+   "q": "Most expensive land in Japan",
+   "ctx": null,
+   "tags": [
+    "housing"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "land_price",
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 22,
+   "q": "What is the average rent in Zushi?",
+   "ctx": null,
+   "tags": [
+    "housing"
+   ],
+   "expect": {
+    "intent": [
+     "rank",
+     "find",
+     "navigate"
+    ],
+    "metric": "rent",
+    "scope": "Zushi"
+   }
+  },
+  {
+   "id": 23,
+   "q": "3LDK for under 20万 a month in Kamakura",
+   "ctx": null,
+   "tags": [
+    "housing"
+   ],
+   "expect": {
+    "intent": "find",
+    "metric": "rent",
+    "layout": "3LDK",
+    "max_rent": 200000,
+    "scope": [
+     "Kamakura",
+     "kamakura-shi"
+    ]
+   }
+  },
+  {
+   "id": 24,
+   "q": "safest towns in Kanagawa",
+   "ctx": null,
+   "tags": [
+    "safety"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "hazard_any",
+    "scope": "Kanagawa",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 25,
+   "q": "Which parts of Kamakura flood the most?",
+   "ctx": null,
+   "tags": [
+    "safety",
+    "granularity"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "flood",
+    "scope": [
+     "Kamakura",
+     "鎌倉市"
+    ],
+    "sort": "desc",
+    "level": "oaza"
+   }
+  },
+  {
+   "id": 26,
+   "q": "Least tsunami risk in Shonan",
+   "ctx": null,
+   "tags": [
+    "safety"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "tsunami",
+    "scope": "Shonan",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 27,
+   "q": "Where is earthquake risk lowest in Tokyo?",
+   "ctx": null,
+   "tags": [
+    "safety"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "quake",
+    "scope": "Tokyo",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 28,
+   "q": "safe place near the sea with rent under 120k",
+   "ctx": null,
+   "tags": [
+    "safety",
+    "housing"
+   ],
+   "expect": {
+    "intent": "find",
+    "metric": "rent",
+    "near_sea": true,
+    "max_rent": 120000,
+    "max_hazard": true
+   }
+  },
+  {
+   "id": 29,
+   "q": "Which prefecture has the lowest earthquake risk?",
+   "ctx": null,
+   "tags": [
+    "safety"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "quake",
+    "level": "pref",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 30,
+   "q": "Where is the foreign population growing fastest?",
+   "ctx": null,
+   "tags": [
+    "growth"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "foreign_growth",
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 31,
+   "q": "Fastest growing foreign population in Hokkaido",
+   "ctx": null,
+   "tags": [
+    "growth"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "foreign_growth",
+    "scope": "Hokkaido",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 32,
+   "q": "Which towns are losing population?",
+   "ctx": null,
+   "tags": [
+    "growth"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "population_growth",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 33,
+   "q": "How has the number of foreigners changed in Fujisawa since 2021?",
+   "ctx": null,
+   "tags": [
+    "growth"
+   ],
+   "expect": {
+    "intent": [
+     "rank",
+     "navigate",
+     "find"
+    ],
+    "metric": "foreign_growth",
+    "scope": "Fujisawa"
+   }
+  },
+  {
+   "id": 34,
+   "q": "Zushi vs Fujisawa",
+   "ctx": null,
+   "tags": [
+    "compare"
+   ],
+   "expect": {
+    "intent": "compare",
+    "places": [
+     "Zushi",
+     "Fujisawa"
+    ],
+    "metric": "overview"
+   }
+  },
+  {
+   "id": 35,
+   "q": "Compare rent in Kamakura and Chigasaki",
+   "ctx": null,
+   "tags": [
+    "compare",
+    "housing"
+   ],
+   "expect": {
+    "intent": "compare",
+    "places": [
+     [
+      "Kamakura",
+      "Chigasaki"
+     ],
+     [
+      "kamakura-shi",
+      "Chigasaki"
+     ]
+    ],
+    "metric": "rent"
+   }
+  },
+  {
+   "id": 36,
+   "q": "Is Hayama or Zushi safer?",
+   "ctx": null,
+   "tags": [
+    "compare",
+    "safety"
+   ],
+   "expect": {
+    "intent": "compare",
+    "places": [
+     "Hayama",
+     "Zushi"
+    ],
+    "metric": "hazard_any"
+   }
+  },
+  {
+   "id": 37,
+   "q": "Compare foreign residents in Shibuya, Minato and Meguro",
+   "ctx": null,
+   "tags": [
+    "compare"
+   ],
+   "expect": {
+    "intent": "compare",
+    "places": [
+     [
+      "Shibuya Ward",
+      "Minato Ward",
+      "Meguro Ward"
+     ],
+     [
+      "shibuya-ku",
+      "Minato Ward",
+      "Meguro Ward"
+     ]
+    ],
+    "metric": [
+     "foreign",
+     "foreign_share"
+    ]
+   }
+  },
+  {
+   "id": 38,
+   "q": "How many Americans live here?",
+   "ctx": "fujisawa",
+   "tags": [
+    "here",
+    "nationality"
+   ],
+   "expect": {
+    "intent": [
+     "rank",
+     "find"
+    ],
+    "metric": "group",
+    "groups": [
+     "United States"
+    ],
+    "scope": "here"
+   }
+  },
+  {
+   "id": 39,
+   "q": "What's the flood risk in this area?",
+   "ctx": "fujisawa",
+   "tags": [
+    "here",
+    "safety"
+   ],
+   "expect": {
+    "intent": [
+     "rank",
+     "find"
+    ],
+    "metric": "flood",
+    "scope": "here"
+   }
+  },
+  {
+   "id": 40,
+   "q": "Compare this town with Chigasaki",
+   "ctx": "fujisawa",
+   "tags": [
+    "here",
+    "compare"
+   ],
+   "expect": {
+    "intent": "compare",
+    "places": [
+     "here",
+     "Chigasaki"
+    ],
+    "metric": "overview"
+   }
+  },
+  {
+   "id": 41,
+   "q": "Which neighbourhoods here have the most foreigners?",
+   "ctx": "fujisawa",
+   "tags": [
+    "here"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": [
+     "foreign",
+     "foreign_share"
+    ],
+    "scope": "here",
+    "level": "oaza",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 42,
+   "q": "Cheapest rent around here",
+   "ctx": "fujisawa",
+   "tags": [
+    "here",
+    "housing"
+   ],
+   "expect": {
+    "intent": [
+     "rank",
+     "find"
+    ],
+    "metric": "rent",
+    "scope": "here",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 43,
+   "q": "Where do the most Vietnamese live around here?",
+   "ctx": "kanagawa",
+   "tags": [
+    "here",
+    "nationality"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "Vietnam"
+    ],
+    "scope": "here",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 44,
+   "q": "アメリカ人が一番多く住んでいるのはどこ？",
+   "ctx": null,
+   "tags": [
+    "japanese",
+    "nationality"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "United States"
+    ],
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 45,
+   "q": "藤沢市と逗子市を比較して",
+   "ctx": null,
+   "tags": [
+    "japanese",
+    "compare"
+   ],
+   "expect": {
+    "intent": "compare",
+    "places": [
+     "Fujisawa",
+     "Zushi"
+    ],
+    "metric": "overview"
+   }
+  },
+  {
+   "id": 46,
+   "q": "神奈川県で一番安全な町は？",
+   "ctx": null,
+   "tags": [
+    "japanese",
+    "safety"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "hazard_any",
+    "scope": "Kanagawa",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 47,
+   "q": "外国人の割合が高い市区町村",
+   "ctx": null,
+   "tags": [
+    "japanese"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "foreign_share",
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 48,
+   "q": "海の近くで家賃10万円以下の2LDK",
+   "ctx": null,
+   "tags": [
+    "japanese",
+    "housing"
+   ],
+   "expect": {
+    "intent": "find",
+    "metric": "rent",
+    "layout": "2LDK",
+    "max_rent": 100000,
+    "near_sea": true,
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 49,
+   "q": "ここの洪水リスクは？",
+   "ctx": "fujisawa",
+   "tags": [
+    "japanese",
+    "here",
+    "safety"
+   ],
+   "expect": {
+    "intent": [
+     "rank",
+     "find"
+    ],
+    "metric": "flood",
+    "scope": "here"
+   }
+  },
+  {
+   "id": 50,
+   "q": "高度人材が多いのはどこ",
+   "ctx": null,
+   "tags": [
+    "japanese",
+    "visa"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "high_skill"
+    ],
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 51,
+   "q": "コロンビア人とアメリカ人が両方住んでいる所",
+   "ctx": null,
+   "tags": [
+    "japanese",
+    "overlap"
+   ],
+   "expect": {
+    "intent": "overlap",
+    "groups": [
+     "United States",
+     "Colombia"
+    ]
+   }
+  },
+  {
+   "id": 52,
+   "q": "where do most amercans live",
+   "ctx": null,
+   "tags": [
+    "typo",
+    "nationality"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "United States"
+    ],
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 53,
+   "q": "colombains in japan",
+   "ctx": null,
+   "tags": [
+    "typo",
+    "nationality"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "Colombia"
+    ],
+    "scope": "japan"
+   }
+  },
+  {
+   "id": 54,
+   "q": "safest twon in kanagwa",
+   "ctx": null,
+   "tags": [
+    "typo",
+    "safety"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "hazard_any",
+    "scope": "Kanagawa",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 55,
+   "q": "cheapst 2ldk in fujisawa",
+   "ctx": null,
+   "tags": [
+    "typo",
+    "housing"
+   ],
+   "expect": {
+    "intent": [
+     "rank",
+     "find"
+    ],
+    "metric": "rent",
+    "layout": "2LDK",
+    "scope": "Fujisawa",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 56,
+   "q": "What's the crime rate in Shibuya?",
+   "ctx": null,
+   "tags": [
+    "out-of-scope"
+   ],
+   "expect": {
+    "intent": "explain"
+   }
+  },
+  {
+   "id": 57,
+   "q": "Best schools for kids in Yokohama",
+   "ctx": null,
+   "tags": [
+    "out-of-scope"
+   ],
+   "expect": {
+    "intent": "explain"
+   }
+  },
+  {
+   "id": 58,
+   "q": "What's the weather like in Okinawa?",
+   "ctx": null,
+   "tags": [
+    "out-of-scope"
+   ],
+   "expect": {
+    "intent": "explain"
+   }
+  },
+  {
+   "id": 59,
+   "q": "Show me Niseko",
+   "ctx": null,
+   "tags": [
+    "navigate"
+   ],
+   "expect": {
+    "intent": "navigate",
+    "scope": "Niseko"
+   }
+  },
+  {
+   "id": 60,
+   "q": "What does this map show?",
+   "ctx": null,
+   "tags": [
+    "out-of-scope"
+   ],
+   "expect": {
+    "intent": "explain"
+   }
+  }
+ ]
+}

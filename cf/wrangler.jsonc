@@ -1,0 +1,43 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "shonan-living-map",
+  "account_id": "1be5e8b0e95f6466ce392e3be13d816b",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-09-15",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    // built by `bun build.mjs` (or `node build.mjs`) from ../site; never edit dist/ by hand
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/", "/data/jp-*", "/lib/*", "/api/*", "/members", "/members/*", "/config.js", "/ask-eval", "/ask-eval/*"]
+  },
+  "observability": { "enabled": true },
+  // Ask eval results (cf/ask-eval): device details and scores posted by the harness page, kept 90 days
+  "kv_namespaces": [
+    { "binding": "ASK_EVAL", "id": "064c8b2dbe5f4c979a2064e37ec05bad" }
+  ],
+  "ratelimits": [
+    { "name": "API_LIMIT", "namespace_id": "4101", "simple": { "limit": 60, "period": 60 } }
+  ],
+  "vars": {
+    // ---- the ONE config spot for flags and tracking ids ----
+    // Market rents (SUUMO / CHINTAI listing averages) for signed-in members. Set to "false" to switch
+    // the layer off everywhere: /members/rent.json returns 404 and the page hides the sign-in prompt.
+    "MARKET_RENT_ENABLED": "true",
+    // Consent banner for EU/UK visitors. Off by default: tags then load on page view.
+    "CONSENT_BANNER": "false",
+    // Tracking ids. Empty = that tag is not loaded at all. Never put placeholder values here.
+    "GA4_MEASUREMENT_ID": "",
+    "GOOGLE_ADS_ID": "",
+    "GOOGLE_ADS_SIGNUP_LABEL": "",
+    "META_PIXEL_ID": "",
+    "X_PIXEL_ID": "",
+    "X_SIGNUP_EVENT_ID": "",
+    "TIKTOK_PIXEL_ID": "",
+    // Cloudflare Access (Zero Trust) application guarding /members/*; the Worker re-checks its JWT.
+    "ACCESS_TEAM_DOMAIN": "gabugabu.cloudflareaccess.com",
+    "ACCESS_AUD": "3b24a103a11433812d2c12272b9b383a5232ae04b339042dee0b0d833fdbe7b7"
+  }
+  // Secrets (wrangler secret put): REINFOLIB_KEY, ESTAT_APPID (missing = /api/* answers 503); ASK_EVAL_TOKEN (the eval harness URL token).
+}

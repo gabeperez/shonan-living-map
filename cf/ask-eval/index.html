@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ask eval harness</title>
+<style>
+  :root{color-scheme:light dark;font:15px/1.45 system-ui,-apple-system,sans-serif}
+  body{margin:0;padding:16px;max-width:1100px}
+  h1{font-size:20px;margin:0 0 8px}
+  fieldset{border:1px solid #8885;border-radius:8px;margin:10px 0;padding:8px 12px}
+  label{display:block;padding:6px 0;min-height:32px}
+  button{font:inherit;padding:10px 16px;min-height:44px;border-radius:8px;border:1px solid #888;cursor:pointer}
+  button.primary{background:#1d6b52;color:#fff;border-color:#1d6b52}
+  button:focus-visible,input:focus-visible{outline:3px solid #f08a62;outline-offset:2px}
+  table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+  td,th{border-bottom:1px solid #8884;padding:4px 6px;text-align:left;vertical-align:top}
+  td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+  pre{white-space:pre-wrap;font-size:12px;max-height:280px;overflow:auto;background:#8881;padding:8px;border-radius:6px}
+  .note{color:#777;font-size:13px}
+  #status{font-weight:600;min-height:1.4em}
+</style>
+</head>
+<body>
+<h1>Ask eval harness</h1>
+<p class="note">Runs the Ask question sets through each runtime and model, scores the structured query, and records latency and memory. Model files come from Hugging Face; they are deleted from this browser after each model unless you tick Keep downloads.</p>
+<pre id="device"></pre>
+<fieldset><legend>Question sets</legend>
+  <label><input type="checkbox" data-set="questions" checked> Main set (60)</label>
+  <label><input type="checkbox" data-set="holdout" checked> Held-out set (28)</label>
+</fieldset>
+<fieldset id="cfgs"><legend>Configurations</legend></fieldset>
+<label><input type="checkbox" id="keep"> Keep downloads after each model</label>
+<p><button class="primary" id="run">Run selected</button> <button id="device-run">Run tests on this device</button> <button id="resume" hidden>Resume after crash</button></p>
+<p id="status" role="status" aria-live="polite"></p>
+<div id="progress"></div>
+<table id="summary"><thead><tr><th>Config</th><th class="n">MB</th><th class="n">Exact</th><th class="n">Partial</th><th class="n">Load s</th><th class="n">Avg s/q</th><th class="n">p90 s</th><th class="n">Heap MB</th><th>Notes</th></tr></thead><tbody></tbody></table>
+<details><summary>Per-question log</summary><pre id="log"></pre></details>
+<script src="ask-core.js"></script>
+<script>
+'use strict';
+const A = window.ASK_CORE;
+const TOKEN = (location.pathname.match(/\/ask-eval\/([A-Za-z0-9_-]{16,})/) || [])[1] || null;
+const CDN = {
+  webllm: 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/lib/index.js',
+  // esm.sh for both so the structured-output package shares the same transformers module (workers have no import maps)
+  tfjs: 'https://esm.sh/@huggingface/transformers@4.3.2',
+  so: 'https://esm.sh/@huggingface/transformers-structured-output@4.3.2?deps=@huggingface/transformers@4.3.2',
+  wllama: 'https://cdn.jsdelivr.net/npm/@wllama/wllama@4.0.0/esm/index.js',
+  wllamaWasm: 'https://cdn.jsdelivr.net/npm/@wllama/wllama@4.0.0/esm/wasm/wllama.wasm',
+};
+// mb = download size (Hugging Face file sizes, Dec 2026)
+const CONFIGS = [
+  {id: 'rules', runtime: 'rules', label: 'Rules only (no download)', mb: 0},
+  {id: 'rules+e5', runtime: 'embed', label: 'Rules + multilingual-e5-small embeddings (WASM)', model: 'Xenova/multilingual-e5-small', mb: 118, opts: {device: 'wasm', dtype: 'q8'}},
+  {id: 'wl-lfm25-350m', runtime: 'webllm', label: 'WebLLM LFM2.5-350M', model: 'LFM2.5-350M-q4f16_1-MLC', f32: 'LFM2.5-350M-q4f32_1-MLC', mb: 204},
+  {id: 'wl-smol-360m', runtime: 'webllm', label: 'WebLLM SmolLM2-360M-Instruct', model: 'SmolLM2-360M-Instruct-q4f16_1-MLC', f32: 'SmolLM2-360M-Instruct-q4f32_1-MLC', mb: 207},
+  {id: 'wl-qwen25-05b', runtime: 'webllm', label: 'WebLLM Qwen2.5-0.5B-Instruct', model: 'Qwen2.5-0.5B-Instruct-q4f16_1-MLC', f32: 'Qwen2.5-0.5B-Instruct-q4f32_1-MLC', mb: 288},
+  {id: 'wl-qwen3-06b', runtime: 'webllm', label: 'WebLLM Qwen3-0.6B', model: 'Qwen3-0.6B-q4f16_1-MLC', f32: 'Qwen3-0.6B-q4f32_1-MLC', mb: 350},
+  {id: 'wl-qwen35-08b', runtime: 'webllm', label: 'WebLLM Qwen3.5-0.8B', model: 'Qwen3.5-0.8B-q4f16_1-MLC', f32: 'Qwen3.5-0.8B-q4f32_1-MLC', mb: 444},
+  {id: 'wl-lfm25-12b', runtime: 'webllm', label: 'WebLLM LFM2.5-1.2B-Instruct', model: 'LFM2.5-1.2B-Instruct-q4f16_1-MLC', f32: 'LFM2.5-1.2B-Instruct-q4f32_1-MLC', mb: 663},
+  {id: 'wl-qwen3-17b', runtime: 'webllm', label: 'WebLLM Qwen3-1.7B', model: 'Qwen3-1.7B-q4f16_1-MLC', f32: 'Qwen3-1.7B-q4f32_1-MLC', mb: 982},
+  {id: 'wl-qwen35-2b', runtime: 'webllm', label: 'WebLLM Qwen3.5-2B', model: 'Qwen3.5-2B-q4f16_1-MLC', f32: 'Qwen3.5-2B-q4f32_1-MLC', mb: 1079},
+  {id: 'wl-qwen35-4b', runtime: 'webllm', label: 'WebLLM Qwen3.5-4B (test only)', model: 'Qwen3.5-4B-q4f16_1-MLC', f32: 'Qwen3.5-4B-q4f32_1-MLC', mb: 2387},
+  {id: 'tj-lfm25-350m-gpu', runtime: 'tfjs', label: 'Transformers.js LFM2.5-350M q4f16, WebGPU, schema-constrained', model: 'onnx-community/LFM2.5-350M-ONNX', mb: 255, opts: {device: 'webgpu', dtype: 'q4f16', structured: true}},
+  {id: 'tj-qwen3-06b-gpu', runtime: 'tfjs', label: 'Transformers.js Qwen3-0.6B q4f16, WebGPU, schema-constrained', model: 'onnx-community/Qwen3-0.6B-ONNX', mb: 570, opts: {device: 'webgpu', dtype: 'q4f16', structured: true}},
+  {id: 'tj-lfm25-350m-wasm', runtime: 'tfjs', label: 'Transformers.js LFM2.5-350M q8, WASM (CPU), schema-constrained', model: 'onnx-community/LFM2.5-350M-ONNX', mb: 510, opts: {device: 'wasm', dtype: 'q8', structured: true}},
+  {id: 'wa-lfm25-350m-cpu', runtime: 'wllama', label: 'wllama LFM2.5-350M Q4_K_M, CPU, json_schema', model: 'LFM2.5-350M', mb: 229, opts: {repo: 'LiquidAI/LFM2.5-350M-GGUF', file: 'LFM2.5-350M-Q4_K_M.gguf', gpu: false}},
+  {id: 'wa-qwen3-06b-cpu', runtime: 'wllama', label: 'wllama Qwen3-0.6B Q4_K_M, CPU, json_schema', model: 'Qwen3-0.6B', mb: 397, opts: {repo: 'unsloth/Qwen3-0.6B-GGUF', file: 'Qwen3-0.6B-Q4_K_M.gguf', gpu: false}},
+];
+const $ = id => document.getElementById(id);
+const log = s => { $('log').textContent += s + '\n'; };
+const status = s => { $('status').textContent = s; };
+
+// ---------- device ----------
+let DEV = null;
+async function detect() {
+  const d = {ua: navigator.userAgent, platform: navigator.userAgentData ? navigator.userAgentData.platform : navigator.platform, mobile: navigator.userAgentData ? navigator.userAgentData.mobile : /iPhone|iPad|Android|Mobile/.test(navigator.userAgent),
+    deviceMemory: navigator.deviceMemory ?? null, cores: navigator.hardwareConcurrency ?? null, screen: `${screen.width}x${screen.height}@${devicePixelRatio}`,
+    gpu: !!navigator.gpu, f16: false, adapter: null, maxBuffer: null, coi: self.crossOriginIsolated, wasmThreads: typeof SharedArrayBuffer !== 'undefined' && self.crossOriginIsolated};
+  if (navigator.gpu) {
+    try {
+      const a = await navigator.gpu.requestAdapter();
+      if (a) { d.f16 = a.features.has('shader-f16'); d.maxBuffer = a.limits.maxBufferSize; d.maxStorage = a.limits.maxStorageBufferBindingSize; const i = a.info || {}; d.adapter = [i.vendor, i.architecture, i.device, i.description].filter(Boolean).join(' '); }
+      else d.gpu = 'no adapter';
+    } catch (e) { d.gpu = 'error: ' + e.message; }
+  }
+  return d;
+}
+// tiers a device of this kind would use (the same rule the map's Ask panel uses)
+function deviceTiers(d) {
+  const ids = ['rules'];
+  if (d.gpu === true) ids.push('wl-lfm25-350m', 'wl-qwen3-06b', 'wl-qwen35-08b');
+  if (d.gpu === true && !d.mobile) ids.push('wl-qwen35-2b');
+  if (d.gpu === true && d.mobile) ids.push('wl-qwen35-2b'); // expected to be at the edge of a phone's memory: run last
+  ids.push('wa-lfm25-350m-cpu');
+  return ids;
+}
+
+// ---------- data ----------
+let V = null, SETS = {};
+async function data() {
+  const [ix, q1, q2] = await Promise.all(['ask.json', 'questions.json', 'holdout.json'].map(f => fetch(f).then(r => r.json())));
+  V = A.vocab(ix); SETS = {questions: q1, holdout: q2};
+}
+function items() {
+  const out = [];
+  for (const el of document.querySelectorAll('[data-set]')) if (el.checked) { const s = SETS[el.dataset.set]; for (const q of s.questions) out.push({...q, set: el.dataset.set, ctxObj: q.ctx ? s.contexts[q.ctx] : s.contexts.japan}); }
+  return out;
+}
+
+// ---------- worker ----------
+let W = null, seq = 0;
+const pending = new Map();
+function worker() {
+  if (W) return W;
+  W = new Worker('ask-worker.js', {type: 'module'});
+  W.onmessage = e => {
+    const m = e.data;
+    if (m.type === 'progress') { $('progress').textContent = `Downloading: ${m.total > 1 ? Math.round(m.loaded / m.total * 100) + '%' : Math.round((m.loaded || 0) * 100) + '%'} ${m.text || ''}`.slice(0, 160); return; }
+    const p = pending.get(m.id); if (!p) return; pending.delete(m.id);
+    m.ok ? p.res(m) : p.rej(new Error(m.error));
+  };
+  W.onerror = e => { for (const p of pending.values()) p.rej(new Error('worker error: ' + (e.message || 'unknown'))); pending.clear(); };
+  return W;
+}
+const call = (msg, timeout = 15 * 60e3) => new Promise((res, rej) => {
+  const id = ++seq; pending.set(id, {res, rej}); worker().postMessage({...msg, id});
+  setTimeout(() => { if (pending.has(id)) { pending.delete(id); rej(new Error('timeout')); } }, timeout);
+});
+async function freeWorker() { if (W) { try { await call({type: 'unload'}, 30e3); } catch (e) {} W.terminate(); W = null; } }
+async function clearDownloads() {
+  if ($('keep').checked) return;
+  for (const k of await caches.keys()) await caches.delete(k);
+  try { const root = await navigator.storage.getDirectory(); for await (const [name] of root.entries()) await root.removeEntry(name, {recursive: true}); } catch (e) {}
+  try { for (const db of (await indexedDB.databases()) || []) if (/webllm|transformers|wllama/i.test(db.name)) indexedDB.deleteDatabase(db.name); } catch (e) {}
+}
+
+// ---------- embedding layer ----------
+// intent and metric templates; entities (groups, places, budget, layout) still come from the rules
+const TEMPLATES = [
+  ['where do most people of a nationality live', {intent: 'rank', metric: 'group', sort: 'desc'}], ['どこに一番多く住んでいる', {intent: 'rank', metric: 'group', sort: 'desc'}],
+  ['where do two nationalities both live, overlap', {intent: 'overlap', metric: 'group'}], ['両方住んでいる所', {intent: 'overlap', metric: 'group'}],
+  ['highest share of foreign residents', {intent: 'rank', metric: 'foreign_share', sort: 'desc'}], ['外国人の割合が高い', {intent: 'rank', metric: 'foreign_share', sort: 'desc'}],
+  ['most foreign residents', {intent: 'rank', metric: 'foreign', sort: 'desc'}], ['外国人が多い', {intent: 'rank', metric: 'foreign', sort: 'desc'}],
+  ['foreign population growing fastest', {intent: 'rank', metric: 'foreign_growth', sort: 'desc'}], ['外国人が増えている', {intent: 'rank', metric: 'foreign_growth', sort: 'desc'}],
+  ['towns losing population', {intent: 'rank', metric: 'population_growth', sort: 'asc'}], ['人口が減っている', {intent: 'rank', metric: 'population_growth', sort: 'asc'}],
+  ['cheapest rent', {intent: 'rank', metric: 'rent', sort: 'asc'}], ['家賃が安い', {intent: 'rank', metric: 'rent', sort: 'asc'}],
+  ['apartment under a budget near the sea', {intent: 'find', metric: 'rent', sort: 'asc'}], ['予算内で海の近くの部屋', {intent: 'find', metric: 'rent', sort: 'asc'}],
+  ['buy a condo or house under a price', {intent: 'find', metric: 'sale_price', sort: 'asc'}], ['マンションを買う', {intent: 'find', metric: 'sale_price', sort: 'asc'}],
+  ['cheapest land price', {intent: 'rank', metric: 'land_price', sort: 'asc'}], ['most expensive land', {intent: 'rank', metric: 'land_price', sort: 'desc'}],
+  ['safest place, least hazard', {intent: 'rank', metric: 'hazard_any', sort: 'asc'}], ['一番安全な町', {intent: 'rank', metric: 'hazard_any', sort: 'asc'}],
+  ['flood risk', {intent: 'rank', metric: 'flood', sort: 'asc'}], ['洪水リスク', {intent: 'rank', metric: 'flood', sort: 'asc'}],
+  ['tsunami risk', {intent: 'rank', metric: 'tsunami', sort: 'asc'}], ['earthquake risk', {intent: 'rank', metric: 'quake', sort: 'asc'}], ['地震のリスク', {intent: 'rank', metric: 'quake', sort: 'asc'}],
+  ['landslide risk', {intent: 'rank', metric: 'landslide', sort: 'asc'}],
+  ['compare two towns', {intent: 'compare', metric: 'overview'}], ['比較して', {intent: 'compare', metric: 'overview'}],
+  ['show me a place on the map', {intent: 'navigate', metric: 'none'}], ['を表示して', {intent: 'navigate', metric: 'none'}],
+  ['crime, schools, weather, jobs, restaurants, hospitals, salaries', {intent: 'explain', metric: 'none'}], ['治安、学校、天気、仕事', {intent: 'explain', metric: 'none'}],
+  ['what does this map show', {intent: 'explain', metric: 'none'}],
+];
+let TV = null;
+const dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
+async function embedQuery(raw, conf, text) {
+  if (!TV) TV = (await call({type: 'embed', texts: TEMPLATES.map(t => 'query: ' + t[0])})).vectors;
+  if (conf >= 0.8 && raw.metric !== 'none') return raw;
+  const v = (await call({type: 'embed', texts: ['query: ' + text]})).vectors[0];
+  let best = -1, bi = 0; TV.forEach((t, i) => { const s = dot(v, t); if (s > best) { best = s; bi = i; } });
+  const t = TEMPLATES[bi][1];
+  const out = {...raw, intent: t.intent, metric: raw.groups.length && t.metric === 'foreign' ? 'group' : t.metric};
+  if (t.sort) out.sort = t.sort;
+  if (raw.intent === 'compare') out.intent = 'compare';
+  return out;
+}
+
+// ---------- runs ----------
+const STORE = 'askEval';
+const save = st => sessionStorage.setItem(STORE, JSON.stringify(st));
+const loadSt = () => { try { return JSON.parse(sessionStorage.getItem(STORE)); } catch (e) { return null; } };
+async function send(st, cfgId, extra) {
+  if (!TOKEN) return;
+  const r = st.results[cfgId];
+  st.postSeq = (st.postSeq || 0) + 1; // kept in sessionStorage so a resumed tab doesn't reuse numbers
+  const body = {run: st.run, seq: st.postSeq, at: new Date().toISOString(), device: st.device, cfg: cfgId, summary: summarize(r), crash: r.crash || null, done: !!r.done,
+    items: r.items.slice(r.sent || 0).map(x => [x.id, x.exact ? 1 : x.partial ? 0.5 : 0, Math.round(x.ms), x.bad || '', (x.text || '').slice(0, 160)]), ...extra};
+  save(st);
+  // only mark items sent once the server stored them; anything that failed goes out again with the next post
+  const n = r.items.length;
+  try { const res = await fetch('/api/ask-eval?t=' + encodeURIComponent(TOKEN), {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body), keepalive: body.items.length < 40});
+    if (res.ok) { r.sent = n; save(st); } else console.warn('ask-eval post', res.status, await res.text()); } catch (e) { console.warn('ask-eval post failed', e); }
+}
+function summarize(r) {
+  const it = r.items, ms = it.map(x => x.ms).sort((a, b) => a - b);
+  return {n: it.length, exact: it.filter(x => x.exact).length, partial: it.filter(x => x.partial).length, loadMs: r.loadMs ?? null, avgMs: ms.length ? ms.reduce((a, b) => a + b) / ms.length : null,
+    p90Ms: ms.length ? ms[Math.floor(ms.length * 0.9)] : null, heapMB: r.heapMB ?? null, error: r.error || null, model: r.model || null};
+}
+function render(st) {
+  $('summary').tBodies[0].innerHTML = Object.entries(st.results).map(([id, r]) => {
+    const s = summarize(r), c = CONFIGS.find(x => x.id === id) || {};
+    return `<tr><td>${c.label || id}</td><td class="n">${c.mb || ''}</td><td class="n">${s.exact}/${s.n}</td><td class="n">${s.partial}</td><td class="n">${s.loadMs != null ? (s.loadMs / 1000).toFixed(1) : ''}</td><td class="n">${s.avgMs != null ? (s.avgMs / 1000).toFixed(2) : ''}</td><td class="n">${s.p90Ms != null ? (s.p90Ms / 1000).toFixed(2) : ''}</td><td class="n">${s.heapMB ?? ''}</td><td>${[r.crash ? 'CRASHED ' + r.crash : '', r.error || '', r.model && r.model !== c.model ? r.model : ''].filter(Boolean).join('; ')}</td></tr>`;
+  }).join('');
+  window.EVAL = st;
+}
+async function runConfig(st, cfg, qs) {
+  const r = st.results[cfg.id] = st.results[cfg.id] || {items: [], t0: Date.now()};
+  st.current = {cfg: cfg.id, stage: 'load'}; save(st); render(st);
+  let rulesOnly = cfg.runtime === 'rules';
+  if (!rulesOnly) {
+    status(`Loading ${cfg.label} (${cfg.mb} MB)…`);
+    const t0 = performance.now();
+    try {
+      const model = cfg.runtime === 'webllm' && !DEV.f16 && cfg.f32 ? cfg.f32 : cfg.model;
+      r.model = model;
+      const opts = {...(cfg.opts || {})};
+      if (cfg.runtime === 'tfjs' && opts.structured) opts.structured = CDN.so;
+      if (cfg.runtime === 'wllama') opts.wasm = CDN.wllamaWasm;
+      const lib = cfg.runtime === 'embed' ? CDN.tfjs : CDN[cfg.runtime];
+      const m = await call({type: 'load', runtime: cfg.runtime, model, lib, opts});
+      r.loadMs = performance.now() - t0; r.heapMB = m.heap ? Math.round(m.heap / 1e6) : null; r.gpu = m.gpu || null;
+    } catch (e) { r.error = 'load: ' + e.message; r.done = true; st.current = null; save(st); render(st); await send(st, cfg.id); return; }
+  }
+  st.current.stage = 'q'; save(st);
+  await send(st, cfg.id, {loaded: true});
+  for (const it of qs) {
+    if (r.items.some(x => x.id === it.id)) continue;
+    st.current.q = it.id; save(st);
+    status(`${cfg.label}: question ${it.id}`);
+    const t0 = performance.now();
+    let raw = null, text = '', conf = 1, gen = null;
+    try {
+      if (rulesOnly || cfg.runtime === 'embed') {
+        const o = A.rules(V, it.q, it.ctxObj); raw = o.raw; conf = o.conf;
+        if (cfg.runtime === 'embed') raw = await embedQuery(raw, conf, it.q);
+        text = JSON.stringify(raw);
+      } else {
+        gen = await call({type: 'gen', messages: A.messages(V, it.q, it.ctxObj), schema: A.schema(V), maxTokens: 220}, 120e3);
+        text = gen.text; raw = A.extractJson(text);
+        if (gen.heap) r.heapMB = Math.max(r.heapMB || 0, Math.round(gen.heap / 1e6));
+      }
+    } catch (e) { text = 'ERROR ' + e.message; }
+    const ms = performance.now() - t0;
+    const q = A.normalize(V, raw, it.ctxObj), s = A.score(V, it.expect, q, it.ctxObj);
+    const bad = Object.entries(s.fields).filter(([, v]) => !v).map(([k]) => k + '=' + JSON.stringify(A.key(q)[k])).join(' ');
+    r.items.push({id: it.id, set: it.set, exact: s.exact, partial: s.partial, ms, conf, tokens: gen && gen.tokens, prompt: gen && gen.prompt, bad, text: String(text).slice(0, 400), json: !!raw});
+    log(`${cfg.id} #${it.id} ${s.exact ? 'OK ' : s.partial ? 'PART' : 'MISS'} ${(ms / 1000).toFixed(2)}s ${bad} ${String(text).slice(0, 200)}`);
+    save(st); render(st);
+    if (r.items.length % 8 === 0) await send(st, cfg.id);
+  }
+  r.done = true; r.t1 = Date.now(); st.current = null; save(st); render(st);
+  await send(st, cfg.id);
+  await freeWorker(); await clearDownloads();
+}
+async function runAll(ids) {
+  let st = loadSt();
+  if (!st || st.finished) st = {run: Math.random().toString(36).slice(2, 10) + Date.now().toString(36), device: DEV, queue: ids, results: {}};
+  save(st);
+  const qs = items();
+  for (const id of st.queue) {
+    const cfg = CONFIGS.find(c => c.id === id); if (!cfg) continue;
+    if (st.results[id] && st.results[id].done) continue;
+    await runConfig(st, cfg, qs);
+  }
+  st.finished = true; save(st); render(st);
+  status('Done. ' + (TOKEN ? 'Results were sent.' : 'Results are in window.EVAL.'));
+}
+
+// ---------- boot ----------
+(async () => {
+  DEV = await detect();
+  $('device').textContent = JSON.stringify(DEV, null, 1);
+  $('cfgs').insertAdjacentHTML('beforeend', CONFIGS.map(c => `<label><input type="checkbox" data-cfg="${c.id}"${c.id === 'rules' ? ' checked' : ''}> ${c.label}${c.mb ? ` (${c.mb} MB)` : ''}</label>`).join(''));
+  await data();
+  const st = loadSt();
+  // a run that stopped mid-way: the tab was killed (out of memory) or reloaded
+  if (st && !st.finished && st.current) {
+    const id = st.current.cfg, r = st.results[id] = st.results[id] || {items: []};
+    r.crash = st.current.stage === 'load' ? 'while loading' : `at question ${st.current.q}`; r.done = true;
+    st.current = null; save(st); render(st);
+    await send(st, id, {crashReport: true});
+    $('resume').hidden = false; status('The last run stopped unexpectedly (likely out of memory). It was recorded. Continuing with the next configuration in 5 seconds; press Resume to continue now.');
+    setTimeout(() => { if (!$('resume').hidden) $('resume').click(); }, 5000);
+  } else if (st) render(st);
+  const params = new URLSearchParams(location.search);
+  const pick = () => [...document.querySelectorAll('[data-cfg]')].filter(x => x.checked).map(x => x.dataset.cfg);
+  $('run').onclick = () => { sessionStorage.removeItem(STORE); runAll(pick()); };
+  $('device-run').onclick = () => { sessionStorage.removeItem(STORE); runAll(deviceTiers(DEV)); };
+  $('resume').onclick = () => { $('resume').hidden = true; const s = loadSt(); runAll(s.queue); };
+  if (params.get('configs')) { sessionStorage.removeItem(STORE); if (params.get('sets')) document.querySelectorAll('[data-set]').forEach(x => x.checked = params.get('sets').split(',').includes(x.dataset.set)); runAll(params.get('configs').split(',')); }
+  status(TOKEN ? 'Ready. Results from this page are sent to the map\'s server (device details and scores only).' : 'Ready (local: results stay in this tab).');
+})();
+</script>
+</body>
+</html>

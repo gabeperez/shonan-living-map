@@ -1,0 +1,491 @@
+{
+ "contexts": {
+  "fujisawa": {
+   "level": "city",
+   "pref": "14",
+   "city": "14205",
+   "cityLabel": "Fujisawa",
+   "prefLabel": "Kanagawa",
+   "lens": "res"
+  },
+  "kanagawa": {
+   "level": "pref",
+   "pref": "14",
+   "prefLabel": "Kanagawa",
+   "lens": "res"
+  },
+  "japan": {
+   "level": "japan",
+   "lens": "res"
+  }
+ },
+ "questions": [
+  {
+   "id": 101,
+   "q": "Which city has the largest Peruvian community?",
+   "ctx": null,
+   "tags": [
+    "nationality"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "Peru"
+    ],
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 102,
+   "q": "Where are Canadians and Americans living together?",
+   "ctx": null,
+   "tags": [
+    "nationality",
+    "overlap"
+   ],
+   "expect": {
+    "intent": "overlap",
+    "groups": [
+     "Canada",
+     "United States"
+    ]
+   }
+  },
+  {
+   "id": 103,
+   "q": "Top towns for Indian residents in Tokyo",
+   "ctx": null,
+   "tags": [
+    "nationality"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "India"
+    ],
+    "scope": "Tokyo",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 104,
+   "q": "Where do Germans live?",
+   "ctx": null,
+   "tags": [
+    "nationality"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "Germany"
+    ],
+    "scope": "japan"
+   }
+  },
+  {
+   "id": 105,
+   "q": "where r the most koreans in osaka",
+   "ctx": null,
+   "tags": [
+    "nationality",
+    "typo"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "South Korea"
+    ],
+    "scope": [
+     "大阪府",
+     "大阪市"
+    ],
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 106,
+   "q": "Which areas have lots of engineers and business managers?",
+   "ctx": null,
+   "tags": [
+    "visa"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": [
+     "group",
+     "group_share"
+    ],
+    "groups": [
+     "high_skill"
+    ],
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 107,
+   "q": "Where do Brazilian permanent residents live?",
+   "ctx": null,
+   "tags": [
+    "visa",
+    "nationality"
+   ],
+   "expect": {
+    "intent": [
+     "rank",
+     "overlap"
+    ],
+    "groups": [
+     "Brazil",
+     "perm"
+    ]
+   }
+  },
+  {
+   "id": 108,
+   "q": "Cheapest place to rent a 1LDK in Tokyo",
+   "ctx": null,
+   "tags": [
+    "housing"
+   ],
+   "expect": {
+    "intent": [
+     "rank",
+     "find"
+    ],
+    "metric": "rent",
+    "layout": "1LDK",
+    "scope": "Tokyo",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 109,
+   "q": "Somewhere by the ocean with land under 100,000 yen per square metre",
+   "ctx": null,
+   "tags": [
+    "housing"
+   ],
+   "expect": {
+    "intent": "find",
+    "metric": "land_price",
+    "near_sea": true,
+    "max_price": 100000
+   }
+  },
+  {
+   "id": 110,
+   "q": "Where can I buy a house for 30 million yen in Kanagawa?",
+   "ctx": null,
+   "tags": [
+    "housing"
+   ],
+   "expect": {
+    "intent": "find",
+    "metric": "sale_price",
+    "max_price": 30000000,
+    "scope": "Kanagawa"
+   }
+  },
+  {
+   "id": 111,
+   "q": "Which towns in Chiba have the most landslide risk?",
+   "ctx": null,
+   "tags": [
+    "safety"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "landslide",
+    "scope": "Chiba",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 112,
+   "q": "Lowest tsunami exposure in Kanagawa",
+   "ctx": null,
+   "tags": [
+    "safety"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "tsunami",
+    "scope": "Kanagawa",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 113,
+   "q": "Which wards of Osaka are safest from flooding?",
+   "ctx": null,
+   "tags": [
+    "safety"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "flood",
+    "scope": [
+     "大阪府",
+     "大阪市"
+    ],
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 114,
+   "q": "Where did the number of foreigners grow the most since 2021?",
+   "ctx": null,
+   "tags": [
+    "growth"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "foreign_growth",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 115,
+   "q": "Which prefectures have the most foreign residents?",
+   "ctx": null,
+   "tags": [
+    "growth"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": [
+     "foreign",
+     "foreign_share"
+    ],
+    "level": "pref",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 116,
+   "q": "Chigasaki or Hiratsuka for a family?",
+   "ctx": null,
+   "tags": [
+    "compare"
+   ],
+   "expect": {
+    "intent": "compare",
+    "places": [
+     "Chigasaki",
+     "Hiratsuka"
+    ]
+   }
+  },
+  {
+   "id": 117,
+   "q": "Compare earthquake risk between Sendai and Fukuoka",
+   "ctx": null,
+   "tags": [
+    "compare",
+    "safety"
+   ],
+   "expect": {
+    "intent": "compare",
+    "places": [
+     [
+      "仙台市",
+      "福岡市"
+     ],
+     [
+      "宮城県",
+      "福岡県"
+     ]
+    ],
+    "metric": "quake"
+   }
+  },
+  {
+   "id": 118,
+   "q": "Is it safe here?",
+   "ctx": "fujisawa",
+   "tags": [
+    "here",
+    "safety"
+   ],
+   "expect": {
+    "intent": [
+     "rank",
+     "find"
+    ],
+    "metric": "hazard_any",
+    "scope": "here"
+   }
+  },
+  {
+   "id": 119,
+   "q": "What nationalities live in this town?",
+   "ctx": "fujisawa",
+   "tags": [
+    "here",
+    "nationality"
+   ],
+   "expect": {
+    "intent": [
+     "rank",
+     "explain",
+     "navigate"
+    ],
+    "scope": "here"
+   }
+  },
+  {
+   "id": 120,
+   "q": "この辺で一番家賃が安いところ",
+   "ctx": "kanagawa",
+   "tags": [
+    "japanese",
+    "here",
+    "housing"
+   ],
+   "expect": {
+    "intent": [
+     "rank",
+     "find"
+    ],
+    "metric": "rent",
+    "scope": "here",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 121,
+   "q": "ブラジル人が多い町はどこですか",
+   "ctx": null,
+   "tags": [
+    "japanese",
+    "nationality"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "Brazil"
+    ],
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 122,
+   "q": "東京で外国人が増えている区",
+   "ctx": null,
+   "tags": [
+    "japanese",
+    "growth"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "foreign_growth",
+    "scope": "Tokyo",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 123,
+   "q": "鎌倉と葉山の比較",
+   "ctx": null,
+   "tags": [
+    "japanese",
+    "compare"
+   ],
+   "expect": {
+    "intent": "compare",
+    "places": [
+     [
+      "Kamakura",
+      "Hayama"
+     ],
+     [
+      "鎌倉市",
+      "Hayama"
+     ]
+    ]
+   }
+  },
+  {
+   "id": 124,
+   "q": "Is Yokohama expensive to live in?",
+   "ctx": null,
+   "tags": [
+    "housing"
+   ],
+   "expect": {
+    "intent": [
+     "rank",
+     "find",
+     "compare",
+     "navigate"
+    ],
+    "metric": [
+     "rent",
+     "land_price",
+     "sale_price"
+    ],
+    "scope": [
+     "Yokohama"
+    ]
+   }
+  },
+  {
+   "id": 125,
+   "q": "Where are the best hospitals?",
+   "ctx": null,
+   "tags": [
+    "out-of-scope"
+   ],
+   "expect": {
+    "intent": "explain"
+   }
+  },
+  {
+   "id": 126,
+   "q": "How much do English teachers earn?",
+   "ctx": null,
+   "tags": [
+    "out-of-scope"
+   ],
+   "expect": {
+    "intent": "explain"
+   }
+  },
+  {
+   "id": 127,
+   "q": "Take me to Hakone",
+   "ctx": null,
+   "tags": [
+    "navigate"
+   ],
+   "expect": {
+    "intent": "navigate",
+    "scope": "Hakone"
+   }
+  },
+  {
+   "id": 128,
+   "q": "Where are the most foreigners near the coast?",
+   "ctx": null,
+   "tags": [
+    "housing"
+   ],
+   "expect": {
+    "intent": [
+     "rank",
+     "find"
+    ],
+    "metric": [
+     "foreign",
+     "foreign_share"
+    ],
+    "near_sea": true
+   }
+  }
+ ]
+}

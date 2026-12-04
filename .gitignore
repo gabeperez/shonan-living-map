@@ -1,0 +1,29 @@
+# downloads and work folders (tens of GB; rebuilt from the official sources, see README)
+/raw/*
+!/raw/housing/
+/raw/housing/*
+!/raw/housing/reinfolib_api/
+!/raw/estat_life/
+!/raw/isa/
+/raw/isa/*
+!/raw/isa/extracted/
+/japan/raw/
+/japan/work/
+/build/tmp/
+# build outputs
+/cf/dist/
+/cf/.build/
+/cf/.wrangler/
+/cf/node_modules/
+/cf/i18n/todo_*.json
+# local
+/logs/
+__pycache__/
+.DS_Store
+.env
+.dev.vars
+*.key
+# national build intermediates (only out/ask and nb_muni.json are inputs to the weekly refresh)
+/japan/out/*
+!/japan/out/ask/
+!/japan/out/nb_muni.json

@@ -1,0 +1,332 @@
+{
+ "_doc": "Featured areas. Edit this file, then run build_national.py: it resolves `oaza` names (and `chome` names) to 2020 Census codes for the given municipality and writes them into `codes` (5 digits = whole municipality, 9 = oaza, 11 = chome). Shonan is always first. Descriptions state only where the area is and what it covers.",
+ "regions": [
+  {
+   "slug": "shonan",
+   "name_en": "Shonan",
+   "name_ja": "湘南",
+   "pref": "14",
+   "munis": [
+    "14205",
+    "14207",
+    "14204",
+    "14208",
+    "14301",
+    "14203",
+    "14321",
+    "14341",
+    "14342",
+    "14206",
+    "14211",
+    "14214"
+   ],
+   "description": "Twelve municipalities on and behind Sagami Bay in Kanagawa: Fujisawa, Chigasaki, Kamakura, Zushi, Hayama, Hiratsuka, Samukawa, Oiso, Ninomiya, Odawara, Hadano and Isehara.",
+   "codes": [
+    "14205",
+    "14207",
+    "14204",
+    "14208",
+    "14301",
+    "14203",
+    "14321",
+    "14341",
+    "14342",
+    "14206",
+    "14211",
+    "14214"
+   ]
+  },
+  {
+   "slug": "daikanyama",
+   "name_en": "Daikanyama",
+   "name_ja": "代官山",
+   "pref": "13",
+   "muni": "13113",
+   "oaza": [
+    "代官山町",
+    "猿楽町",
+    "鉢山町"
+   ],
+   "description": "Daikanyama-cho, Sarugaku-cho and Hachiyama-cho in Shibuya-ku, around Daikanyama Station on the Tokyu Toyoko Line.",
+   "codes": [
+    "131130060",
+    "131130070",
+    "131130080"
+   ]
+  },
+  {
+   "slug": "ebisu",
+   "name_en": "Ebisu",
+   "name_ja": "恵比寿",
+   "pref": "13",
+   "muni": "13113",
+   "oaza": [
+    "恵比寿",
+    "恵比寿西",
+    "恵比寿南"
+   ],
+   "description": "Ebisu 1 to 4 chome, Ebisu-nishi and Ebisu-minami in Shibuya-ku, around Ebisu Station.",
+   "codes": [
+    "131130010",
+    "131130050",
+    "131130040"
+   ]
+  },
+  {
+   "slug": "shibuya",
+   "name_en": "Shibuya",
+   "name_ja": "渋谷",
+   "pref": "13",
+   "muni": "13113",
+   "oaza": [
+    "渋谷",
+    "道玄坂",
+    "宇田川町",
+    "神南",
+    "桜丘町",
+    "円山町"
+   ],
+   "description": "The neighbourhoods around Shibuya Station: Shibuya 1 to 4 chome, Dogenzaka, Udagawa-cho, Jinnan, Sakuragaoka-cho and Maruyama-cho in Shibuya-ku.",
+   "codes": [
+    "131130100",
+    "131130130",
+    "131130180",
+    "131130190",
+    "131130110",
+    "131130140"
+   ]
+  },
+  {
+   "slug": "nakameguro",
+   "name_en": "Nakameguro",
+   "name_ja": "中目黒",
+   "pref": "13",
+   "muni": "13110",
+   "oaza": [
+    "中目黒"
+   ],
+   "chome": [
+    "上目黒一丁目",
+    "上目黒二丁目"
+   ],
+   "description": "Nakameguro 1 to 5 chome and Kamimeguro 1 and 2 chome in Meguro-ku, around Naka-Meguro Station and the Meguro River.",
+   "codes": [
+    "131100060",
+    "13110005001",
+    "13110005002"
+   ]
+  },
+  {
+   "slug": "shimokitazawa",
+   "name_en": "Shimokitazawa",
+   "name_ja": "下北沢",
+   "pref": "13",
+   "muni": "13112",
+   "oaza": [
+    "北沢"
+   ],
+   "description": "Kitazawa 1 to 5 chome in Setagaya-ku, the address area around Shimo-Kitazawa Station.",
+   "codes": [
+    "131120220"
+   ]
+  },
+  {
+   "slug": "sangenjaya",
+   "name_en": "Sangenjaya",
+   "name_ja": "三軒茶屋",
+   "pref": "13",
+   "muni": "13112",
+   "oaza": [
+    "三軒茶屋",
+    "太子堂"
+   ],
+   "description": "Sangenjaya 1 and 2 chome and Taishido 1 to 5 chome in Setagaya-ku, around Sangen-Jaya Station.",
+   "codes": [
+    "131120040",
+    "131120030"
+   ]
+  },
+  {
+   "slug": "kichijoji",
+   "name_en": "Kichijoji",
+   "name_ja": "吉祥寺",
+   "pref": "13",
+   "muni": "13203",
+   "oaza": [
+    "吉祥寺本町",
+    "吉祥寺南町",
+    "吉祥寺東町",
+    "吉祥寺北町"
+   ],
+   "description": "The four Kichijoji districts of Musashino City (Honcho, Minamicho, Higashicho, Kitamachi), around Kichijoji Station.",
+   "codes": [
+    "132030040",
+    "132030020",
+    "132030010",
+    "132030050"
+   ]
+  },
+  {
+   "slug": "koenji",
+   "name_en": "Koenji",
+   "name_ja": "高円寺",
+   "pref": "13",
+   "muni": "13115",
+   "oaza": [
+    "高円寺北",
+    "高円寺南"
+   ],
+   "description": "Koenji-kita and Koenji-minami in Suginami-ku, either side of Koenji Station on the JR Chuo Line.",
+   "codes": [
+    "131150120",
+    "131150110"
+   ]
+  },
+  {
+   "slug": "kiyosumi-shirakawa",
+   "name_en": "Kiyosumi-Shirakawa",
+   "name_ja": "清澄白河",
+   "pref": "13",
+   "muni": "13108",
+   "oaza": [
+    "白河",
+    "清澄",
+    "三好",
+    "平野"
+   ],
+   "description": "Shirakawa, Kiyosumi, Miyoshi and Hirano in Koto-ku, around Kiyosumi-Shirakawa Station.",
+   "codes": [
+    "131080070",
+    "131080010",
+    "131080060",
+    "131080050"
+   ]
+  },
+  {
+   "slug": "azabu-juban",
+   "name_en": "Azabu-Juban",
+   "name_ja": "麻布十番",
+   "pref": "13",
+   "muni": "13103",
+   "oaza": [
+    "麻布十番"
+   ],
+   "description": "Azabu-Juban 1 to 4 chome in Minato-ku, around Azabu-Juban Station.",
+   "codes": [
+    "131030190"
+   ]
+  },
+  {
+   "slug": "yanaka",
+   "name_en": "Yanaka",
+   "name_ja": "谷中",
+   "pref": "13",
+   "muni": "13106",
+   "oaza": [
+    "谷中"
+   ],
+   "description": "Yanaka 1 to 7 chome in Taito-ku, between Ueno Park and Nippori Station.",
+   "codes": [
+    "131060140"
+   ]
+  },
+  {
+   "slug": "kamakura",
+   "name_en": "Kamakura",
+   "name_ja": "鎌倉",
+   "pref": "14",
+   "munis": [
+    "14204"
+   ],
+   "description": "Kamakura City, Kanagawa, one of the twelve Shonan municipalities.",
+   "codes": [
+    "14204"
+   ]
+  },
+  {
+   "slug": "hakone",
+   "name_en": "Hakone",
+   "name_ja": "箱根",
+   "pref": "14",
+   "munis": [
+    "14382"
+   ],
+   "description": "Hakone Town in Ashigarashimo District, Kanagawa.",
+   "codes": [
+    "14382"
+   ]
+  },
+  {
+   "slug": "karuizawa",
+   "name_en": "Karuizawa",
+   "name_ja": "軽井沢",
+   "pref": "20",
+   "munis": [
+    "20321"
+   ],
+   "description": "Karuizawa Town in Kitasaku District, Nagano.",
+   "codes": [
+    "20321"
+   ]
+  },
+  {
+   "slug": "kyoto-higashiyama",
+   "name_en": "Kyoto Higashiyama",
+   "name_ja": "京都・東山",
+   "pref": "26",
+   "munis": [
+    "26105"
+   ],
+   "description": "Higashiyama Ward of Kyoto City.",
+   "codes": [
+    "26105"
+   ]
+  },
+  {
+   "slug": "nakazakicho",
+   "name_en": "Nakazakicho",
+   "name_ja": "中崎町",
+   "pref": "27",
+   "muni": "27127",
+   "oaza": [
+    "中崎",
+    "中崎西"
+   ],
+   "description": "Nakazaki 1 to 3 chome and Nakazaki-nishi 1 to 4 chome in Kita Ward, Osaka, around Nakazakicho Station.",
+   "codes": [
+    "271270340",
+    "271270350"
+   ]
+  },
+  {
+   "slug": "kobe-kitano",
+   "name_en": "Kobe Kitano",
+   "name_ja": "神戸・北野",
+   "pref": "28",
+   "muni": "28110",
+   "oaza": [
+    "北野町",
+    "山本通"
+   ],
+   "description": "Kitano-cho 1 to 4 chome and Yamamoto-dori 1 to 5 chome in Chuo Ward, Kobe.",
+   "codes": [
+    "281100180",
+    "281100720"
+   ]
+  },
+  {
+   "slug": "niseko",
+   "name_en": "Niseko",
+   "name_ja": "ニセコ",
+   "pref": "01",
+   "munis": [
+    "01395"
+   ],
+   "note": "Hokkaido",
+   "description": "Niseko Town in Abuta District, Hokkaido.",
+   "codes": [
+    "01395"
+   ]
+  }
+ ]
+}

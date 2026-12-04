@@ -1,0 +1,20 @@
+/* cf build additions */
+.tilesel{border:0;padding:0 0 0 30px;margin:-4px 0 0;display:grid;gap:0}
+.tilesel[hidden]{display:none}
+.tilesel legend{padding:0;margin-bottom:2px}
+.tilesel .check{min-height:36px;font-size:13.5px}
+.signin{border:1px solid var(--rule);border-radius:10px;padding:12px;margin:14px 0 6px;background:color-mix(in srgb,var(--acc) 7%,var(--panel))}
+.signin-btn{display:block;width:100%;min-height:48px;border:0;border-radius:8px;background:var(--acc);color:var(--panel);font:600 14.5px/1.3 Outfit,sans-serif;padding:10px 14px;cursor:pointer;text-align:left}
+.signin-btn:hover{filter:brightness(1.08)}
+.signin .note{margin:8px 0 0}
+.live{border-top:1px solid var(--rule);margin-top:14px}
+.legend a{color:var(--acc)}
+#privacy p{margin:6px 0}
+.consent{position:fixed;left:12px;right:12px;bottom:12px;z-index:20;max-width:560px;margin:0 auto;background:var(--panel);color:var(--ink);border:1px solid var(--rule);border-radius:12px;box-shadow:0 8px 28px rgb(0 0 0/.3);padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:14px}
+.consent p{margin:0;flex:1 1 260px}
+.consent a{color:var(--acc)}
+.consent button{min-height:44px;min-width:88px;border-radius:8px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);font:600 14px Outfit,sans-serif;margin-left:6px;cursor:pointer}
+.consent button[data-c=granted]{background:var(--acc);color:var(--panel);border-color:var(--acc)}
+.chip{border:1px solid var(--rule);background:var(--panel);color:var(--acc);font:600 13px Outfit,sans-serif;border-radius:999px;padding:0 12px;min-height:36px;margin:2px 4px 2px 0;cursor:pointer}
+a.row{text-decoration:none;color:inherit;min-height:36px}
+a.row:hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}

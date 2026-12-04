@@ -1,0 +1,1799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shonan Living Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a house-hunter's and investor's atlas, precise and calm
+   IDEA a night chart of Sagami Bay where every neighbourhood rises by the thing you are weighing: neighbours, risk, price
+   PICTURE full-bleed 3D extrusion map, drill from prefecture to city to neighbourhood to chome, neighbours kept in view
+   COLOUR sea teal-ink ground, sand land; sunset ramp for people, storm ramp for hazards, official hazard-map colours for zones
+   TYPE Outfit for figures and titles, Zen Kaku Gothic New for text and Japanese place names
+   LAYOUT laptop: map fills the screen, 400px panel on the left; phone: map on top, panel scrolls below */
+:root{color-scheme:light dark;--bg:light-dark(#f6f1e7,#0b1a20);--sea:light-dark(#b9dbe0,#071419);--panel:light-dark(#fffdf8,#10242b);--ink:light-dark(#14262c,#e9efee);--mute:light-dark(#54666b,#9db1b3);--rule:light-dark(#e2d9c8,#22393f);--acc:light-dark(#0e7f86,#3cc7c4);--bar:light-dark(#e9845e,#f08a62);--bar2:light-dark(#d9cfbd,#2c464c);--risk:light-dark(#b8423f,#ef7a6c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Zen Kaku Gothic New",system-ui,sans-serif;overflow:hidden}
+.app{display:grid;grid-template-columns:400px minmax(0,1fr);height:100%}
+.panel{background:var(--panel);border-right:1px solid var(--rule);overflow-y:auto;padding:14px 20px 28px;z-index:2}
+.map{position:relative;background:var(--sea)}
+#deck{position:absolute;inset:0}
+h1{font:600 29px/1.08 Outfit,sans-serif;letter-spacing:-.02em;margin:6px 0 8px;text-wrap:balance}
+h2{font:600 17px/1.2 Outfit,sans-serif;margin:22px 0 8px}
+p{margin:0 0 10px}
+.lede{color:var(--mute);font-size:14.5px}
+.grab{display:none}
+.life-t{table-layout:fixed;width:100%}.life-t th:first-child,.life-t td:first-child{white-space:normal;width:46%;line-height:1.3}.life-t td,.life-t th{overflow-wrap:anywhere}
+.lens{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--bar2);padding:4px;border-radius:10px;margin-bottom:10px}
+.lens button{border:0;background:none;color:var(--ink);font:600 14px Outfit,sans-serif;min-height:40px;border-radius:7px;cursor:pointer}
+.lens button[aria-pressed=true]{background:var(--panel);box-shadow:0 1px 2px rgb(0 0 0/.15)}
+.lens button:disabled{opacity:.4;cursor:not-allowed}
+.find{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-bottom:8px;position:relative}
+.find input{font:16px "Zen Kaku Gothic New",sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:8px;min-height:44px;padding:0 12px;width:100%}
+.find>button{min-height:44px;border-radius:8px;border:1px solid var(--rule);background:var(--panel);color:var(--acc);font:600 13px Outfit,sans-serif;padding:0 12px;cursor:pointer;white-space:nowrap}
+.find ul{position:absolute;left:0;right:0;top:48px;margin:0;padding:4px;list-style:none;background:var(--panel);border:1px solid var(--rule);border-radius:10px;box-shadow:0 8px 24px rgb(0 0 0/.25);z-index:5;max-height:320px;overflow:auto}
+.find ul[hidden]{display:none}
+.find li button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--ink);font:14px "Zen Kaku Gothic New",sans-serif;padding:8px 10px;min-height:44px;border-radius:6px;cursor:pointer}
+.find li button:hover,.find li button[aria-selected=true]{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.find li small{color:var(--mute);margin-left:6px}
+.findmsg{font-size:13px;color:var(--mute);margin:-2px 0 8px;min-height:0}
+.findmsg:empty{display:none}
+input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.crumbs{display:flex;flex-wrap:wrap;gap:2px 4px;align-items:center;font-size:13.5px;min-height:28px}
+.crumbs button{background:none;border:0;color:var(--acc);font:inherit;padding:4px 2px;cursor:pointer;border-radius:4px}
+.crumbs button:hover{text-decoration:underline}
+.crumbs span{color:var(--mute)}
+.ctl{display:grid;gap:8px;margin:12px 0 6px}
+.ctl[hidden]{display:none}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.seg button{background:none;border:0;border-right:1px solid var(--rule);color:var(--ink);font:500 13px Outfit,sans-serif;padding:0 4px;min-height:44px;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.seg button:disabled{opacity:.35;cursor:not-allowed}
+select,input[type=number]{font:16px "Zen Kaku Gothic New",sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:8px;min-height:42px;padding:0 10px;width:100%}
+.check{display:flex;gap:10px;align-items:center;min-height:40px;font-size:14px;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--acc)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.two label{display:grid;gap:4px}
+.two input,.two select{font-size:15px;min-height:42px}
+table.t{border-collapse:collapse;width:100%;font-size:13px;margin:6px 0}
+table.t th,table.t td{text-align:left;padding:5px 4px;border-bottom:1px solid var(--rule);white-space:nowrap}
+table.t td.n,table.t th.n{text-align:right;font-family:Outfit,sans-serif;font-variant-numeric:tabular-nums}
+.pending{border:1px dashed var(--rule);border-radius:8px;padding:8px 10px;font-size:13px;color:var(--mute);margin:8px 0}
+button:focus-visible,select:focus-visible,input:focus-visible,.row:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 4px;border-top:1px solid var(--rule);padding-top:12px}
+.fig b{display:block;font:600 clamp(20px,2.2vw,26px)/1.1 Outfit,sans-serif;white-space:nowrap}
+.fig small{color:var(--mute);font-size:12.5px;line-height:1.3;display:block;margin-top:2px}
+.note{font-size:13px;color:var(--mute)}
+.rows{display:grid;gap:2px}
+.row{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 4px;border-radius:6px;font-size:13.5px;background:none;border:0;color:inherit;text-align:left;width:100%;font-family:inherit}
+button.row{cursor:pointer;min-height:32px}
+button.row:hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+.row .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .b{height:10px;background:var(--bar2);border-radius:2px;position:relative}
+.row .b i{position:absolute;inset:0 auto 0 0;background:var(--bar);border-radius:2px}
+.row .b u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.6}
+.risk .row .b i{background:var(--risk)}
+.row.sel .b i{background:var(--acc)}
+.row .v{font:500 13px Outfit,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;min-width:4.2em}
+.trend{position:relative;height:130px}
+.trend svg{position:absolute;inset:0;width:100%;height:100%}
+.trend text{font:12px Outfit,sans-serif;fill:var(--mute)}
+.chart{height:170px;margin-top:4px}
+.legend-inline{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute);margin:2px 0 4px}
+.legend-inline span{display:inline-flex;align-items:center;gap:5px}
+.legend-inline i{display:inline-block;width:16px}
+.legend{position:absolute;right:14px;bottom:14px;background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--rule);border-radius:10px;padding:10px 12px;font-size:12.5px;z-index:2;width:230px}
+.legend .ramp{height:10px;border-radius:3px;margin:6px 0 3px}
+.legend .ends{display:flex;justify-content:space-between;color:var(--mute);font-family:Outfit,sans-serif}
+.legend .sw{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px}
+.legend .sw span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.legend .sw i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.hint{position:absolute;left:14px;bottom:14px;z-index:2;font-size:12px;color:var(--mute);background:color-mix(in srgb,var(--panel) 85%,transparent);padding:4px 4px 4px 10px;border-radius:8px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;max-width:calc(100% - 300px)}
+.hint .hk{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.hint .touch{display:none}
+@media (hover:none) and (pointer:coarse){.hint .mouse{display:none}.hint .touch{display:inline;white-space:normal;line-height:1.35}.hint{flex-wrap:nowrap;align-items:flex-start}}
+#hintx{background:none;border:0;color:var(--mute);font-size:16px;line-height:1;min-width:32px;min-height:32px;cursor:pointer;border-radius:6px}
+#hintx:hover{color:var(--ink)}
+.hint.gone{display:none}
+.load{position:absolute;inset:0;display:grid;place-items:center;z-index:3;font:500 15px Outfit,sans-serif;color:var(--mute);pointer-events:none}
+.mapctl{position:absolute;right:14px;top:14px;z-index:2;display:grid;gap:6px}
+.mapctl button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;border-radius:10px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);font:600 13px Outfit,sans-serif;cursor:pointer;padding:0 10px}
+.src{font-size:12.5px;color:var(--mute);border-top:1px solid var(--rule);margin-top:22px;padding-top:10px}
+.src a{color:var(--acc)}
+.src li{margin-bottom:4px}
+.src ul{padding-left:18px;margin:6px 0}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0;padding:0}
+/* who: base populations one click away, then chips for any mix of nationalities, regions and visas */
+.who{position:relative;display:grid;gap:8px}
+.who-top{display:flex;align-items:center;justify-content:space-between;min-height:22px}
+.lbl{font:600 13px Outfit,sans-serif;color:var(--mute)}
+.txtbtn{background:none;border:0;color:var(--acc);font:600 13px Outfit,sans-serif;min-height:44px;padding:0 8px;margin:-11px -8px;cursor:pointer;border-radius:6px}
+.txtbtn:hover{text-decoration:underline}
+.seg.base{grid-template-columns:repeat(3,minmax(0,1fr))}
+#metric{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.seg button[hidden]{display:none}
+.chips{display:grid;gap:10px;margin:2px 0}
+.chips:empty{display:none}
+.chiprow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.chipk{font-size:12.5px;color:var(--mute);min-width:5.2em}
+.wchip{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 9px 0 12px;border-radius:8px;border:1px solid color-mix(in srgb,var(--acc) 50%,var(--rule));background:color-mix(in srgb,var(--acc) 11%,var(--panel));color:var(--ink);font:500 14px "Zen Kaku Gothic New",sans-serif;cursor:pointer;max-width:100%}
+.wchip::before{content:"";position:absolute;inset:-5px 0}
+.wchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wchip small{color:var(--mute);font-size:12px}
+.wchip svg{flex:none;color:var(--mute)}
+.wchip:hover{border-color:var(--acc)}.wchip:hover svg{color:var(--ink)}
+.pickfield{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;padding:0 12px;border:1px solid var(--rule);border-radius:8px;background:var(--panel);color:var(--mute);font:15px "Zen Kaku Gothic New",sans-serif;text-align:left;cursor:pointer}
+.pickfield:hover,.pickfield[aria-expanded=true]{border-color:var(--acc);color:var(--ink)}
+.who-rule{margin:0}
+.about{font-size:13px;color:var(--mute);border-bottom:1px solid var(--rule)}
+.about summary{cursor:pointer;padding:13px 0;color:var(--ink);font:600 13px Outfit,sans-serif}
+.about summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.about p{margin:0 0 10px}
+dialog.picker{position:absolute;left:0;right:0;top:100%;margin:6px 0 0;width:auto;max-width:none;padding:0;border:1px solid var(--rule);border-radius:12px;background:var(--panel);color:var(--ink);box-shadow:0 14px 34px rgb(0 0 0/.28);z-index:20;flex-direction:column;max-height:min(68vh,580px);overflow:hidden}
+dialog.picker[open]{display:flex}
+.pk-search{padding:10px 10px 4px}
+.pk-search input{font:16px "Zen Kaku Gothic New",sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:8px;min-height:44px;padding:0 12px;width:100%}
+.pk-scope{padding:2px 14px 4px;margin:0;font-size:12.5px}
+.pk-list{overflow-y:auto;flex:1;padding:0 6px 6px;overscroll-behavior:contain}
+.pk-h{position:sticky;top:0;background:var(--panel);font:600 12.5px Outfit,sans-serif;color:var(--mute);padding:10px 8px 4px;z-index:1}
+.opt{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:44px;padding:5px 8px;border-radius:8px;cursor:pointer}
+.opt:hover{background:color-mix(in srgb,var(--acc) 9%,transparent)}
+.opt.active{outline:2px solid var(--acc);outline-offset:-2px}
+.opt .ck{width:18px;height:18px;border:1.5px solid var(--mute);border-radius:4px;display:grid;place-items:center}
+.opt[aria-selected=true] .ck{background:var(--acc);border-color:var(--acc)}
+.opt[aria-selected=true] .ck::after{content:"";width:9px;height:5px;border:2px solid var(--panel);border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
+.opt .nm{line-height:1.3;font-size:14.5px}
+.opt .nm small{color:var(--mute);margin-left:6px;font-size:12px}
+.opt .mem{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opt .ct{font:500 13px Outfit,sans-serif;font-variant-numeric:tabular-nums;color:var(--mute)}
+.pk-empty{padding:16px 10px;color:var(--mute);font-size:14px}
+.pk-foot{display:flex;align-items:center;gap:8px;padding:10px;border-top:1px solid var(--rule)}
+.pk-foot .note{flex:1;margin:0;font-size:12px;line-height:1.35}
+.pk-foot button{min-height:44px;padding:0 14px;border-radius:8px;font:600 14px Outfit,sans-serif;cursor:pointer;border:1px solid var(--rule);background:var(--panel);color:var(--ink)}
+.pk-foot .primary{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.pk-foot button:hover{border-color:var(--acc)}
+.sel-card{border:1px solid var(--rule);border-radius:10px;padding:10px 12px;margin:14px 0 4px}
+.sel-card p{margin:0 0 6px;font-size:14px}
+.sel-card .note{font-size:12.5px;margin:6px 0 0}
+.cmp-wrap{overflow-x:auto;margin:6px 0}
+table.cmp th,table.cmp td{white-space:nowrap}
+table.cmp thead th.n{max-width:6.5em;overflow:hidden;text-overflow:ellipsis}
+table.cmp tbody th{font-weight:400}
+table.cmp tbody th button{background:none;border:0;color:var(--acc);font:inherit;padding:8px 0;min-height:36px;cursor:pointer;text-align:left}
+table.cmp tbody th button:hover{text-decoration:underline}
+button.row[aria-pressed=true] .t{font-weight:700}
+.deck-tooltip{font:13px "Zen Kaku Gothic New",sans-serif!important;background:var(--panel)!important;color:var(--ink)!important;border:1px solid var(--rule);border-radius:8px;padding:8px 10px!important;max-width:250px}
+@media(max-width:900px){
+  body{overflow:hidden}
+  /* phones: the panel is a bottom sheet; --sheet is its height, set by dragging the handle */
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) var(--sheet,55svh);height:100svh}
+  .app.snap{transition:grid-template-rows .22s ease}
+  .map{order:1;height:auto;min-height:0}
+  .panel{order:2;border-right:0;border-top:1px solid var(--rule);border-radius:14px 14px 0 0;margin-top:-14px;overflow-y:auto;overscroll-behavior:contain;padding:0 max(16px,4vw) calc(28px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px rgb(0 0 0/.22)}
+  .panel.collapsed{overflow:hidden}
+  .panel.collapsed>:not(.grab):not(.lens){visibility:hidden}
+  .grab{display:flex;justify-content:center;align-items:center;position:sticky;top:0;z-index:4;width:calc(100% + 2*max(16px,4vw));margin:0 calc(-1*max(16px,4vw));height:26px;border:0;padding:0;background:var(--panel);cursor:grab;touch-action:none}
+  .grab span{width:40px;height:5px;border-radius:3px;background:var(--rule)}
+  .grab:focus-visible{outline:2px solid var(--acc);outline-offset:-4px}
+  .lens{position:sticky;top:26px;z-index:4;touch-action:none;box-shadow:0 0 0 6px var(--panel)}
+  .legend{width:175px;right:10px;bottom:26px;padding:8px 10px}
+  .legend .note{display:none}
+  .hint{left:10px;bottom:26px;max-width:calc(100% - 205px);font-size:11px;gap:2px 10px}
+  .mapctl{grid-auto-flow:column;top:10px;right:10px;gap:5px}
+  .mapctl button{min-width:44px;padding:0 8px}
+  .mapctl .lbl{display:none}
+  h1{font-size:26px}
+  dialog.picker{position:fixed;left:0;right:0;top:auto;bottom:0;margin:0;width:100%;max-width:100%;height:88svh;max-height:88svh;border-radius:14px 14px 0 0;border-bottom:0}
+  dialog.picker::backdrop{background:rgb(0 0 0/.45)}
+  .pk-foot{flex-wrap:wrap}.pk-foot .note{flex-basis:100%}.pk-foot button{flex:1}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="panel" id="panel">
+    <button type="button" class="grab" id="grab" aria-label="Collapse the panel" aria-expanded="true" aria-controls="panel"><span></span></button>
+    <div class="lens" role="group" aria-label="What to map">
+      <button id="l-res" data-l="res" aria-pressed="true">Residents</button>
+      <button id="l-haz" data-l="haz" aria-pressed="false">Safety</button>
+      <button id="l-home" data-l="home" aria-pressed="false" disabled title="Loading prices…">Housing</button>
+      <button id="l-life" data-l="life" aria-pressed="false">Life</button>
+    </div>
+    <div class="find" role="search">
+      <input id="q" type="search" placeholder="Address, neighbourhood or chome" aria-label="Search for an address" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="qres">
+      <button id="me" type="button">My location</button>
+      <ul id="qres" role="listbox" hidden></ul>
+    </div>
+    <p class="findmsg" id="findmsg" role="status"></p>
+    <div class="ctl" id="ctl-res">
+      <div class="who" id="who" role="group" aria-labelledby="who-h">
+        <div class="who-top"><span class="lbl" id="who-h">Who</span><button type="button" class="txtbtn" id="who-clear" hidden>Clear</button></div>
+        <div class="seg base" role="group" aria-label="Population">
+          <button type="button" data-base="all" aria-pressed="true">All foreign</button>
+          <button type="button" data-base="jp" aria-pressed="false">Japanese</button>
+          <button type="button" data-base="everyone" aria-pressed="false">Everyone</button>
+        </div>
+        <div class="chips" id="who-chips"></div>
+        <p class="note who-rule" id="who-rule" hidden></p>
+        <button type="button" class="pickfield" id="who-add" aria-haspopup="dialog" aria-expanded="false" aria-controls="who-dlg"><span>Pick nationalities, regions or visas</span><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <p class="sr" id="who-live" role="status" aria-live="polite"></p>
+        <dialog id="who-dlg" class="picker" aria-labelledby="who-dlg-h">
+          <h2 class="sr" id="who-dlg-h">Who to map</h2>
+          <div class="pk-search"><label class="sr" for="who-q">Search nationalities, regions and visa statuses</label><input id="who-q" type="search" placeholder="Search, e.g. Colombia, Latin, 経営" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="who-list" aria-autocomplete="list"></div>
+          <p class="note pk-scope" id="who-scope"></p>
+          <div class="pk-list" id="who-list" role="listbox" aria-multiselectable="true" aria-labelledby="who-dlg-h"></div>
+          <div class="pk-foot"><p class="note">Regions group nationalities: Japan publishes nationality, not ethnicity.</p><button type="button" id="who-none">Clear all</button><button type="button" class="primary" id="who-done">Done</button></div>
+        </dialog>
+      </div>
+      <div class="seg" id="metric" role="group" aria-label="Measure">
+        <button id="m-share" data-m="share" aria-pressed="true">Share</button>
+        <button id="m-count" data-m="count" aria-pressed="false">Residents</button>
+        <button id="m-density" data-m="density" aria-pressed="false">Per km²</button>
+        <button id="m-growth" data-m="growth" aria-pressed="false" aria-label="Growth over 5 years">Growth</button>
+        <button id="m-overlap" data-m="overlap" aria-pressed="false" hidden>Overlap</button>
+      </div>
+      <details class="about">
+        <summary>About this data</summary>
+        <p><b>Nationality, not ethnicity.</b> Japan publishes nationality, not ethnicity. The regions group nationalities: East Asia, Southeast Asia, South Asia, Central Asia, Middle East (the rest of Asia), Africa, Europe, Latin America &amp; Caribbean, North America (US, Canada), Oceania, and English-speaking countries (US, UK, Canada, Australia, New Zealand, Ireland). Each region in the picker lists its largest members. Naturalised citizens, and Japanese nationals of any heritage, are counted as Japanese.</p>
+        <p><b>Where the numbers come from.</b> Nationality and residence status: Immigration Services Agency, 31 Dec 2025, per municipality. Shares divide by the 1 Jan 2026 population. Neighbourhood and chome figures (2025 Census) have totals only, so below town level the blocks show all foreign residents and the panel gives the town figure for your selection.</p>
+        <p><b>Combining groups.</b> Nationalities and regions add up, counting each person once. Visa statuses work the same way among themselves. Pick both and the map shows people who have one of the nationalities and hold one of the statuses.</p>
+        <p><b>Overlap.</b> With two or more groups, Overlap takes each group's share of its total across the map (all of Japan, or Kanagawa on the Kanagawa page) living in an area and shows the smaller one. It is high only where every group is present.</p>
+      </details>
+    </div>
+    <div class="ctl" id="ctl-haz" hidden>
+      <label class="note" for="hz">Hazard to map</label>
+      <select id="hz">
+        <option value="any">Any designated hazard zone (% of land)</option>
+        <option value="eq60">Earthquake: chance of 6-lower+ in 30 years</option>
+        <option value="eq55">Earthquake: chance of 5-upper+ in 30 years</option>
+        <option value="tsu">Tsunami inundation zone (% of land)</option>
+        <option value="tsu2">Tsunami 2 m or deeper (% of land)</option>
+        <option value="flood">River flood zone, max-scale rain (% of land)</option>
+        <option value="flood05">River flood 0.5 m+, above floor level (% of land)</option>
+        <option value="slide">Landslide / debris-flow warning zone (% of land)</option>
+        <option value="slideRed">Landslide special warning zone, red (% of land)</option>
+        <option value="flood3">River flood 3 m+, reaches the second floor (% of land)</option>
+        <option value="floodPlan">River flood zone, planned-scale rain: likelier, smaller (% of land)</option>
+        <option value="dur12h">Flood water stays 12 hours or longer (% of land)</option>
+        <option value="dur3d">Flood water stays 3 days or longer (% of land)</option>
+        <option value="collapse">River flood zone that can destroy houses (% of land)</option>
+      </select>
+      <label class="check"><input type="checkbox" id="zones" checked> Show hazard zones on the map</label>
+    </div>
+    <div class="ctl" id="ctl-life" hidden>
+      <label class="note" for="lf">Measure to map</label>
+      <select id="lf">
+        <option value="inc">Income per taxpayer</option>
+        <option value="clin">Clinics per 10,000 residents</option>
+        <option value="hosp">Hospitals per 100,000 residents</option>
+        <option value="dent">Dentists per 10,000 residents</option>
+        <option value="nurs">Nurseries per 10,000 children</option>
+        <option value="ppt">Pupils per elementary-school teacher</option>
+        <option value="kids">Children under 15 (% of residents)</option>
+        <option value="old">Residents 65 and over (%)</option>
+        <option value="avgAge">Average age</option>
+        <option value="famKids">Couples with children (% of households)</option>
+        <option value="alone">Living alone (% of households)</option>
+        <option value="own">Homeowners (% of households)</option>
+        <option value="detached">Detached houses (% of households)</option>
+        <option value="tall">High-rise flats, 11+ floors (%)</option>
+        <option value="lifeF">Life expectancy, women</option>
+        <option value="lifeM">Life expectancy, men</option>
+      </select>
+      <p class="note">Official statistics for every town in Japan. Age, household and housing measures also colour each neighbourhood (2025 Census); the rest show the town's figure.</p>
+    </div>
+    <div class="ctl" id="ctl-home" hidden>
+      <div class="seg" role="group" aria-label="Buy or rent" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+        <button data-hm="buy" aria-pressed="true">Buy</button><button data-hm="rent" aria-pressed="false">Rent</button>
+      </div>
+      <div id="h-buy" class="ctl" style="margin:0">
+        <div class="two">
+          <label class="note">Property<select id="h-type"><option value="condo">Condo (マンション)</option><option value="house">House (戸建て)</option><option value="land">Land (土地)</option></select></label>
+          <label class="note">Layout<select id="h-lay"><option value="any">Any layout</option><option value="1">1 room + LDK (1R to 1LDK)</option><option value="2" selected>2 rooms + LDK (2K to 2LDK)</option><option value="x2LDK">2LDK only</option><option value="3">3 rooms + LDK</option><option value="4">4 or more rooms</option></select></label>
+          <label class="note">Floor area from (m²)<input id="h-amin" type="number" inputmode="numeric" min="0" step="5" placeholder="Any"></label>
+          <label class="note">to (m²)<input id="h-amax" type="number" inputmode="numeric" min="0" step="5" placeholder="Any"></label>
+          <label class="note">Built<select id="h-built"><option value="0">Any year</option><option value="1982">1982 or later (current quake code)</option><option value="2000">2000 or later</option><option value="2010">2010 or later</option><option value="2020">2020 or later</option></select></label>
+          <label class="note">Sales period<select id="h-period"><option value="20">Last 5 years</option><option value="8">Last 2 years</option><option value="4">Last 12 months</option></select></label>
+        </div>
+        <div class="seg" role="group" aria-label="Price measure" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+          <button data-hu="total" aria-pressed="true">Total price</button><button data-hu="m2" aria-pressed="false">Price per m²</button>
+        </div>
+        <div class="seg" role="group" aria-label="Which figure" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+          <button data-hs="median" aria-pressed="true">Median</button><button data-hs="mean" aria-pressed="false">Average</button><button data-hs="max" aria-pressed="false">Highest</button>
+        </div>
+      </div>
+      <div id="h-rent" class="ctl" style="margin:0" hidden>
+        <div class="two">
+          <label class="note">Building<select id="r-b"><option value="mansion">Condo-type (マンション)</option><option value="apart">Low-rise (アパート)</option></select></label>
+          <label class="note">Layout<select id="r-l"></select></label>
+          <label class="note">Walk to station<select id="r-w"><option value="5">5 min or less</option><option value="10">10 min or less</option><option value="15" selected>15 min or less</option><option value="20">20 min or less</option></select></label>
+          <label class="note">Building age<select id="r-a"><option value="0">New build</option><option value="5">5 years or less</option><option value="10">10 years or less</option><option value="15">15 years or less</option><option value="20" selected>20 years or less</option><option value="30">30 years or less</option></select></label>
+        </div>
+      </div>
+    </div>
+    <nav class="crumbs" id="crumbs" aria-label="Map level"></nav>
+    <h1 id="title">Living in Shonan</h1>
+    <p class="lede" id="lede">Loading official statistics for Kanagawa Prefecture…</p>
+    <div id="body"></div>
+    <div class="src">
+      <b>Sources</b>
+      <ul>
+        <li>Kanagawa Prefecture, <a href="https://www.pref.kanagawa.jp/docs/k2w/cnt/f4695/index.html">foreign residents by municipality and nationality</a>, 1 Jan 2015 to 1 Jan 2026 (resident register).</li>
+        <li>Immigration Services Agency, <a href="https://www.e-stat.go.jp/stat-search/files?toukei=00250012">foreign residents by municipality, nationality and residence status</a>, end of June 2024 and end of December 2025 (the map uses the latest).</li>
+        <li>Statistics Bureau, <a href="https://www.e-stat.go.jp/stat-search/files?toukei=00200521&amp;tstat=000001136464">2020 and 2025 Census small-area Table 2</a> and <a href="https://www.e-stat.go.jp/gis/statmap-search?type=2">small-area boundaries</a>.</li>
+        <li>MLIT National Land Numerical Information: <a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-A40.html">tsunami inundation assumption</a> (A40, 2020), <a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-A31a-2024.html">flood inundation assumption, maximum-scale rain</a> (A31a, 2025, prefecture and national rivers), <a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-A33-2023.html">sediment-disaster warning zones</a> (A33, 2025); boundaries (N03, 2024), railways (N02, 2023).</li>
+        <li>NIED <a href="https://www.j-shis.bosai.go.jp/">J-SHIS</a> probabilistic seismic hazard map, 2024 edition (average case, all earthquakes), 250 m mesh.</li>
+        <li>Kanagawa Prefecture, <a href="https://www.pref.kanagawa.jp/docs/x6z/tc30/jinko/kohyosiryo.html">population estimate</a>, 1 Jan 2026.</li>
+        <li>MLIT <a href="https://www.reinfolib.mlit.go.jp/realEstatePrices/">Real Estate Information Library</a>: sale prices (buyer survey and REINS closed prices), Q3 2021 to Q2 2026; official land prices (地価公示 and 地価調査), 2026.</li>
+        <li>Statistics Bureau, <a href="https://www.e-stat.go.jp/stat-search/files?toukei=00200522">2023 Housing and Land Survey</a>: average rent paid, by municipality.</li>
+        <li>SUUMO <a href="https://suumo.jp/chintai/soba/kanagawa/">家賃相場</a> (asking-rent averages by city, layout, walk time and building age), a commercial listing portal rather than an official source.</li>
+      </ul>
+      <p>City figures for residents come from the resident register and the prefecture's population estimate (Japanese residents = total population minus foreign residents); neighbourhood and chome figures come from the 2025 Census (1 Oct 2025, published 1 Dec 2026), drawn on 2020 outlines until the 2025 boundaries are published, with the 2020 Census where a 2025 figure can't be matched; the Census counts fewer foreign residents than the register (Fujisawa: 7,373 vs 9,262) and has no nationality detail below city level. Hazard figures are the share of each area's land inside the government's assumed zones, not a forecast for a particular building. Earthquake values are sampled at each chome's centre; for municipalities outside Shonan, at the municipality's centre. Check the city's own hazard map (ハザードマップ) before buying. Sale prices are medians of recorded sales matching your filters (the two MLIT sources can include the same deal); "2-bed" means a 2LDK, 2DK or 2K layout, as Japanese data records rooms, not bedrooms or bathrooms. Address search uses the <a href="https://github.com/geolonia/japanese-addresses">Japanese Addresses</a> dataset (Digital Agency address registry and MLIT location reference data); it finds the neighbourhood or chome, not the exact building, and your location never leaves your browser.</p>
+    </div>
+  </aside>
+  <main class="map" id="map">
+    <div id="deck"></div>
+    <div class="load" id="load">Loading map data…</div>
+    <div class="mapctl"><button id="reset" title="Back to Kanagawa">Reset</button><button id="resetview" title="Reset the camera: face north, default tilt, fit this area" aria-label="Reset view"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="2.5"/></svg><span class="lbl">Reset view</span></button><button id="tilt" title="Toggle 3D tilt">2D</button><button id="rotl" title="Rotate left" aria-label="Rotate map left"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button><button id="rotr" title="Rotate right" aria-label="Rotate map right"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></button><button id="north" title="Face north" aria-label="Face north"><span id="needle" style="display:inline-flex"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 17 12h-10z" fill="#e5484d"/><path d="M12 22 7 12h10z" fill="currentColor" opacity=".55"/></svg></span></button><button id="orbit" title="Spin the view slowly" aria-pressed="false">Spin</button></div>
+    <div class="legend" id="legend"></div>
+    <div class="hint" id="hint" role="note" aria-label="Map controls">
+      <span class="hk mouse"><svg width="14" height="18" viewBox="0 0 14 18" aria-hidden="true"><rect x="1" y="1" width="12" height="16" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M7 1v6" stroke="currentColor" stroke-width="1.4"/><path d="M1.7 7H7V1.2A6 6 0 0 0 1.7 6z" fill="var(--acc)"/></svg> Left-drag: move</span><span class="hk mouse"><svg width="14" height="18" viewBox="0 0 14 18" aria-hidden="true"><rect x="1" y="1" width="12" height="16" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M7 1v6" stroke="currentColor" stroke-width="1.4"/><path d="M12.3 7H7V1.2A6 6 0 0 1 12.3 6z" fill="var(--acc)"/></svg> Right-drag or Shift-drag: rotate and tilt</span><span class="hk mouse">Scroll: zoom</span><span class="hk mouse">Click a block: open it</span>
+      <span class="hk touch">1 finger: move · 2 fingers: turn, tilt, zoom · Tap: open</span>
+      <button id="hintx" aria-label="Hide map controls help" title="Hide">×</button></div>
+  </main>
+</div>
+<script src="https://unpkg.com/deck.gl@9.1.14/dist.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => n == null || isNaN(n) ? '–' : Math.round(n).toLocaleString('en-US');
+const pct = (n, d = 1) => n == null || isNaN(n) ? '–' : n.toFixed(d) + '%';
+const RAMPS = {res: [[253,236,184],[249,190,124],[242,132,92],[214,70,90],[150,28,90]],
+               haz: [[228,238,222],[190,214,170],[240,196,96],[226,112,64],[160,36,52]],
+               home: [[226,240,236],[150,206,200],[72,160,170],[40,104,150],[34,52,112]],
+               life: [[238,236,248],[200,194,232],[152,140,208],[106,92,176],[62,48,128]]};
+const SHONAN = ['14205','14207','14204','14208','14301','14203','14321','14341','14342','14206','14211','14214'];
+const GROUPS = [['perm','Permanent & long-term'],['spouse','Spouse of Japanese'],['pro','Professionals & business'],['skill','Skilled & care workers'],['intern','Technical interns'],['student','Students'],['family','Family of visa holders'],['other','Designated & other']];
+const WEST = ['Europe','North America','Oceania'];
+const HZ_KEYS = ['tsu','tsu2','flood','flood05','slide','slideRed','any','eq60','eq55','collapse','collapseFlow','collapseErosion','flood3','floodPlan','dur12h','dur1d','dur3d','dur1w'];
+const HZ_SHORT = {collapseFlow:'Collapse zone, flood flow', collapseErosion:'Collapse zone, bank erosion', flood3:'Flood 3 m+', floodPlan:'Flood, planned-scale rain', dur12h:'Flooded 12 h+', dur1d:'Flooded 1 day+', dur3d:'Flooded 3 days+', dur1w:'Flooded 1 week+', collapse:'Flood house-collapse zone', any:'Any hazard zone', eq60:'Quake 6-lower+, 30 yrs', eq55:'Quake 5-upper+, 30 yrs', tsu:'Tsunami zone', tsu2:'Tsunami 2 m+', flood:'River flood zone', flood05:'Flood 0.5 m+', slide:'Landslide warning', slideRed:'Landslide red zone'};
+const ZONE = {tsunami: {1:[191,227,255], 2:[127,188,240], 3:[61,139,217], 4:[31,79,168]}, flood: {1:[247,245,169], 2:[255,179,200], 3:[214,90,150]}, slide: {1:[242,211,58], 2:[224,58,58]}};
+
+const S = {home:{mode:'buy', type:'condo', lay:'2', amin:'', amax:'', built:'0', period:'20', unit:'total', stat:'median', rb:'mansion', rl:'2LDK', walk:'15', age:'20'}, pin:null, lens:'res', level:'pref', city:null, oaza:null, chome:null, metric:'share', who:'all', hz:'any', zones:true, pitch:50, life:'inc'};
+let D = {}, deckgl, C = {}, view = {longitude: 139.4, latitude: 35.31, zoom: 9.3, pitch: 50, bearing: -12, maxPitch: 80};
+// full 360° rotation by mouse, touch and keyboard
+// mouse rotation is handled by our own right-drag below (faster, full turn, no context menu); deck keeps pan, zoom, touch and keys
+const CTRL = {inertia: true, dragRotate: false, touchRotate: true, keyboard: true};
+const zoneCache = {};
+
+let ISA_DATE = 'June 2024';
+// these three exist in the Census at neighbourhood and chome level; nationalities and visa groups only exist per municipality
+const SMALL_WHO = ['all', 'jp', 'everyone'];
+const whoNoun = kind => S.who === 'jp' ? 'Japanese residents' : S.who === 'everyone' ? 'residents' : isSel() && kind !== 'o' && kind !== 'k' ? 'selected residents' : 'foreign residents';
+// 2025 Census rows carry their own Japanese count (some residents' nationality is unknown, so pop - for overstates it)
+const jpOf = p => p.jp != null ? p.jp : p.pop != null && p.for != null ? p.pop - p.for : null;
+const cyear = p => p.cy === 2025 ? '2025 Census' : p.cy2020 ? '2020 Census (no 2025 figure yet)' : '2020 Census';
+const cityC = (c, p) => p && p.cy === 2025 && D.meta.census2025 ? D.meta.census2025.city[c] : D.cityCensus[c];
+
+// ---------- who: any mix of nationalities, nationality regions and residence statuses ----------
+// S.who stays one string: 'all' (foreign), 'jp', 'everyone', or a comma list of tokens nat:<name>, reg:<key>, grp:<key>, st:<key>.
+// Counts sum cells of the ISA Dec 2025 municipality x nationality x status table (data/who14.json, or w/*.json nationally),
+// so a selection never counts a person twice. Japan publishes nationality, not ethnicity: regions group nationalities.
+const REGIONS = [['east', 'East Asia', 'east asia'], ['seasia', 'Southeast Asia', 'southeast asia asean'], ['sasia', 'South Asia', 'south asia'], ['central', 'Central Asia', 'central asia'],
+  ['mideast', 'Middle East', 'middle east west asia arab'], ['africa', 'Africa', 'africa african'], ['europe', 'Europe', 'europe european western'],
+  ['latam', 'Latin America & Caribbean', 'latin america caribbean south america central america latino hispanic'], ['namerica', 'North America (US, Canada)', 'north america'],
+  ['oceania', 'Oceania', 'oceania pacific'], ['anglo', 'English-speaking countries', 'english speaking anglophone western']];
+const ANGLO = ['United States', 'United Kingdom', 'Canada', 'Australia', 'New Zealand', 'Ireland'];
+const BASES = ['all', 'jp', 'everyone'];
+const W = {idx: null, a: {}, got: new Set(), err: false, ver: 0, busy: false};
+const IS_NAT = () => typeof NAT !== 'undefined' && !!NAT;
+const isSel = (w = S.who) => !BASES.includes(w);
+const whoToks = (w = S.who) => isSel(w) ? w.split(',').filter(Boolean) : [];
+const tokKind = t => t.slice(0, t.indexOf(':')), tokVal = t => t.slice(t.indexOf(':') + 1);
+const whoScope = () => IS_NAT() ? 'Japan' : 'Kanagawa';
+function whoIndex(d) {
+  const nats = d.nats.map((n, i) => ({i, en: n[0], ja: n[1], rg: n[2], tot: n[3], q: (n[0] + ' ' + n[4] + ' ' + n[1]).toLowerCase()}));
+  const sts = d.sts.map((s, i) => ({i, key: s[0], en: s[1], ja: s[2], g: s[3], tot: s[4], q: (s[1] + ' ' + s[2] + ' ' + s[0]).toLowerCase()}));
+  const byName = new Map(); nats.forEach(n => { byName.set(n.en.toLowerCase(), n); byName.set(n.ja, n); });
+  W.idx = {nats, sts, byName, stBy: new Map(sts.map(s => [s.key, s])),
+    regNats: Object.fromEntries(REGIONS.map(([k]) => [k, nats.filter(n => k === 'anglo' ? ANGLO.includes(n.en) : n.rg === k)]))};
+}
+function whoAdd(key, d) {
+  if (W.got.has(key)) return;
+  if (d.nats && !W.idx) { whoIndex(d); const n = normWho(S.who); if (n !== S.who) S.who = n; }
+  Object.assign(W.a, d.a); W.got.add(key); W.ver++; W.err = false;
+}
+function whoEnsure(pp) {
+  if (IS_NAT()) {
+    if (pp === undefined) pp = S.pref;
+    const ps = [jget('w/japan.json').then(d => whoAdd('japan', d))];
+    if (pp) ps.push(jget(`w/${pp}.json`).then(d => whoAdd(pp, d)));
+    return Promise.all(ps).catch(e => { W.err = true; throw e; });
+  }
+  if (!W.site) W.site = load('who14').then(d => whoAdd('14', d)).catch(e => { W.err = true; W.site = null; throw e; });
+  return W.site;
+}
+function whoMissing(pp) {
+  if (W.err) return false;
+  if (!W.idx) return true;
+  if (!IS_NAT()) return false;
+  if (pp === undefined) pp = S.pref;
+  return !!pp && !W.got.has(pp);
+}
+function normWho(v) {
+  const raw = (Array.isArray(v) ? v : String(v || '').split(',')).map(t => String(t).trim()).filter(Boolean), out = [];
+  for (const t of raw) {
+    if (BASES.includes(t)) { if (raw.length === 1) return t; continue; }
+    if (t === 'west') { out.push('reg:europe', 'reg:namerica', 'reg:oceania'); continue; }
+    const k = tokKind(t); let x = tokVal(t);
+    if (k === 'nat') { if (W.idx) { const n = W.idx.byName.get(x.toLowerCase()) || W.idx.byName.get(x); if (!n) continue; x = n.en; } else if (!x) continue; }
+    else if (k === 'reg') { if (!REGIONS.some(g => g[0] === x)) continue; }
+    else if (k === 'grp') { if (!GROUPS.some(g => g[0] === x)) continue; }
+    else if (k === 'st') { if (W.idx ? !W.idx.stBy.has(x) : !x) continue; }
+    else continue;
+    if (!out.includes(k + ':' + x)) out.push(k + ':' + x);
+  }
+  return out.length ? [...new Set(out)].join(',') : 'all';
+}
+function tokLabel(t) {
+  const k = tokKind(t), x = tokVal(t);
+  if (k === 'nat') return x;
+  if (k === 'reg') return (REGIONS.find(r => r[0] === x) || [0, x])[1];
+  if (k === 'grp') return (GROUPS.find(g => g[0] === x) || [0, x])[1];
+  const s = W.idx && W.idx.stBy.get(x); return s ? s.en : x;
+}
+const orList = a => a.length <= 2 ? a.join(' or ') : a.length === 3 ? `${a[0]}, ${a[1]} or ${a[2]}` : `${a.length} groups`;
+function whoLabel() {
+  if (S.who === 'all') return 'All foreign residents';
+  if (S.who === 'jp') return 'Japanese residents';
+  if (S.who === 'everyone') return 'Everyone (total population)';
+  const w = whoSel(), n = orList(w.nt.map(tokLabel)), v = orList(w.vt.map(tokLabel));
+  return w.nt.length && w.vt.length ? `${n}, ${v} status` : w.nt.length ? n : v;
+}
+// masks over nationality and status indexes; columns are the tokens of whichever side has two or more
+let WS = null;
+function tokMask(t) {
+  const I = W.idx, k = tokKind(t), x = tokVal(t);
+  if (k === 'nat' || k === 'reg') { const m = new Uint8Array(I.nats.length); (k === 'nat' ? [I.byName.get(x.toLowerCase())].filter(Boolean) : I.regNats[x] || []).forEach(n => m[n.i] = 1); return m; }
+  const m = new Uint8Array(I.sts.length); I.sts.forEach(s => { if (k === 'st' ? s.key === x : s.g === x) m[s.i] = 1; }); return m;
+}
+function whoSel() {
+  if (WS && WS.key === S.who && WS.ver === W.ver) return WS;
+  const toks = whoToks(), I = W.idx;
+  const nt = toks.filter(t => /^(nat|reg):/.test(t)), vt = toks.filter(t => /^(grp|st):/.test(t));
+  const or = ts => { if (!ts.length || !I) return null; const ms = ts.map(tokMask), m = new Uint8Array(ms[0].length); ms.forEach(x => x.forEach((v, i) => { if (v) m[i] = 1; })); return m; };
+  const nm = or(nt), sm = or(vt), by = nt.length >= 2 ? 'n' : vt.length >= 2 ? 'v' : null;
+  const cols = I && by ? (by === 'n' ? nt : vt).map(t => ({tok: t, label: tokLabel(t), nm: by === 'n' ? tokMask(t) : nm, sm: by === 'v' ? tokMask(t) : sm})) : [];
+  WS = {key: S.who, ver: W.ver, toks, nt, vt, nm, sm, cols, ok: !!I, memo: new Map(), tot: null};
+  return WS;
+}
+const akey = p => p.p || p.c;
+function sumCells(a, nm, sm) { let s = 0; for (let i = 0; i < a.length; i += 3) if ((!nm || nm[a[i]]) && (!sm || sm[a[i + 1]])) s += a[i + 2]; return s; }
+function selCount(p) {
+  const w = whoSel(); if (!w.ok) return null;
+  const k = akey(p); if (w.memo.has(k)) return w.memo.get(k);
+  const a = W.a[k], v = a ? sumCells(a, w.nm, w.sm) : null; w.memo.set(k, v); return v;
+}
+function colCount(p, col) { const a = W.a[akey(p)]; return a ? sumCells(a, col.nm, col.sm) : null; }
+// overlap: each group's share of its total across the map (Japan, or Kanagawa on the Kanagawa page) living here; the smallest
+const topKeys = () => IS_NAT() ? Object.keys(W.a).filter(k => k.length === 2) : Object.keys(W.a);
+function whoOverlap(p) {
+  const w = whoSel(); if (w.cols.length < 2) return null;
+  if (!w.tot) { const ks = topKeys(); w.tot = w.cols.map(c => ks.reduce((s, k) => s + sumCells(W.a[k], c.nm, c.sm), 0)); }
+  const k = 'o' + akey(p); if (w.memo.has(k)) return w.memo.get(k);
+  let m = Infinity;
+  for (let i = 0; i < w.cols.length; i++) { const c = colCount(p, w.cols[i]); if (c == null || !w.tot[i]) { m = null; break; } m = Math.min(m, c / w.tot[i] * 100); }
+  w.memo.set(k, m); return m;
+}
+// the whole country as one area, for the national summary card
+function natAll() { if (!W.a.all && W.got.has('japan')) W.a.all = topKeys().flatMap(k => W.a[k]); return {p: 'all', pop: D.japan.national.pop}; }
+const whoHas = t => whoToks().includes(t);
+const natTok = n => 'nat:' + (W.idx ? (W.idx.byName.get(n[3]) || W.idx.byName.get(String(n[0]).toLowerCase()) || {en: n[0]}).en : n[0]);
+async function setWho(v) {
+  const n = normWho(v);
+  if (n === S.who) { whoUi(); return; }
+  S.who = n;
+  if (isSel() && whoMissing()) { try { await whoEnsure(); } catch (e) {} }
+  refresh(); whoUrl();
+}
+window.setWho = v => setWho(v);
+const whoQS = () => S.who === 'all' ? '' : '?who=' + S.who.split(',').map(t => encodeURIComponent(t).replace(/%3A/gi, ':')).join(',');
+function whoUrl() {
+  if (IS_NAT()) { natUrl(); return; }
+  try { history.replaceState(history.state, '', location.pathname + whoQS() + location.hash); } catch (e) {}
+}
+try { const q = new URLSearchParams(location.search).get('who'); if (q) S.who = normWho(q); } catch (e) {}
+const say = t => { $('who-live').textContent = ''; setTimeout(() => { $('who-live').textContent = t; }, 30); };
+
+// chips and the three base populations
+function whoUi() {
+  document.querySelectorAll('[data-base]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.base === S.who)));
+  const w = whoSel();
+  const chip = t => `<button type="button" class="wchip" data-rm="${esc(t)}" aria-label="Remove ${esc(tokLabel(t))}"><span>${esc(tokLabel(t))}</span>${tokKind(t) === 'reg' ? '<small>region</small>' : ''}<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>`;
+  const row = (k, ts) => ts.length ? `<div class="chiprow"><span class="chipk">${k}</span>${ts.map(chip).join('')}</div>` : '';
+  $('who-chips').innerHTML = row('Nationality', w.nt) + row(w.nt.length ? 'and visa' : 'Visa', w.vt);
+  $('who-clear').hidden = !w.toks.length;
+  $('who-add').firstElementChild.textContent = w.toks.length ? 'Add or change groups' : 'Pick nationalities, regions or visas';
+  const rule = w.nt.length && w.vt.length ? 'People with one of these nationalities who also hold one of these statuses.' : w.toks.length > 1 ? 'Everyone in any of these groups, each person counted once.' : '';
+  $('who-rule').textContent = rule; $('who-rule').hidden = !rule;
+  if ($('who-dlg').open) pkSync();
+}
+$('who').addEventListener('click', e => {
+  if (e.target.closest('dialog')) return;
+  const b = e.target.closest('[data-base]'); if (b) { setWho(b.dataset.base); say(b.textContent + ' selected'); return; }
+  const r = e.target.closest('[data-rm]');
+  if (r) { const t = r.dataset.rm, rest = whoToks().filter(x => x !== t); setWho(rest.length ? rest : 'all').then(() => $('who-add').focus()); say(tokLabel(t) + ' removed'); }
+});
+$('who-clear').addEventListener('click', () => { setWho('all').then(() => $('who-add').focus()); say('Selection cleared. Showing all foreign residents.'); });
+
+// picker: searchable multi-select listbox; a popover on laptops, a bottom sheet on phones
+const PK = {act: -1, ids: []};
+const dlg = () => $('who-dlg');
+function pkOpen() {
+  const d = dlg(); if (d.open) return;
+  $('who-q').value = ''; PK.act = -1;
+  if (matchMedia('(max-width:900px)').matches) d.showModal(); else d.show();
+  $('who-add').setAttribute('aria-expanded', 'true');
+  pkRender();
+  if (!matchMedia('(pointer:coarse)').matches) $('who-q').focus(); else $('who-done').focus({preventScroll: true});
+  if (!W.idx && !W.err) whoEnsure().then(pkRender, pkRender);
+}
+function pkClose(refocus) {
+  const d = dlg(); if (!d.open) return;
+  d.close(); $('who-add').setAttribute('aria-expanded', 'false');
+  if (refocus) $('who-add').focus({preventScroll: true});
+}
+function pkScope() {
+  // counts follow the area on screen: Japan, a prefecture or a town
+  if (IS_NAT()) {
+    if (S.level === 'japan' || !S.pref) return {name: 'Japan', keys: topKeys()};
+    if (S.city && W.a[S.city] && S.level !== 'pref' && S.level !== 'region') return {name: short(D.muniByCode[S.city]), keys: [S.city]};
+    return {name: PP().en, keys: [S.pref]};
+  }
+  if (S.city && W.a[S.city]) return {name: short(muniP(S.city)), keys: [S.city]};
+  return {name: 'Kanagawa', keys: topKeys()};
+}
+function pkItems() {
+  const I = W.idx, w = whoSel(), sc0 = pkScope(), nc = new Float64Array(I.nats.length), stc = new Float64Array(I.sts.length);
+  // faceted: nationality counts respect the chosen statuses and the other way round
+  for (const k of sc0.keys) { const a = W.a[k]; if (!a) continue; for (let i = 0; i < a.length; i += 3) { if (!w.sm || w.sm[a[i + 1]]) nc[a[i]] += a[i + 2]; if (!w.nm || w.nm[a[i]]) stc[a[i + 1]] += a[i + 2]; } }
+  const regs = REGIONS.map(([k, l, q]) => {
+    const m = I.regNats[k].slice().sort((a, b) => nc[b.i] - nc[a.i] || b.tot - a.tot);
+    return {tok: 'reg:' + k, name: l, n: m.reduce((s, x) => s + nc[x.i], 0), q: l.toLowerCase() + ' ' + q, mem: m.slice(0, 4).map(x => x.en).join(', ') + (m.length > 4 ? ` and ${m.length - 4} more` : '')};
+  });
+  const nats = I.nats.map(x => ({tok: 'nat:' + x.en, name: x.en, ja: x.ja, n: nc[x.i], q: x.q, tot: x.tot})).sort((a, b) => b.n - a.n || b.tot - a.tot);
+  const grps = GROUPS.map(([k, l]) => ({tok: 'grp:' + k, name: l, n: I.sts.reduce((s, x) => s + (x.g === k ? stc[x.i] : 0), 0), q: l.toLowerCase()}));
+  const sts = I.sts.map(x => ({tok: 'st:' + x.key, name: x.en, ja: x.ja, n: stc[x.i], q: x.q, tot: x.tot})).sort((a, b) => b.n - a.n || b.tot - a.tot);
+  return {scope: sc0.name, sections: [['r', 'Regions, by nationality', regs], ['n', 'Nationalities', nats], ['g', 'Visa status groups', grps], ['s', 'Visa statuses', sts]]};
+}
+function pkRender() {
+  const list = $('who-list'), q = $('who-q').value.trim().toLowerCase();
+  PK.ids = []; PK.act = -1; $('who-q').removeAttribute('aria-activedescendant');
+  if (!W.idx) {
+    $('who-scope').textContent = '';
+    list.innerHTML = W.err ? '<div class="pk-empty">The list of groups could not be loaded. <button type="button" class="txtbtn" id="who-retry">Try again</button></div>' : '<div class="pk-empty">Loading nationalities and visa statuses…</div>';
+    return;
+  }
+  const {scope, sections} = pkItems(), w = whoSel();
+  $('who-scope').textContent = `Counts for ${scope}, ISA ${ISA_DATE}${w.vt.length && w.nt.length ? ', within your other picks' : w.vt.length ? ', nationalities within the chosen statuses' : w.nt.length ? ', statuses within the chosen nationalities' : ''}.`;
+  const hit = it => !q || it.q.includes(q) || it.name.toLowerCase().includes(q);
+  const rank = it => !q ? 0 : it.name.toLowerCase().startsWith(q) || (it.ja || '').startsWith(q) ? 0 : 1;
+  let html = '';
+  for (const [id, title, items] of sections) {
+    const xs = items.filter(hit).sort((a, b) => rank(a) - rank(b)); if (!xs.length) continue;
+    html += `<div role="group" aria-labelledby="wg-${id}"><div class="pk-h" id="wg-${id}" aria-hidden="true">${title}</div>` + xs.map(it => {
+      const oid = 'wo-' + PK.ids.length; PK.ids.push(it.tok);
+      return `<div role="option" id="${oid}" class="opt" data-tok="${esc(it.tok)}" aria-selected="${whoHas(it.tok)}"><span class="ck" aria-hidden="true"></span><span class="nm">${esc(it.name)}${it.ja ? `<small lang="ja">${esc(it.ja)}</small>` : ''}${it.mem ? `<span class="mem">${esc(it.mem)}</span>` : ''}</span><span class="ct">${fmt(it.n)}</span></div>`;
+    }).join('') + '</div>';
+  }
+  list.innerHTML = html || `<div class="pk-empty">No nationality, region or visa status matches “${esc($('who-q').value.trim())}”.</div>`;
+  if (q && PK.ids.length) pkMove(0, 0);
+}
+function pkSync() {
+  if (!W.idx) return pkRender();
+  const n = new Map(); pkItems().sections.forEach(s => s[2].forEach(it => n.set(it.tok, it.n)));
+  $('who-list').querySelectorAll('[role=option]').forEach(o => { o.setAttribute('aria-selected', String(whoHas(o.dataset.tok))); o.querySelector('.ct').textContent = fmt(n.get(o.dataset.tok)); });
+}
+function pkMove(d, to) {
+  if (!PK.ids.length) return;
+  const prev = PK.act >= 0 && $('wo-' + PK.act); if (prev) prev.classList.remove('active');
+  PK.act = to != null ? to : PK.act < 0 ? (d > 0 ? 0 : PK.ids.length - 1) : Math.max(0, Math.min(PK.ids.length - 1, PK.act + d));
+  const el = $('wo-' + PK.act); el.classList.add('active'); el.scrollIntoView({block: 'nearest'});
+  $('who-q').setAttribute('aria-activedescendant', el.id);
+}
+function pkToggle(t) {
+  const ts = whoToks(), on = ts.includes(t);
+  setWho(on ? (ts.filter(x => x !== t).length ? ts.filter(x => x !== t) : 'all') : [...ts, t]);
+  say(`${tokLabel(t)} ${on ? 'removed' : 'added'}`);
+}
+$('who-add').addEventListener('click', () => dlg().open ? pkClose(true) : pkOpen());
+$('who-done').addEventListener('click', () => pkClose(true));
+$('who-none').addEventListener('click', () => { setWho('all'); say('Selection cleared. Showing all foreign residents.'); });
+$('who-q').addEventListener('input', pkRender);
+$('who-q').addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); pkMove(e.key === 'ArrowDown' ? 1 : -1); }
+  else if (e.key === 'Home' && e.ctrlKey || e.key === 'End' && e.ctrlKey) { e.preventDefault(); pkMove(0, e.key === 'Home' ? 0 : PK.ids.length - 1); }
+  else if (e.key === 'Enter') { e.preventDefault(); if (PK.act >= 0) pkToggle(PK.ids[PK.act]); }
+  else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (e.target.value) { e.target.value = ''; pkRender(); } else pkClose(true); }
+});
+$('who-list').addEventListener('click', e => {
+  const o = e.target.closest('[role=option]'); if (!o) return;
+  const i = +o.id.slice(3); pkMove(0, i); pkToggle(o.dataset.tok);
+});
+dlg().addEventListener('click', e => {
+  if (e.target.id === 'who-retry') { W.err = false; pkRender(); whoEnsure().then(pkRender, pkRender); return; }
+  if (e.target === dlg()) pkClose(true); // the backdrop of the phone sheet
+});
+dlg().addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); pkClose(true); } });
+dlg().addEventListener('cancel', e => { e.preventDefault(); pkClose(true); });
+dlg().addEventListener('focusout', e => { if (!dlg().matches(':modal') && e.relatedTarget && !dlg().contains(e.relatedTarget) && e.relatedTarget !== $('who-add')) pkClose(false); });
+document.addEventListener('pointerdown', e => { const d = dlg(); if (d.open && !d.matches(':modal') && !d.contains(e.target) && !$('who-add').contains(e.target)) pkClose(false); });
+
+// panel pieces for a selection
+function whoHere(p, where, small) {
+  if (!isSel()) return '';
+  const w = whoSel(), c = whoCount(p);
+  let h = `<div class="sel-card"><p><b>${esc(whoLabel())}</b>: ${fmt(c)} in ${esc(where)} (${c != null && p.pop ? (c && c / p.pop * 100 < 0.01 ? 'under 0.01%' : pct(c / p.pop * 100, 2)) : '–'} of residents, ISA ${ISA_DATE}).</p>`;
+  if (w.cols.length >= 2) { const vs = w.cols.map(col => colCount(p, col)); h += bars(w.cols.map((col, i) => ({label: col.label, v: vs[i], txt: fmt(vs[i])})), Math.max(1, ...vs.map(v => v || 0))); }
+  if (small) h += '<p class="note">Nationality and visa status are published per town only, so the neighbourhood blocks show all foreign residents.</p>';
+  return h + '</div>';
+}
+function whoCompare(list, head, nameOf, goOf) {
+  const w = whoSel(); if (w.cols.length < 2) return '';
+  const cols = w.cols.slice(0, 4), ov = S.metric === 'overlap';
+  const rows = list.map(p => ({p, t: whoCount(p), c: cols.map(c => colCount(p, c)), o: ov ? whoOverlap(p) : null})).filter(r => r.t != null)
+    .sort((a, b) => ov ? (b.o ?? -1) - (a.o ?? -1) : b.t - a.t).slice(0, 10);
+  if (!rows.length) return '';
+  return `<h2>Compare the groups</h2><div class="cmp-wrap" role="region" aria-label="Groups compared by ${esc(head.toLowerCase())}" tabindex="0"><table class="t cmp"><thead><tr><th scope="col">${esc(head)}</th>`
+    + cols.map(c => `<th scope="col" class="n" title="${esc(c.label)}">${esc(c.label)}</th>`).join('') + `<th scope="col" class="n">${ov ? 'Overlap' : 'Combined'}</th></tr></thead><tbody>`
+    + rows.map(r => `<tr><th scope="row"><button type="button" data-go="${esc(goOf(r.p))}">${esc(nameOf(r.p))}</button></th>${r.c.map(v => `<td class="n">${fmt(v)}</td>`).join('')}<td class="n">${ov ? pct(r.o, 2) : fmt(r.t)}</td></tr>`).join('')
+    + '</tbody></table></div>'
+    + `<p class="note">${ov ? `Overlap: each group's share of its ${whoScope()} total living here, the smaller one; high only where every group is present.` : 'Combined counts each person once, so it can be less than the columns added up when groups overlap, such as a region and a nationality in it.'} Top ${rows.length} by ${ov ? 'overlap' : 'combined count'}${w.cols.length > 4 ? ', first 4 groups shown' : ''}. ISA, ${ISA_DATE}.</p>`;
+}
+
+// ---------- values ----------
+function whoCount(p) {
+  if (S.who === 'all') return p.for;
+  if (S.who === 'jp') return jpOf(p);
+  if (S.who === 'everyone') return p.pop;
+  return selCount(p);
+}
+function muniVal(p, m = S.metric) {
+  const c = whoCount(p); if (c == null) return null;
+  if (m === 'count') return c;
+  if (m === 'overlap') return whoOverlap(p);
+  if (m === 'density') return p.area ? c / p.area : null;
+  if (m === 'growth') { const t = p.trend; return S.who === 'all' && t['2021'] ? (t['2026'] / t['2021'] - 1) * 100 : null; }
+  return p.pop ? c / p.pop * 100 : null;
+}
+const smallMetric = () => S.metric === 'growth' || S.metric === 'overlap' ? 'share' : S.metric;
+function smallVal(p, m = smallMetric()) {
+  if (p.pop == null) return null;
+  const n = S.who === 'jp' ? jpOf(p) : S.who === 'everyone' ? p.pop : p.for;
+  if (n == null || isNaN(n)) return null;
+  if (m === 'count') return n;
+  if (m === 'density') { const a = p.garea || p.area; return a ? n / a : null; }
+  return p.pop ? n / p.pop * 100 : null;
+}
+const hzIdx = k => HZ_KEYS.indexOf(k);
+function hzVal(kind, p, k = S.hz) {
+  const t = D.hazard[kind], id = kind === 'm' ? p.c : kind === 'o' ? p.o : p.k;
+  const r = t && t[id]; return r ? r[hzIdx(k)] : null;
+}
+// one value function for every lens and level: kind is m (municipality), o (neighbourhood), k (chome)
+function val(kind, p) {
+  if (S.lens === 'haz') return hzVal(kind, p);
+  if (S.lens === 'home') return homeVal(kind, p);
+  if (S.lens === 'life') return kind === 'p' ? lifeVal(p.p, true) : (kind === 'o' || kind === 'k') && nbOn() ? nbVal(kind, p) : lifeVal(p.c);
+  return kind === 'm' ? muniVal(p) : smallVal(p);
+}
+function fmtVal(v, kind) {
+  if (v == null) return '–';
+  if (S.lens === 'haz') return pct(v, v < 10 ? 1 : 0);
+  if (S.lens === 'home') return homeFmt(v);
+  if (S.lens === 'life') return lifeFmt(v);
+  const m = kind === 'm' ? S.metric : smallMetric();
+  return m === 'count' ? fmt(v) : m === 'density' ? fmt(v) + '/km²' : m === 'growth' ? (v >= 0 ? '+' : '') + pct(v, 0) : pct(v, v < 1 ? 2 : 1);
+}
+function measureName(kind) {
+  if (S.lens === 'haz') return HZ_SHORT[S.hz];
+  if (S.lens === 'home') return homeName();
+  if (S.lens === 'life') return lifeInd().label.toLowerCase();
+  const m = kind === 'm' ? S.metric : smallMetric(), n = whoNoun();
+  const nn = kind === 'o' || kind === 'k' ? whoNoun(kind) : n;
+  return ({share: S.who === 'jp' ? 'Japanese share of residents' : 'share of residents', count: nn, density: nn + ' per km²', growth: 'growth 2021 to 2026', overlap: `overlap: smaller share of each group's ${whoScope()} total`})[m];
+}
+// life: official per-town statistics (schools, clinics, childcare, income, age, life expectancy) from e-Stat
+const LF = {data: null, p: null};
+// 2025 Census neighbourhood profiles, loaded per town
+const NB_COLS = ['pop', 'avgAge', 'kids', 'old', 'hh', 'alone', 'pph', 'famKids', 'own', 'privRent', 'detached', 'tall'];
+const NB_MEASURES = ['avgAge', 'kids', 'old', 'alone', 'famKids', 'own', 'detached', 'tall'];
+const NB = {}, NBP = {};
+const nbOn = () => S.lens === 'life' && NB_MEASURES.includes(S.life);
+function nbEnsure(city) {
+  if (!city || NB[city] || NBP[city]) return NBP[city] || Promise.resolve(NB[city]);
+  const nat = typeof NAT !== 'undefined' && NAT;
+  NBP[city] = (nat ? jget(`n/${city}.json`) : load('nb14').then(d => d[city] || {o: {}, k: {}}))
+    .then(d => { NB[city] = d || {o: {}, k: {}}; return NB[city]; }).catch(() => { NB[city] = {o: {}, k: {}}; return NB[city]; });
+  return NBP[city];
+}
+function nbRow(kind, p) { const c = p.c || String(p.o || p.k || '').slice(0, 5), d = NB[c]; if (!d) { nbEnsure(c).then(() => refresh()); return null; } return d[kind][kind === 'o' ? p.o : p.k] || null; }
+window.SLM_NB = {ensure: c => nbEnsure(c), cols: NB_COLS};
+function nbVal(kind, p, k = S.life) { const r = nbRow(kind, p); return r ? r[NB_COLS.indexOf(k)] : null; }
+function lifeEnsure() { return LF.p || (LF.p = load('life').then(d => { LF.data = d; })); }
+const lifeInd = (k = S.life) => (LF.data ? LF.data.ind.find(x => x.k === k) : null) || {k, label: 'Life', unit: '', dp: 1};
+function lifeRow(code, pref) { if (!LF.data || code == null) return null; return pref ? LF.data.p[code] : LF.data.m[code]; }
+function lifeVal(code, pref, k = S.life) { const r = lifeRow(code, pref); return r ? r[LF.data.cols.indexOf(k)] : null; }
+function lifeFmt(v, k = S.life) {
+  if (v == null) return '–';
+  const i = lifeInd(k);
+  return i.unit === 'yen a year' ? yen(v) : i.unit === '%' ? pct(v, i.dp) : i.unit === 'years' ? v.toFixed(1) + ' yrs' : i.unit === 'schools' ? fmt(v) : (+v).toFixed(i.dp);
+}
+function lifeSrc() {
+  if (!LF.data) return 'e-Stat';
+  if (NB_MEASURES.includes(S.life) && LF.data.census2025) return '2025 Census (1 Oct 2025)' + (S.level === 'oaza' || S.level === 'chome' || (S.level === 'city') ? ', by neighbourhood' : '');
+  const y = {inc: 'C120110', clin: 'I5102', hosp: 'I5101', dent: 'I5103', nurs: 'J250302', ppt: 'E2501', kids: 'A1301', old: 'A1303', lifeF: 'I1102', lifeM: 'I1101'}[S.life];
+  return `e-Stat municipal statistics, ${LF.data.years[y]}${S.life === 'inc' ? ' (taxable income)' : ''}${S.level !== 'pref' && S.level !== 'japan' ? '; town level' : ''}`;
+}
+const LIFE_NOTE = {inc: 'Taxable income divided by people paying resident income tax, 2024 tax records. It is a per-taxpayer figure, not household income.',
+  clin: 'General clinics (一般診療所), 2023 survey, per 10,000 residents (2020 Census).', hosp: 'Hospitals of 20+ beds, 2023 survey, per 100,000 residents.',
+  dent: 'Dental clinics, 2023 survey, per 10,000 residents.', nurs: 'Licensed nurseries and similar childcare (保育所等), 2023, per 10,000 children under 15 (2020 Census).',
+  ppt: 'Elementary pupils divided by teachers, 2024 School Basic Survey. Lower means smaller classes.', kids: 'Share of residents under 15, 2025 Census.',
+  old: 'Share of residents 65 and over, 2025 Census.', avgAge: 'Average age of residents, 2025 Census.',
+  alone: 'One-person households as a share of all households, 2025 Census.', famKids: 'Households of a couple with children, 2025 Census.',
+  own: 'Households living in a home they own, 2025 Census.', detached: 'Households living in a detached house, 2025 Census.', tall: 'Households in apartment buildings of 11 floors or more, 2025 Census.', lifeF: 'Life expectancy at birth, women, 2020 municipal life tables.', lifeM: 'Life expectancy at birth, men, 2020 municipal life tables.'};
+const lifeWait = () => { $('title').textContent = 'Life'; $('lede').textContent = 'Loading town statistics…'; return ''; };
+function lifeTable(code, prefCode, prefName) {
+  const rows = LF.data.ind.map(i => `<tr${i.k === S.life ? ' style="font-weight:700"' : ''}><td>${esc(i.label)}</td><td class="n">${lifeFmt(lifeVal(code, false, i.k), i.k)}</td><td class="n">${lifeFmt(lifeVal(prefCode, true, i.k), i.k)}</td><td class="n">${lifeFmt(LF.data.j[LF.data.cols.indexOf(i.k)], i.k)}</td></tr>`).join('');
+  return `<table class="t life-t"><thead><tr><th></th><th class="n">Here</th><th class="n">${esc(prefName)}</th><th class="n">Japan</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+function lifeRank(units, label, go) {
+  const isP = p => !p.pp && p.p != null, rows = units.map(p => ({p, v: isP(p) ? lifeVal(p.p, true) : lifeVal(p.c)})).filter(r => r.v != null).sort((a, b) => b.v - a.v);
+  if (!rows.length) return '';
+  // tax records are per city, so a designated city's wards all carry one income figure: show the city once
+  if (S.life === 'inc') { const seen = new Set(); for (let i = rows.length - 1; i >= 0; i--) { const r = rows[i], lr = !isP(r.p) && lifeRow(r.p.c); if (lr && lr[lr.length - 1]) { const city = short(r.p).replace(/ \S+ Ward$/, ''); if (seen.has(city)) rows.splice(i, 1); else { seen.add(city); r.city = city + ' (city-wide)'; } } } rows.sort((a, b) => b.v - a.v); }
+  const top = rows.slice(0, 15), bot = rows.length > 30 ? rows.slice(-10).reverse() : [];
+  const mx = rows[0].v;
+  return `<h2>${esc(label)}: highest${rows.length > 15 ? ', top 15 of ' + rows.length : ''}</h2>` + bars(top.map(r => ({label: isP(r.p) ? r.p.en : r.city || short(r.p), v: r.v, txt: lifeFmt(r.v), go: go(r.p)})), mx)
+    + (bot.length ? `<h2>Lowest</h2>` + bars(bot.map(r => ({label: isP(r.p) ? r.p.en : r.city || short(r.p), v: r.v, txt: lifeFmt(r.v), go: go(r.p)})), mx) : '');
+}
+function lifePref() {
+  if (!LF.data) return lifeWait();
+  const i = lifeInd(), units = D.munis.features.map(f => f.properties).filter(p => typeof SHONAN === 'undefined' || !S.region || SHONAN.includes(p.c));
+  $('title').textContent = `${i.label}: Kanagawa ${lifeFmt(lifeVal('14', true))}, Japan ${lifeFmt(LF.data.j[LF.data.cols.indexOf(S.life)])}`;
+  $('lede').textContent = 'Official statistics for every town. Pick a measure above; click a town for its full profile.';
+  return lifeRank(units, i.label, p => 'c:' + p.c) + `<p class="note">${esc(LIFE_NOTE[S.life] || '')} Source: ${esc(LF.data.source)}.</p>`;
+}
+function nbProfile(cp, op, chp) {
+  const d = NB[cp.c]; if (!d) { nbEnsure(cp.c).then(() => refresh()); return '<p class="note">Loading neighbourhood profile…</p>'; }
+  const r = chp ? d.k[chp.k] || (op && d.o[op.o]) : op ? d.o[op.o] : null; if (!r) return `<p class="note">The 2025 Census publishes no profile for ${esc(chp ? chp.ja : op.ja)} (too few households, or merged into a neighbour).</p>`;
+  const name = chp && d.k[chp.k] ? chp.ja : op.ja, g = k => r[NB_COLS.indexOf(k)], t = k => lifeVal(cp.c, false, k);
+  const line = (label, k, f) => `<tr${k === S.life ? ' style="font-weight:700"' : ''}><td>${label}</td><td class="n">${f(g(k))}</td><td class="n">${f(t(k))}</td></tr>`;
+  const P = v => v == null ? '–' : pct(v, 1), Y = v => v == null ? '–' : (+v).toFixed(1);
+  return `<h2>${esc(name)} at a glance (2025 Census)</h2><div class="figs"><div class="fig"><b>${fmt(g('pop'))}</b><small>residents</small></div><div class="fig"><b>${Y(g('avgAge'))}</b><small>average age</small></div><div class="fig"><b>${g('pph') != null ? g('pph').toFixed(2) : '–'}</b><small>people per household</small></div></div>`
+    + `<table class="t life-t"><thead><tr><th></th><th class="n">Here</th><th class="n">${esc(short(cp))}</th></tr></thead><tbody>`
+    + line('Children under 15', 'kids', P) + line('Aged 65 and over', 'old', P) + line('Couples with children (households)', 'famKids', P) + line('Living alone (households)', 'alone', P)
+    + line('Homeowners', 'own', P) + `<tr><td>Private renters</td><td class="n">${P(g('privRent'))}</td><td class="n">–</td></tr>` + line('Detached houses', 'detached', P) + line('High-rise flats, 11+ floors', 'tall', P)
+    + `</tbody></table><p class="note">令和7年国勢調査 小地域集計 (1 Oct 2025), tables 3, 5-2, 6-1, 7-1 and 8-1. Household shares are of private households.</p>`;
+}
+function nbRank(cp) {
+  if (!nbOn()) return '';
+  const d = NB[cp.c]; if (!d) { nbEnsure(cp.c).then(() => refresh()); return ''; }
+  const name = o => (D.oazaByCode && D.oazaByCode[o] && D.oazaByCode[o].ja) || null;
+  const rows = Object.entries(d.o).map(([o, r]) => ({o, n: name(o), v: r[NB_COLS.indexOf(S.life)], pop: r[0]})).filter(x => x.n && x.v != null && x.pop >= 200).sort((a, b) => b.v - a.v);
+  if (rows.length < 4) return '';
+  const f = v => S.life === 'avgAge' ? v.toFixed(1) + ' yrs' : pct(v, 1), mx = rows[0].v;
+  return `<h2>Neighbourhoods by ${esc(lifeInd().label.toLowerCase())}</h2>` + bars(rows.slice(0, 10).map(x => ({label: x.n, v: x.v, txt: f(x.v), go: 'o:' + x.o})), mx)
+    + `<h2>Lowest</h2>` + bars(rows.slice(-8).reverse().map(x => ({label: x.n, v: x.v, txt: f(x.v), go: 'o:' + x.o})), mx)
+    + `<p class="note">2025 Census, neighbourhoods with 200 or more residents.</p>`;
+}
+function lifeCity(cp, op, chp) {
+  if (!LF.data) return lifeWait();
+  if ((S.level === 'oaza' || S.level === 'chome') && op) {
+    $('title').textContent = `${chp ? chp.ja : op.ja}: life`;
+    $('lede').textContent = `${short(cp)}. Neighbourhood figures from the 2025 Census; town figures below.`;
+    return nbProfile(cp, op, S.level === 'chome' ? chp : null) + `<h2>${esc(short(cp))}</h2>` + lifeTable(cp.c, cp.c.slice(0, 2), typeof NAT !== 'undefined' && NAT && D.prefP ? D.prefP[cp.c.slice(0, 2)].en : 'Kanagawa')
+      + `<p><button class="row" data-go="c:${esc(cp.c)}" style="display:block;color:var(--acc)">← All of ${esc(short(cp))}</button></p>`;
+  }
+  const pc = cp.c.slice(0, 2), pn = typeof NAT !== 'undefined' && NAT && D.prefP ? D.prefP[pc].en : 'Kanagawa', r = lifeRow(cp.c);
+  const v = lifeVal(cp.c), i = lifeInd();
+  $('title').textContent = r ? `${short(cp)}: ${i.label.toLowerCase()} ${lifeFmt(v)}` : `${short(cp)}: no statistics`;
+  if (!r) return '<p class="note">e-Stat publishes no municipal statistics for this town.</p>';
+  const peers = (typeof NAT !== 'undefined' && NAT ? D.munis.features.filter(f => f.properties.pp === pc) : D.munis.features).map(f => f.properties.c);
+  const ranked = peers.map(c => [c, lifeVal(c)]).filter(x => x[1] != null).sort((a, b) => b[1] - a[1]), pos = ranked.findIndex(x => x[0] === cp.c) + 1;
+  $('lede').textContent = `${cp.ja}. ${pos ? `${pos} of ${ranked.length} towns in ${pn}, highest first.` : ''} ${nbOn() ? 'The map shows each neighbourhood (2025 Census).' : 'Neighbourhoods share their town\'s figures.'}`;
+  const f = k => lifeFmt(lifeVal(cp.c, false, k), k);
+  return `<div class="figs"><div class="fig"><b>${f('inc')}</b><small>income per taxpayer</small></div><div class="fig"><b>${f('clin')}</b><small>clinics per 10k people</small></div><div class="fig"><b>${f('schools')}</b><small>elementary and junior high schools</small></div></div>`
+    + lifeTable(cp.c, pc, pn)
+    + nbRank(cp)
+    + (r[r.length - 1] ? `<p class="note">Income is the figure for the whole city; tax records are not split by ward.</p>` : '')
+    + `<p class="note">${esc(LIFE_NOTE[S.life] || '')}</p><p class="note">Sources: ${esc(LF.data.source)}. Years: income and schools 2024, clinics and childcare 2023, age, households and housing 2025 Census, life expectancy 2020.</p>`;
+}
+
+// housing is wired in when data/housing.json exists
+const H = {data: null, cache: null};
+// Japanese: 万円 and 億円, the way prices are written in Japan
+const yenJa = v => { const r = (x, d) => (x >= 100 ? Math.round(x) : +x.toFixed(d)).toLocaleString('ja-JP'); return v >= 1e8 ? r(v / 1e8, 2) + '億円' : v >= 1e4 ? r(v / 1e4, 1) + '万円' : Math.round(v).toLocaleString('ja-JP') + '円'; };
+const yen = v => v != null && typeof __JA !== 'undefined' && __JA ? yenJa(v) : v == null ? '–' : v >= 1e8 ? '¥' + Math.round(v / 1e6) + 'M' : v >= 1e6 ? '¥' + (v / 1e6).toFixed(1) + 'M' : v >= 1e4 ? '¥' + Math.round(v / 1e3) + 'k' : '¥' + fmt(v);
+const rng = (lo, hi) => { if (lo == null) return '–'; if (typeof __JA !== 'undefined' && __JA) return `${yenJa(lo)}〜${yenJa(hi)}`; const [d, u] = hi >= 1e6 ? [1e6, 'M'] : [1e3, 'k'], f = x => (x / d >= 10 ? Math.round(x / d) : +(x / d).toFixed(1)); return `¥${f(lo)}–${f(hi)}${u}`; };
+const median = a => { if (!a.length) return null; const v = [...a].sort((x, y) => x - y), m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
+const quant = (a, q) => { const v = [...a].sort((x, y) => x - y); return v.length ? v[Math.min(v.length - 1, Math.floor(q * (v.length - 1) + 0.5))] : null; };
+const MIN_N = {m: 5, o: 3};
+function layGroup(l) { const m = /^(\d)/.exec(l || ''); return m ? Math.min(4, +m[1]) : null; }
+function layOk(l) {
+  const f = S.home.lay; if (f === 'any') return true;
+  if (f === 'x2LDK') return l === '2LDK';
+  return layGroup(l) === +f;
+}
+function buyFilterKey() { const h = S.home; return [h.type, h.lay, h.amin, h.amax, h.built, h.period, h.unit, h.stat].join('|'); }
+// one pass over the sales rows per filter change; groups by municipality and neighbourhood
+function buyStats() {
+  const key = buyFilterKey(); if (H.cache && H.cache.key === key) return H.cache;
+  const d = H.data, dc = d.dicts, h = S.home, per = h.unit === 'm2';
+  const amin = +h.amin || 0, amax = +h.amax || Infinity, built = +h.built, pmin = dc.period.length - +h.period;
+  const ti = dc.type.indexOf(h.type), byC = {}, byO = {}, recent = {}, yC = {}, yO = {}, yAll = {};
+  const yr = dc.period.map(q => +q.slice(0, 4));
+  const push = (m, k, y, v) => { const a = m[k] = m[k] || {}; (a[y] = a[y] || []).push(v); };
+  for (const r of d.sales.rows) {
+    if (r[2] !== ti || r[7] < pmin) continue;
+    const area = r[4], lay = r[5] == null ? null : dc.layout[r[5]];
+    if (h.type !== 'land') { if (!layOk(lay)) continue; if (built && !(r[6] >= built)) continue; }
+    if ((amin || amax < Infinity) && (area == null || area < amin || area > amax)) continue;
+    const v = per ? (area ? r[3] / area : null) : r[3]; if (v == null) continue;
+    const c = dc.c[r[0]];
+    (byC[c] = byC[c] || []).push(v);
+    push(yC, c, yr[r[7]], v); if (SHONAN.includes(c)) push(yAll, 'all', yr[r[7]], v); if (r[1]) push(yO, r[1], yr[r[7]], v);
+    if (r[1]) { (byO[r[1]] = byO[r[1]] || []).push(v); (recent[r[1]] = recent[r[1]] || []).push(r); }
+  }
+  const out = {key, m: {}, o: {}, recent, agg: {}, yC, yO, yAll: yAll.all || {}};
+  const sum5 = a => { const med = median(a), mean = a.reduce((x, y) => x + y, 0) / a.length, max = Math.max(...a), min = Math.min(...a);
+    return {v: h.stat === 'mean' ? mean : h.stat === 'max' ? max : med, med, mean, max, min, n: a.length, lo: quant(a, 0.25), hi: quant(a, 0.75)}; };
+  for (const [c, a] of Object.entries(byC)) out.m[c] = sum5(a);
+  for (const [o, a] of Object.entries(byO)) out.o[o] = sum5(a);
+  // the rest of Kanagawa only comes pre-aggregated (sums, all five years pooled), so it gives an average, not a median
+  const acc = {};
+  for (const r of d.salesAgg.rows) {
+    if (r[1] !== ti) continue;
+    const lay = r[2] == null ? null : dc.layout[r[2]];
+    if (h.type !== 'land') { if (!layOk(lay)) continue; if (built && !(r[4] != null && r[4] + 9 >= built)) continue; }
+    if ((amin || amax < Infinity) && (r[3] == null || r[3] + 10 <= amin || r[3] > amax)) continue;
+    const c = dc.c[r[0]], a = acc[c] = acc[c] || {n: 0, sp: 0, sa: 0, na: 0, spa: 0};
+    a.n += r[5]; a.sp += r[6]; if (r[8]) { a.sa += r[7]; a.na += r[8]; a.spa += r[6] / r[5] * r[8]; }
+  }
+  for (const [c, a] of Object.entries(acc)) if (!out.m[c] && a.n) out.agg[c] = {v: per ? (a.sa ? a.spa / a.sa : null) : a.sp / a.n, n: a.n, mean: true};
+  return H.cache = out;
+}
+function rentRow(c, layout = S.home.rl) {
+  const h = S.home; const r = H.data.rentMarket.rows.find(x => x[0] === c && x[1] === h.rb && x[2] === +h.walk && x[3] === +h.age && x[4] === layout);
+  return r ? r[5] : null;
+}
+const rentCities = () => new Set(H.data.rentMarket.rows.map(r => r[0]));
+function officialRent(c) {
+  // stock average from the 2023 Housing and Land Survey: private rentals with 3 living rooms (2LDK/2DK) where published, else all rentals
+  const rows = H.data.rent.rows.filter(r => r[0] === c && r[4] != null);
+  const pick = (t, k) => rows.find(r => r[1] === t && r[2] === k);
+  const r = pick('private', '3') || pick('all', '3') || pick('private', 'all') || pick('all', 'all');
+  return r ? {v: r[4], tenure: r[1], rooms: r[2], perM2: (pick('private', 'all') || pick('all', 'all') || [])[7]} : null;
+}
+function homeInfo(kind, p) {
+  if (!H.data) return null;
+  if (S.home.mode === 'rent') { if (kind !== 'm') return null; const v = rentRow(p.c); return v == null ? null : {v, n: null}; }
+  const st = buyStats();
+  if (kind === 'm') return st.m[p.c] || st.agg[p.c] || null;
+  const o = st.o[kind === 'o' ? p.o : p.o];
+  return o && o.n >= MIN_N.o ? o : null;
+}
+let homeVal = (kind, p) => { const i = homeInfo(kind, p); return i ? i.v : null; };
+let homeFmt = v => S.home.mode === 'rent' ? yen(v) + '/mo' : S.home.unit === 'm2' ? yen(v) + '/m²' : yen(v);
+const typeName = () => ({condo: 'condos', house: 'houses', land: 'land'})[S.home.type];
+const layName = () => S.home.type === 'land' ? '' : ({any: '', 1: '1-room ', 2: '2-room ', x2LDK: '2LDK ', 3: '3-room ', 4: '4+ room '})[S.home.lay];
+let homeName = () => S.home.mode === 'rent' ? `rent, ${S.home.rl} ${S.home.rb === 'mansion' ? 'condo-type' : 'low-rise'}` : `${{median: 'median', mean: 'average', max: 'highest'}[S.home.stat] || 'median'} ${S.home.unit === 'm2' ? 'price per m²' : 'price'}, ${layName()}${typeName()}`;
+
+function ramp(t, lens = S.lens) {
+  const R = RAMPS[lens]; t = Math.max(0, Math.min(1, t)); const x = t * (R.length - 1), i = Math.min(Math.floor(x), R.length - 2), f = x - i;
+  return [0,1,2].map(k => Math.round(R[i][k] + (R[i+1][k] - R[i][k]) * f));
+}
+function scaleOf(vals) {
+  const v = vals.filter(x => x != null && isFinite(x)).sort((a, b) => a - b);
+  if (!v.length) return {lo: 0, hi: 1};
+  // Japanese share sits near 97-99% everywhere, so stretch the ramp over the range that actually occurs
+  const lo = S.lens === 'res' && S.metric === 'growth' ? v[0] : S.lens === 'home' || S.lens === 'life' || (S.lens === 'res' && S.who === 'jp' && S.metric === 'share') ? v[Math.floor((v.length - 1) * 0.04)] : 0;
+  return {lo, hi: v[Math.floor((v.length - 1) * 0.96)] || v[v.length - 1] || 1};
+}
+const norm = (v, s) => Math.max(0, Math.min(1.15, (v - s.lo) / (s.hi - s.lo || 1)));
+const mute = (c, k = 0.6) => c.map((x, i) => Math.round(x * (1 - k) + C.land[i] * k));
+
+// ---------- data ----------
+let got = 0;
+// Japanese pages: place names come from the data's own Japanese fields (en is only ever shown, never used as a key)
+function jaNames(d) {
+  if (typeof __JA === 'undefined' || !__JA || !d || typeof d !== 'object') return d;
+  const fix = p => { if (p && typeof p.ja === 'string' && typeof p.en === 'string') p.en = p.ja; if (p && p.name_ja && p.name_en) p.name_en = p.name_ja; };
+  if (Array.isArray(d.features)) d.features.forEach(f => fix(f.properties));
+  if (Array.isArray(d.regions)) d.regions.forEach(fix);
+  for (const k of ['munis', 'oaza', 'chome', 'kanagawa', 'japan']) if (d[k] && Array.isArray(d[k].features)) d[k].features.forEach(f => fix(f.properties));
+  if (d.objects) for (const o of Object.values(d.objects)) if (o && Array.isArray(o.geometries)) o.geometries.forEach(g => fix(g.properties));
+  return d;
+}
+async function load(name) {
+  const r = await fetch(`data/${name}.json`); if (!r.ok) throw new Error(name);
+  const rd = r.body.getReader(); const parts = [];
+  for (;;) { const {done, value} = await rd.read(); if (done) break; parts.push(value); got += value.length; const l = $('load'); if (l) l.textContent = `Loading map data… ${(got / 1e6).toFixed(1)} MB`; }
+  return jaNames(JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer())));
+}
+async function zonesFor(city) {
+  if (!SHONAN.includes(city)) return null;
+  if (!zoneCache[city]) zoneCache[city] = Promise.all(['tsunami','flood','slide'].map(n => load(`hz/${n}_${city}`).catch(() => ({features: []})))).then(([tsunami, flood, slide]) => ({tsunami, flood, slide}));
+  return zoneCache[city];
+}
+
+// ---------- geometry ----------
+function bbox(features) {
+  let b = [180, 90, -180, -90];
+  const walk = c => { if (typeof c[0] === 'number') b = [Math.min(b[0], c[0]), Math.min(b[1], c[1]), Math.max(b[2], c[0]), Math.max(b[3], c[1])]; else c.forEach(walk); };
+  features.forEach(f => walk(f.geometry.coordinates)); return b;
+}
+const centroid = f => { const b = bbox([f]); return [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]; };
+let lastFly = null;
+function fly(b, pad = 40) {
+  lastFly = [b, pad];
+  if (typeof setOrbit === 'function' && orbitId) setOrbit(false);
+  const cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, hw = Math.max((b[2] - b[0]) / 2, 0.03), hh = Math.max((b[3] - b[1]) / 2, 0.022);
+  const el = $('deck'); const vp = new deck.WebMercatorViewport({width: el.clientWidth, height: el.clientHeight});
+  const {longitude, latitude, zoom} = vp.fitBounds([[cx - hw, cy - hh], [cx + hw, cy + hh]], {padding: Math.min(pad, el.clientWidth / 5)});
+  view = {longitude, latitude, zoom: Math.min(zoom - 0.15, 13.6), pitch: S.pitch, bearing: S.pitch ? (view.bearing ?? -12) : 0, maxPitch: 80,
+          transitionDuration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1400, transitionInterpolator: new deck.FlyToInterpolator()};
+  // deck.gl skips an initialViewState deep-equal to the last one, so flying back to the same place after the user moved needs a fresh stamp
+  view._t = performance.now();
+  if (deckgl) deckgl.setProps({initialViewState: view});
+  if (typeof needle === 'function') needle();
+}
+
+// ---------- what is on the map at each level ----------
+function scene() {
+  const munis = D.munis.features;
+  if (S.level === 'pref') return {focus: munis, fkind: 'm', ctx: [], ckind: 'm', H: 2600};
+  // rent is only published per city, so stay at municipality blocks rather than paint neighbourhoods with a city figure
+  if ((S.lens === 'home' && S.home.mode === 'rent') || (S.lens === 'life' && !nbOn())) return {focus: munis.filter(f => f.properties.c === S.city), fkind: 'm', ctx: munis.filter(f => f.properties.c !== S.city), ckind: 'm', H: 2600};
+  const inShonan = SHONAN.includes(S.city);
+  const focus = !inShonan ? munis.filter(f => f.properties.c === S.city) : S.level === 'city' ? D.oaza.features.filter(f => f.properties.c === S.city) : D.chome.features.filter(f => f.properties.c === S.city);
+  const fkind = !inShonan ? 'm' : S.level === 'city' ? 'o' : 'k';
+  // surrounding area: neighbourhoods of the other Shonan towns, or whole municipalities when the filter is a nationality or visa group
+  const byMuni = S.lens === 'res' && !SMALL_WHO.includes(S.who) || !inShonan;
+  const ctx = byMuni ? munis.filter(f => f.properties.c !== S.city) : D.oaza.features.filter(f => f.properties.c !== S.city && SHONAN.includes(f.properties.c));
+  return {focus, fkind, ctx, ckind: byMuni ? 'm' : 'o', H: fkind === 'm' ? 2600 : S.level === 'city' ? 700 : 420};
+}
+
+function themeColors() {
+  const probe = v => { const d = document.createElement('i'); d.style.color = `var(${v})`; document.body.appendChild(d); const c = getComputedStyle(d).color.match(/[\d.]+/g).slice(0, 3).map(Number); d.remove(); return c; };
+  const t = document.documentElement.dataset.theme;
+  const dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+  C = {dark, ink: probe('--ink'), acc: probe('--acc'), panel: probe('--panel'),
+    land: dark ? [44,64,70] : [241,234,220], nb: dark ? [30,46,51] : [226,218,202], line: dark ? [62,86,92] : [196,186,168], rail: dark ? [120,146,150] : [92,104,108]};
+}
+
+function layers(zones) {
+  const L = [], sc = scene();
+  const lvlDeep = S.level !== 'pref';
+  const flat = S.zones && S.lens === 'haz' && lvlDeep && zones;
+  L.push(new deck.GeoJsonLayer({id: 'nb', data: D.neighbours, filled: true, stroked: false, getFillColor: C.nb}));
+  // base land: every municipality, flat and clickable
+  L.push(new deck.GeoJsonLayer({id: 'base', data: D.munis.features, filled: true, stroked: true, pickable: lvlDeep, lineWidthMinPixels: 1,
+    getFillColor: [...C.land, 255], getLineColor: f => f.properties.c === S.city ? [...C.acc, 255] : [...C.line, 255], getLineWidth: f => f.properties.c === S.city ? 3 : 1,
+    updateTriggers: {getLineColor: S.city, getLineWidth: S.city}}));
+  const mat = {ambient: 0.55, diffuse: 0.6, shininess: 24};
+  const trig = [S.lens, S.metric, S.who, S.hz, S.level, S.city, S.oaza, S.chome, S.home && JSON.stringify(S.home), C.dark];
+  // context: surrounding areas, muted and lower, still clickable
+  if (sc.ctx.length) {
+    const cs = scaleOf(sc.ctx.map(f => val(sc.ckind, f.properties)).concat(sc.ckind === sc.fkind ? sc.focus.map(f => val(sc.fkind, f.properties)) : []));
+    const cH = sc.ckind === 'm' ? 420 : sc.H * 0.55;
+    L.push(new deck.GeoJsonLayer({id: 'ctx', data: sc.ctx, filled: true, stroked: false, extruded: !flat, pickable: true, autoHighlight: true, highlightColor: [...C.acc, 200],
+      getFillColor: f => { const v = val(sc.ckind, f.properties); return v == null ? [...C.land, 255] : [...mute(ramp(norm(v, cs)), 0.55), 255]; },
+      getElevation: f => { const v = val(sc.ckind, f.properties); return v == null ? 0 : 8 + norm(v, cs) * cH; },
+      material: mat, updateTriggers: {getFillColor: trig, getElevation: trig}, transitions: {getElevation: 500}}));
+  }
+  // focus
+  const fs = scaleOf(sc.focus.map(f => val(sc.fkind, f.properties)).concat(sc.ckind === sc.fkind ? sc.ctx.map(f => val(sc.ckind, f.properties)) : []));
+  const sel = f => sc.fkind === 'k' && S.chome && f.properties.k === S.chome;
+  const dim = f => sc.fkind === 'k' && S.oaza && f.properties.o !== S.oaza;
+  const shonanTint = f => sc.fkind !== 'm' || S.level !== 'pref' || f.properties.shonan;
+  L.push(new deck.GeoJsonLayer({
+    id: 'focus', data: sc.focus, filled: true, stroked: flat, extruded: !flat, pickable: true, autoHighlight: true, highlightColor: [...C.acc, 255],
+    lineWidthMinPixels: 0.5, getLineColor: [...C.ink, 90],
+    getFillColor: f => {
+      if (sel(f)) return [...C.acc, 255];
+      const v = val(sc.fkind, f.properties); if (v == null) return [...C.land, flat ? 120 : 255];
+      let c = ramp(norm(v, fs)); if (dim(f)) c = mute(c, 0.62); else if (!shonanTint(f)) c = mute(c, 0.5);
+      return [...c, flat ? 110 : 255];
+    },
+    getElevation: f => { const v = val(sc.fkind, f.properties); return v == null ? 0 : (sc.fkind === 'm' ? 60 : 12) + norm(v, fs) * sc.H; },
+    material: mat, updateTriggers: {getFillColor: trig, getElevation: trig}, transitions: {getElevation: 500}
+  }));
+  if (flat) {
+    for (const [name, a] of [['flood', 170], ['tsunami', 175], ['slide', 200]]) {
+      L.push(new deck.GeoJsonLayer({id: 'z-' + name, data: zones[name], filled: true, stroked: false, pickable: false,
+        getFillColor: f => [...ZONE[name][f.properties.d], a]}));
+    }
+  }
+  L.push(new deck.GeoJsonLayer({id: 'rail', data: D.rail, stroked: true, filled: false, lineWidthMinPixels: lvlDeep ? 1.6 : 1, getLineColor: [...C.rail, lvlDeep ? 230 : 150], getLineWidth: 30}));
+  if (lvlDeep) {
+    const b = D.cityBox[S.city];
+    const st = D.stations.filter(s => s[0] > b[0] - 0.02 && s[0] < b[2] + 0.02 && s[1] > b[1] - 0.02 && s[1] < b[3] + 0.02);
+    L.push(new deck.ScatterplotLayer({id: 'st-dot', data: st, getPosition: s => [s[0], s[1], 10], getRadius: 4, radiusUnits: 'pixels', getFillColor: [...C.panel, 255], getLineColor: [...C.ink, 255], stroked: true, lineWidthMinPixels: 1.5}));
+    L.push(new deck.TextLayer({id: 'st-txt', data: st, getPosition: s => [s[0], s[1], 10], getText: s => s[2] + '駅', getSize: 12, getColor: [...C.ink, 255],
+      getPixelOffset: [0, -14], characterSet: 'auto', fontFamily: '"Zen Kaku Gothic New", sans-serif', fontWeight: 700, fontSettings: {sdf: true}, outlineWidth: 4, outlineColor: [...C.panel, 255],
+      extensions: [new deck.CollisionFilterExtension()], collisionEnabled: true, getCollisionPriority: s => -s[1], collisionTestProps: {sizeScale: 3}}));
+  }
+  // municipality labels (Shonan names), floating above the blocks at prefecture level and at the ground otherwise
+  const lab = D.munis.features.filter(f => f.properties.shonan && (!lvlDeep || f.properties.c !== S.city)).map(f => f.properties);
+  L.push(new deck.TextLayer({id: 'mlab', data: lab,
+    getPosition: p => { const v = !lvlDeep ? val('m', p) : null; return [...D.muniCentre[p.c], v == null ? 300 : 60 + norm(v, fs) * 2600 + 200]; },
+    getText: p => p.en.replace(' (Town)', ''), getSize: lvlDeep ? 12 : 13, getColor: [...C.ink, lvlDeep ? 200 : 255], fontFamily: 'Outfit, sans-serif', fontWeight: 600,
+    fontSettings: {sdf: true}, outlineWidth: 4, outlineColor: [...C.panel, 255], updateTriggers: {getPosition: trig}}));
+  if (S.pin) {
+    // a needle tall enough to clear the blocks around it
+    const top = [S.pin.lon, S.pin.lat, 1000];
+    L.push(new deck.LineLayer({id: 'pin-l', data: [0], getSourcePosition: [S.pin.lon, S.pin.lat, 0], getTargetPosition: top, getColor: [...C.ink, 255], getWidth: 2.5, widthUnits: 'pixels'}));
+    L.push(new deck.ScatterplotLayer({id: 'pin-d', data: [0], getPosition: top, getRadius: 8, radiusUnits: 'pixels', getFillColor: [...C.acc, 255], getLineColor: [...C.panel, 255], stroked: true, lineWidthMinPixels: 3}));
+    L.push(new deck.TextLayer({id: 'pin-t', data: [0], getPosition: top, getText: () => S.pin.label, getSize: 13, getPixelOffset: [0, -20], getColor: [...C.ink, 255], characterSet: 'auto',
+      fontFamily: '"Zen Kaku Gothic New", sans-serif', fontWeight: 700, fontSettings: {sdf: true}, outlineWidth: 4, outlineColor: [...C.panel, 255]}));
+  }
+  return L;
+}
+
+function tooltip({object, layer}) {
+  if (!object || !layer || !object.properties) return null;
+  const p = object.properties, sc = scene();
+  const kind = layer.id === 'focus' ? sc.fkind : layer.id === 'ctx' ? sc.ckind : layer.id === 'base' ? 'm' : null;
+  if (!kind) return null;
+  const name = kind === 'm' ? `<b>${esc(p.en)}</b> ${esc(p.ja)}` : `<b>${esc(p.ja)}</b> <span style="opacity:.7">${esc(D.muniByCode[p.c]?.en || '')}</span>`;
+  const v = val(kind, p);
+  let extra = '';
+  if (S.lens === 'res') extra = kind === 'm' ? `<br>${fmt(jpOf(p))} Japanese · ${fmt(p.for)} foreign (Jan 2026)` : p.pop != null ? `<br>${fmt(jpOf(p))} Japanese · ${fmt(p.for)} foreign (${cyear(p)})` : '';
+  if (S.lens === 'home') { const i = homeInfo(kind, p); extra = i ? (i.n ? `<br>${i.mean === true ? 'average of ' + fmt(i.n) : fmt(i.n) + ' matching sales'}` : '') : S.home.mode === 'rent' && kind === 'm' && H.data && !rentCities().has(p.c) && SHONAN.includes(p.c) ? '<br>Rent still being collected' : '<br>Too few matching sales'; }
+  if (layer.id === 'base') return {html: `${name}<br>Click to open`};
+  return {html: `${name}<br>${esc(fmtVal(v, kind))} ${esc(measureName(kind))}${extra}`};
+}
+function onClick({object, layer}) {
+  if (!object || !layer || !object.properties) return;
+  const p = object.properties, sc = scene();
+  if (layer.id === 'base' || (layer.id === 'ctx' && sc.ckind === 'm') || (layer.id === 'focus' && sc.fkind === 'm')) { if (S.level === 'pref' || p.c !== S.city) go({level: 'city', city: p.c}); return; }
+  if (layer.id === 'ctx') { go({level: 'city', city: p.c}); return; }
+  if (sc.fkind === 'o') go({level: 'oaza', oaza: p.o});
+  else if (sc.fkind === 'k') { if (p.o !== S.oaza) go({level: 'oaza', oaza: p.o}); else go({level: 'chome', chome: p.k}); }
+}
+
+// ---------- navigation ----------
+function go(n) {
+  const prev = {...S};
+  Object.assign(S, n);
+  if (n.level === 'pref') Object.assign(S, {city: null, oaza: null, chome: null});
+  if (n.level === 'city') Object.assign(S, {oaza: null, chome: null});
+  if (n.level === 'oaza') S.chome = null;
+  if (S.level !== 'pref' && !SHONAN.includes(S.city)) S.level = 'city';
+  if (S.level === 'pref') fly(bbox(D.munis.features.filter(f => SHONAN.includes(f.properties.c))), 30);
+  else if (S.level === 'city' && (prev.city !== S.city || prev.level !== 'city')) fly(D.cityBox[S.city], 30);
+  else if ((S.level === 'oaza' || S.level === 'chome') && prev.oaza !== S.oaza) fly(bbox(D.chome.features.filter(f => f.properties.o === S.oaza)), 90);
+  refresh();
+}
+async function refresh() {
+  panel();
+  if (!deckgl) return;
+  deckgl.setProps({layers: layers(null)});
+  if (S.zones && S.lens === 'haz' && S.level !== 'pref' && SHONAN.includes(S.city)) {
+    const city = S.city, z = await zonesFor(city);
+    if (z && city === S.city && S.zones && S.lens === 'haz') deckgl.setProps({layers: layers(z)});
+  }
+}
+
+// ---------- panel helpers ----------
+const bars = (items, max, cls = '') => `<div class="rows ${cls}">` + items.map(it => {
+  const tag = it.go || it.who ? 'button' : 'div';
+  const mark = it.ref != null ? `<u style="left:${Math.max(0, Math.min(100, it.ref / (max || 1) * 100)).toFixed(1)}%"></u>` : '';
+  return `<${tag} class="row${it.sel ? ' sel' : ''}"${it.go ? ` data-go="${esc(it.go)}"` : ''}${it.who ? ` type="button" data-who="${esc(it.who)}" aria-pressed="${!!it.sel}"` : ''}><span class="t" title="${esc(it.label)}">${esc(it.label)}</span><span class="b"><i style="width:${Math.max(1, Math.min(100, (it.v || 0) / (max || 1) * 100)).toFixed(1)}%"></i>${mark}</span><span class="v">${esc(it.txt)}</span></${tag}>`;
+}).join('') + '</div>';
+const muniP = c => D.muniByCode[c];
+const short = p => p.en.replace(' (Town)', '');
+// ---------- trend charts and projections ----------
+// Projection = log-linear trend fitted to recent history, with its growth rate easing toward a long-run rate
+// (half-life about 5 years), and an 80% band from the fit's own scatter and slope uncertainty. It extends the
+// record; it is not a forecast of any one property or household.
+function project(years, values, {fitYears = 6, longRun = null, horizon = 10} = {}) {
+  const pts = years.map((y, i) => [y, values[i]]).filter(([, v]) => v != null && v > 0);
+  if (pts.length < 3) return null;
+  const fit = pts.slice(-fitYears), n = fit.length, xs = fit.map(p => p[0]), ys = fit.map(p => Math.log(p[1]));
+  const mx = xs.reduce((a, b) => a + b) / n, my = ys.reduce((a, b) => a + b) / n;
+  const sxx = xs.reduce((a, x) => a + (x - mx) ** 2, 0), g = xs.reduce((a, x, i) => a + (x - mx) * (ys[i] - my), 0) / sxx;
+  const res = ys.map((y, i) => y - (my + g * (xs[i] - mx))), sd = n > 2 ? Math.sqrt(res.reduce((a, r) => a + r * r, 0) / (n - 2)) : 0, seG = sd / Math.sqrt(sxx);
+  const gL = longRun != null ? longRun : g / 2, base = pts[pts.length - 1][0], v0 = Math.exp(my + g * (base - mx));
+  const out = {years: [base], mid: [v0], lo: [v0], hi: [v0], g, gL, last: pts[pts.length - 1][1]};
+  let lv = Math.log(v0);
+  for (let t = 1; t <= horizon; t++) {
+    lv += gL + (g - gL) * Math.pow(0.87, t);
+    const w = 1.2816 * Math.sqrt(sd * sd * t / 2 + (seG * Math.min(t, 5)) ** 2 + (0.01 * t) ** 2);
+    out.years.push(base + t); out.mid.push(Math.exp(lv)); out.lo.push(Math.exp(lv - w)); out.hi.push(Math.exp(lv + w));
+  }
+  return out;
+}
+const cagr = (years, values) => { const p = years.map((y, i) => [y, values[i]]).filter(([, v]) => v > 0); if (p.length < 2) return null; const [a, b] = [p[0], p[p.length - 1]]; return Math.log(b[1] / a[1]) / (b[0] - a[0]); };
+const CHARTS = new Map(); let chartSeq = 0;
+// spec: {lines:[{name, years, values, color}], proj, official:{name, years, values}, fmt, unit}
+function chartBox(spec) {
+  const id = 'ch' + (chartSeq++); CHARTS.set(id, spec);
+  const sw = (c, dash, l) => `<span><i style="background:${dash ? 'none' : c};border-top:2px ${dash} ${c};height:${dash ? 0 : 3}px"></i>${esc(l)}</span>`;
+  const leg = spec.lines.map(l => sw(l.color, '', l.name)).join('') + (spec.proj ? sw(spec.proj.color || spec.lines[0].color, 'dashed', 'Projection, 80% range shaded') : '') + (spec.official ? sw('var(--acc)', 'dotted', spec.official.name) : '');
+  let tbl = '';
+  const rows = [3, 5, 10].map(t => {
+    const pr = spec.proj, of = spec.official;
+    const y = (pr ? pr.years[0] : of ? Math.max(...spec.lines[0].years) : 0) + t;
+    const pi = pr ? pr.years.indexOf(y) : -1, ov = of ? interp(of.years, of.values, y) : null;
+    if (pi < 0 && ov == null) return '';
+    return `<tr><td>${y} <span class="note">(+${t} yrs)</span></td>${pr ? `<td class="n">${pi >= 0 ? spec.fmt(pr.mid[pi]) : '–'}</td><td class="n note">${pi >= 0 ? spec.fmt(pr.lo[pi]) + ' to ' + spec.fmt(pr.hi[pi]) : ''}</td>` : ''}${of ? `<td class="n">${ov == null ? '–' : spec.fmt(ov)}</td>` : ''}</tr>`;
+  }).join('');
+  if (rows) tbl = `<table class="t"><thead><tr><th></th>${spec.proj ? '<th class="n">Projection</th><th class="n">80% range</th>' : ''}${spec.official ? `<th class="n">${esc(spec.official.short || 'Official')}</th>` : ''}</tr></thead><tbody>${rows}</tbody></table>`;
+  return `<div class="trend chart" id="${id}"></div><div class="legend-inline">${leg}</div>${tbl}`;
+}
+function interp(ys, vs, y) {
+  for (let i = 0; i < ys.length - 1; i++) if (y >= ys[i] && y <= ys[i + 1] && vs[i] != null && vs[i + 1] != null) return vs[i] + (vs[i + 1] - vs[i]) * (y - ys[i]) / (ys[i + 1] - ys[i]);
+  return y === ys[ys.length - 1] ? vs[vs.length - 1] : null;
+}
+function drawChart(el) {
+  const spec = CHARTS.get(el.id); if (!spec) return;
+  const W = el.clientWidth, Ht = el.clientHeight, ml = 6, mr = 54, mt = 12, mb = 22;
+  const all = [], ys = [];
+  spec.lines.forEach(l => l.years.forEach((y, i) => { if (l.values[i] != null) { ys.push(y); all.push(l.values[i]); } }));
+  if (spec.proj) { ys.push(...spec.proj.years); all.push(...spec.proj.lo, ...spec.proj.hi); }
+  if (spec.official) spec.official.years.forEach((y, i) => { if (spec.official.values[i] != null) { ys.push(y); all.push(spec.official.values[i]); } });
+  if (!all.length) { el.innerHTML = ''; return; }
+  const y0 = Math.min(...ys), y1 = Math.max(...ys), lo = Math.min(...all), hi = Math.max(...all), pad = (hi - lo) * 0.08 || hi * 0.05 || 1;
+  const vmin = Math.max(0, lo - pad), vmax = hi + pad;
+  const X = y => ml + (y - y0) / (y1 - y0 || 1) * (W - ml - mr), Y = v => mt + (1 - (v - vmin) / (vmax - vmin)) * (Ht - mt - mb);
+  const path = (yy, vv) => yy.map((y, i) => vv[i] == null ? null : `${X(y).toFixed(1)},${Y(vv[i]).toFixed(1)}`).filter(Boolean).join(' ');
+  let g = '';
+  const today = spec.proj ? spec.proj.years[0] : null;
+  if (today) g += `<line x1="${X(today)}" x2="${X(today)}" y1="${mt}" y2="${Ht - mb}" stroke="var(--rule)" stroke-width="1.5"/><text x="${X(today) + 4}" y="${mt + 10}">now</text>`;
+  if (spec.proj) {
+    const pr = spec.proj, c = pr.color || spec.lines[0].color;
+    g += `<polygon points="${path(pr.years, pr.hi)} ${path([...pr.years].reverse(), [...pr.lo].reverse())}" fill="${c}" opacity=".16"/>`;
+    g += `<polyline points="${path(pr.years, pr.mid)}" fill="none" stroke="${c}" stroke-width="2.2" stroke-dasharray="5 4"/>`;
+    const e = pr.years.length - 1; g += `<text x="${X(pr.years[e]) + 5}" y="${Y(pr.mid[e]) + 4}" style="fill:var(--ink);font-weight:600">${esc(spec.fmt(pr.mid[e]))}</text>`;
+  }
+  if (spec.official) { const o = spec.official; g += `<polyline points="${path(o.years, o.values)}" fill="none" stroke="var(--acc)" stroke-width="2.2" stroke-dasharray="1.5 4" stroke-linecap="round"/>`; }
+  const labelled = [];
+  spec.lines.forEach(l => {
+    g += `<polyline points="${path(l.years, l.values)}" fill="none" stroke="${l.color}" stroke-width="2.5"/>`;
+    const li = l.values.map((v, i) => v == null ? -1 : i).filter(i => i >= 0).pop();
+    if (li != null && li >= 0) g += `<circle cx="${X(l.years[li])}" cy="${Y(l.values[li])}" r="3.5" fill="${l.color}"/>` + (spec.proj || labelled.some(y => Math.abs(y - Y(l.values[li])) < 14) ? '' : (labelled.push(Y(l.values[li])), `<text x="${X(l.years[li]) + 6}" y="${Y(l.values[li]) + 4}" style="fill:var(--ink);font-weight:600">${esc(spec.fmt(l.values[li]))}</text>`));
+  });
+  const step = (y1 - y0) > 24 ? 10 : 5, ticks = [y0]; for (let y = Math.ceil((y0 + 2) / step) * step; y < y1 - 2; y += step) ticks.push(y); ticks.push(y1);
+  g += ticks.map(y => `<text x="${X(y)}" y="${Ht - 5}" text-anchor="${y === y0 ? 'start' : y === y1 ? 'end' : 'middle'}">${y}</text>`).join('');
+  g += `<text x="${ml}" y="${mt + 10}">${esc(spec.fmt(vmax - pad))}</text>`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${Ht}" role="img" aria-label="${esc(spec.label || 'Trend chart')}">${g}</svg>`;
+}
+const trendRO = new ResizeObserver(es => es.forEach(e => drawChart(e.target)));
+function drawCharts() { trendRO.disconnect(); document.querySelectorAll('.chart').forEach(el => { trendRO.observe(el); drawChart(el); }); }
+
+// ---------- panel ----------
+function panel() {
+  document.querySelectorAll('.lens button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === S.lens));
+  $('ctl-res').hidden = S.lens !== 'res'; $('ctl-haz').hidden = S.lens !== 'haz'; $('ctl-home').hidden = S.lens !== 'home'; $('ctl-life').hidden = S.lens !== 'life';
+  if (S.lens === 'life' && !LF.data) lifeEnsure().then(() => refresh()).catch(() => {});
+  const crumbs = [`<button data-nav="pref">Kanagawa</button>`];
+  const cp = S.city && muniP(S.city), op = S.oaza && D.oazaByCode[S.oaza], chp = S.chome && D.chomeByKey[S.chome];
+  if (cp) crumbs.push('<span>›</span>' + (S.level === 'city' ? `<b>${esc(cp.en)}</b>` : `<button data-nav="city">${esc(cp.en)}</button>`));
+  if (op) crumbs.push('<span>›</span>' + (S.level === 'oaza' ? `<b>${esc(op.ja)}</b>` : `<button data-nav="oaza">${esc(op.ja)}</button>`));
+  if (chp) crumbs.push(`<span>›</span><b>${esc(chp.ja.replace(op ? op.ja : '', '') || chp.ja)}</b>`);
+  $('crumbs').innerHTML = crumbs.join('');
+  $('m-growth').disabled = S.who !== 'all';
+  $('m-share').disabled = S.who === 'everyone';
+  if (S.metric === 'growth' && S.who !== 'all') { S.metric = 'share'; syncSeg(); }
+  if (S.metric === 'share' && S.who === 'everyone') { S.metric = 'density'; syncSeg(); }
+  const ov = whoSel().cols.length >= 2; $('m-overlap').hidden = !ov;
+  if (S.metric === 'overlap' && !ov) { S.metric = 'share'; syncSeg(); }
+  whoUi();
+  if (isSel() && whoMissing() && !W.busy) { W.busy = true; whoEnsure().catch(() => {}).finally(() => { W.busy = false; refresh(); }); }
+  $('zones').disabled = S.level === 'pref' || !SHONAN.includes(S.city);
+  const fn = {res: [resPref, resCity, resOaza, resChome], haz: [hazPref, hazCity, hazOaza, hazChome], home: [homePref, homeCity, homeOaza, homeChome], life: [lifePref, lifeCity, lifeCity, lifeCity]}[S.lens];
+  const li = {pref: 0, city: 1, oaza: 2, chome: 3}[S.level];
+  CHARTS.clear();
+  $('body').innerHTML = fn[li](cp, op, chp);
+  drawCharts();
+  legend();
+}
+
+// residents: trend + projection charts
+function foreignChart(t, title) {
+  const ys = Object.keys(t).map(Number).sort((a, b) => a - b), vs = ys.map(y => t[y]);
+  // fit the post-2021 run; ease toward the whole 2015-2026 rate, which already includes the pandemic dip
+  const pr = project(ys, vs, {fitYears: 6, longRun: cagr(ys, vs)});
+  return `<h2>${esc(title)}: trend and projection</h2>` + chartBox({label: title, lines: [{name: 'Foreign residents (1 Jan)', years: ys, values: vs, color: 'var(--bar)'}], proj: pr, fmt: v => fmt(v)})
+    + (pr ? `<p class="note">Recent growth ${pct(pr.g * 100, 1)} a year, easing toward the ${ys[0]}–${ys[ys.length - 1]} average of ${pct(pr.gL * 100, 1)}. Immigration policy can move this faster than any trend.</p>` : '');
+}
+let POP = null;
+function popSeries(code) {
+  if (!POP) return null;
+  if (code === 'shonan') {
+    const sum = (get) => { const acc = {}; let ok = true; for (const c of SHONAN) { const s = get(c); if (!s) { ok = false; break; } s.years.forEach((y, i) => { if (s.v[i] != null) acc[y] = (acc[y] || 0) + s.v[i]; }); } return ok ? acc : null; };
+    const h = k => sum(c => POP.hist[c] && {years: POP.hist[c].years, v: POP.hist[c][k]}), ip = sum(c => POP.ipss[c] && {years: POP.ipss[c].years, v: POP.ipss[c].total});
+    const toS = o => o && {years: Object.keys(o).map(Number).sort((a, b) => a - b), values: Object.keys(o).map(Number).sort((a, b) => a - b).map(y => o[y])};
+    return {total: toS(h('total')), jp: toS(h('jp')), ipss: toS(ip)};
+  }
+  const hh = POP.hist[code], ip = POP.ipss[code];
+  return {total: hh && {years: hh.years, values: hh.total}, jp: hh && {years: hh.years, values: hh.jp}, ipss: ip && {years: ip.years, values: ip.total}, age: ip && ip.age, ipYears: ip && ip.years};
+}
+function popChart(code, name) {
+  if (!POP) return `<div class="pending">Population history and the official IPSS projections for ${esc(name)} are being prepared. They appear here automatically when published.</div>`;
+  const s = popSeries(code); if (!s || !s.total) return '';
+  const lines = [{name: 'Total population', years: s.total.years, values: s.total.values, color: 'var(--ink)'}];
+  if (s.jp) lines.push({name: 'Japanese residents', years: s.jp.years, values: s.jp.values, color: 'var(--bar)'});
+  let h = `<h2>Population of ${esc(name)}: history and official projection</h2>` + chartBox({label: 'Population', lines, official: s.ipss && {...s.ipss, name: 'IPSS official projection (total)', short: 'IPSS total'}, fmt: v => fmt(v)});
+  if (s.ipss) {
+    const base = Math.max(...s.total.years), y10 = base + 10, tot = interp(s.ipss.years, s.ipss.values, y10);
+    const ft = code === 'shonan' ? SHONAN.reduce((acc, c) => { for (const [y, v] of Object.entries(muniP(c).trend)) acc[y] = (acc[y] || 0) + v; return acc; }, {}) : muniP(code).trend;
+    const fy = Object.keys(ft).map(Number).sort((a, b) => a - b), fp = project(fy, fy.map(y => ft[y]), {fitYears: 6, longRun: cagr(fy, fy.map(y => ft[y]))});
+    const f10 = fp && fp.mid[fp.years.indexOf(y10)];
+    h += `<p class="note">The National Institute of Population and Social Security Research (IPSS, 2023) projects total population, foreigners included, in 5-year steps; values between are interpolated. It assumes 2005–2020 migration patterns continue, so the rise in foreign residents since 2021 is not in it.${tot ? ` Its ${y10} figure is ${fmt(tot)}.` : ''}${tot && f10 ? ` If foreign residents follow the trend above (${fmt(f10)}), Japanese residents would be about ${fmt(tot - f10)} in ${y10}, against ${fmt(s.jp.values[s.jp.values.length - 1])} now.` : ''} Totals before 2013 are not available: the resident register did not include foreign residents until then.</p>`;
+  }
+  if (s.age) { const i = s.ipYears.indexOf(2035), j = s.ipYears.indexOf(2020); if (i >= 0 && j >= 0 && s.age['65p']) h += `<p class="note">Aged 65 and over: ${pct(s.age['65p'][j] * (s.age['65p'][j] > 1 ? 1 : 100), 0)} in 2020, projected ${pct(s.age['65p'][i] * (s.age['65p'][i] > 1 ? 1 : 100), 0)} in 2035.</p>`; }
+  return h;
+}
+
+// residents
+function resPref() {
+  const sh = SHONAN.map(muniP); const s26 = sh.reduce((s, p) => s + p.for, 0), s21 = sh.reduce((s, p) => s + p.trend['2021'], 0), pop = sh.reduce((s, p) => s + p.pop, 0), kt = D.kanaTrend;
+  $('title').textContent = `Shonan's foreign population grew ${Math.round((s26 / s21 - 1) * 100)}% in five years`;
+  $('lede').textContent = `${fmt(s26)} foreign residents lived in the twelve Shonan and west-Kanagawa municipalities on 1 Jan 2026, up from ${fmt(s21)} in 2021. Pick who to map; click a town to open its neighbourhoods.`;
+  const rank = sh.map(p => ({p, v: muniVal(p)})).filter(r => r.v != null).sort((a, b) => b.v - a.v), max = Math.max(...rank.map(r => Math.abs(r.v)));
+  return `<div class="figs"><div class="fig"><b>${fmt(s26)}</b><small>foreign residents, Jan 2026</small></div><div class="fig"><b>${pct(s26 / pop * 100)}</b><small>of all residents (Kanagawa ${pct(kt[2026] / D.kanaPop * 100)})</small></div><div class="fig"><b>+${pct((s26 / s21 - 1) * 100, 0)}</b><small>since Jan 2021 (Kanagawa +${pct((kt[2026] / kt[2021] - 1) * 100, 0)})</small></div></div>`
+    + `<h2>Shonan towns by ${esc(measureName('m'))}${S.who !== 'all' ? ': ' + esc(whoLabel()) : ''}</h2>`
+    + bars(rank.map(r => ({label: short(r.p), v: Math.abs(r.v), txt: fmtVal(r.v, 'm'), go: 'c:' + r.p.c})), max)
+    + (isSel() ? `<p class="note">Nationality and visa counts: Immigration Services Agency, ${ISA_DATE}; shares use the Jan 2026 population.</p>` : '')
+    + whoCompare(sh, 'Town', short, p => 'c:' + p.c)
+    + foreignChart(SHONAN.reduce((acc, c) => { for (const [y, v] of Object.entries(muniP(c).trend)) acc[y] = (acc[y] || 0) + v; return acc; }, {}), 'Foreign residents in Shonan')
+    + popChart('shonan', 'Shonan');
+}
+function resCity(p) {
+  const t = p.trend, g = t['2021'] ? (t['2026'] / t['2021'] - 1) * 100 : null, i = p.isa;
+  const west = i ? WEST.reduce((s, r) => s + (i.reg[r] || 0), 0) : 0;
+  $('title').textContent = S.who === 'jp' ? `${short(p)}: ${fmt(jpOf(p))} Japanese residents` : S.who === 'everyone' ? `${short(p)}: ${fmt(p.pop)} residents` : `${short(p)}: ${fmt(p.for)} foreign residents${g != null ? `, ${g >= 0 ? 'up' : 'down'} ${Math.abs(Math.round(g))}% since 2021` : ''}`;
+  $('lede').textContent = `${p.ja}. ${pct(p.for / p.pop * 100)} of ${fmt(p.pop)} residents (Kanagawa ${pct(D.kanaTrend[2026] / D.kanaPop * 100)}).` + (i ? ` Largest group: ${i.nat[0][0]} (${fmt(i.nat[0][1])}). Western nationals: ${fmt(west)}.` : '');
+  let h = `<div class="figs"><div class="fig"><b>${fmt(p.for)}</b><small>foreign residents, Jan 2026</small></div><div class="fig"><b>${pct(p.for / p.pop * 100)}</b><small>of residents</small></div><div class="fig"><b>${fmt(p.area ? p.for / p.area : null)}</b><small>per km²</small></div></div>`;
+  h += `<p class="note" style="margin-top:10px">Japanese residents: <b>${fmt(jpOf(p))}</b> (${pct(jpOf(p) / p.pop * 100)}). Total population ${fmt(p.pop)}, Jan 2026.</p>`;
+  h += whoHere(p, short(p), SHONAN.includes(p.c));
+  h += foreignChart(t, `Foreign residents in ${short(p)}`) + popChart(p.c, short(p));
+  if (SHONAN.includes(p.c)) {
+    const oz = D.oaza.features.map(f => f.properties).filter(o => o.c === p.c && o.pop >= 300).map(o => ({o, v: smallVal(o)})).sort((a, b) => b.v - a.v).slice(0, 12);
+    h += `<h2>Neighbourhoods with the most, by ${esc(measureName('o'))}</h2>` + bars(oz.map(r => ({label: r.o.ja, v: r.v, txt: fmtVal(r.v, 'o'), go: 'o:' + r.o.o})), oz[0]?.v)
+      + `<p class="note">${C25 ? '2025 Census (1 Oct 2025, published 1 Dec 2026) on 2020 neighbourhood outlines; 2025 outlines are not out yet' : '2020 Census'}, neighbourhoods with 300+ residents.</p>` + c25Gap(p.c);
+  }
+  if (i) {
+    const nat = i.nat.slice(0, 12);
+    h += `<h2>Nationalities (${ISA_DATE})</h2>` + `<p class="note">Select a row to add it to the map, or remove it.</p>` + bars(nat.map(n => ({label: n[0], v: n[1], txt: fmt(n[1]), who: natTok(n), sel: whoHas(natTok(n))})), nat[0][1]);
+    const gr = GROUPS.map(([k, l]) => ({label: l, v: i.grp[k] || 0, txt: pct((i.grp[k] || 0) / i.total * 100, 0), who: 'grp:' + k, sel: whoHas('grp:' + k)}));
+    h += `<h2>Residence status (${ISA_DATE})</h2>` + bars(gr, Math.max(...gr.map(x => x.v)));
+    const st = i.st.filter(s => s[2] === 'pro').slice(0, 5);
+    if (st.length) h += `<p class="note">Largest professional visas: ${st.map(s => `${esc(s[0])} ${fmt(s[1])}`).join('; ')}.</p>`;
+  }
+  return h;
+}
+function resOaza(cp, o) {
+  const cs = cityC(cp.c, o), sh = o.for / o.pop * 100, csh = cs.for / cs.pop * 100;
+  $('title').textContent = S.who === 'jp' ? `${o.ja}: ${fmt(jpOf(o))} Japanese residents` : S.who === 'everyone' ? `${o.ja}: ${fmt(o.pop)} residents` : `${o.ja}: ${pct(sh)} foreign residents`;
+  $('lede').textContent = `${short(cp)}, ${cyear(o)}. ${fmt(o.for)} of ${fmt(o.pop)} residents were foreign nationals, ${sh > csh ? (sh / csh).toFixed(1) + '× the' : 'below the'} city figure of ${pct(csh)}.`;
+  const rows = D.chome.features.map(f => f.properties).filter(c => c.o === o.o && c.pop != null).map(c => ({c, v: smallVal(c)})).sort((a, b) => b.v - a.v);
+  return `<div class="figs"><div class="fig"><b>${fmt(o.for)}</b><small>foreign residents</small></div><div class="fig"><b>${pct(sh)}</b><small>of ${fmt(o.pop)} residents</small></div><div class="fig"><b>${fmt(o.area ? o.for / o.area : null)}</b><small>per km² (${o.area.toFixed(2)} km²)</small></div></div>`
+    + `<p class="note" style="margin-top:8px">Japanese residents: <b>${fmt(jpOf(o))}</b> (${pct(jpOf(o) / o.pop * 100)}).</p>` + whoHere(cp, short(cp), true)
+    + `<h2>${rows.length > 1 ? 'Chome' : 'Area'} by ${esc(measureName('k'))}</h2>` + bars(rows.map(r => ({label: r.c.ja.replace(o.ja, '') || r.c.ja, v: r.v, txt: fmtVal(r.v, 'k'), go: 'k:' + r.c.k})), rows[0]?.v)
+    + c25Note(o) + `<p class="note">${fmt(o.hh)} households. Rank in ${esc(short(cp))} by share: ${rankIn(D.oaza.features.map(f => f.properties).filter(x => x.c === cp.c && x.pop >= 100), o, 'o')}.</p>`;
+}
+let C25 = null;
+// 2025 Census counts sit on the 2020 outlines; areas renumbered in 2025 keep their 2020 figures, marked as such
+function applyC25(features) {
+  if (!C25) return;
+  const areaOf = k => (D.chomeByKey[k] || {}).area || 0;
+  features.forEach(f => {
+      const p = f.properties;
+      p.y20 = {pop: p.pop, for: p.for, hh: p.hh};
+      if (p.pop25 == null) { if (p.pop != null) p.cy2020 = true; return; }
+      Object.assign(p, {pop: p.pop25, for: p.for25, jp: p.jp25, hh: p.hh25, cy: 2025});
+      if ('grp25' in p) {
+        p.grp = !!p.grp25;
+        p.gname = p.grp25 ? p.grp25.map(k => (D.chomeByKey[k] || {}).ja).filter(Boolean) : null;
+        p.garea = p.grp25 ? p.grp25.reduce((s, k) => s + areaOf(k), 0) : p.area;
+      }
+    });
+}
+function c25Note(p) {
+  if (p.cy === 2025) return `<p class="note">2025 Census, 1 Oct 2025 (2020: ${fmt(p.y20.for)} foreign of ${fmt(p.y20.pop)}). Drawn on the 2020 outline, as 2025 boundaries are not published yet.</p>`;
+  if (p.cy2020) return `<p class="note">No 2025 Census figure for this area yet (renumbered or merged in 2025); showing the 2020 Census.</p>`;
+  return '';
+}
+function c25Gap(c) {
+  if (!C25) return '';
+  const un = Object.entries(C25.unmatched).filter(([k]) => k.startsWith(c)); if (!un.length) return '';
+  const pop = un.reduce((s, [, v]) => s + v[1], 0), fr = un.reduce((s, [, v]) => s + v[2], 0);
+  return `<p class="note">The 2025 Census also lists ${fmt(pop)} residents (${fmt(fr)} foreign) in ${un.length} renumbered area${un.length > 1 ? 's' : ''} (${esc(un.slice(0, 3).map(([, v]) => v[0]).join(', '))}${un.length > 3 ? '…' : ''}) that can't be drawn until the 2025 outlines are published.</p>`;
+}
+function rankIn(list, item, key) {
+  const s = list.map(x => [x[key], x.for / x.pop]).sort((a, b) => b[1] - a[1]); const i = s.findIndex(x => x[0] === item[key]);
+  return i < 0 ? 'not ranked (under 100 residents)' : `${i + 1} of ${s.length}`;
+}
+function resChome(cp, o, c) {
+  const cs = cityC(cp.c, c), sh = c.pop ? c.for / c.pop * 100 : null;
+  $('title').textContent = !c.pop ? `${c.ja}: no residents counted` : S.who === 'jp' ? `${c.ja}: ${fmt(jpOf(c))} Japanese residents` : S.who === 'everyone' ? `${c.ja}: ${fmt(c.pop)} residents` : `${c.ja}: ${pct(sh)} foreign residents`;
+  $('lede').textContent = `${short(cp)}, ${cyear(c)}.` + (c.pop ? ` ${fmt(c.for)} foreign residents among ${fmt(c.pop)} people in ${fmt(c.hh)} households. City average ${pct(cs.for / cs.pop * 100)}.` : '');
+  return `<div class="figs"><div class="fig"><b>${fmt(c.for)}</b><small>foreign residents</small></div><div class="fig"><b>${pct(sh)}</b><small>of residents</small></div><div class="fig"><b>${fmt(c.garea ? c.for / c.garea : null)}</b><small>per km²</small></div></div>`
+    + (c.pop ? `<p class="note" style="margin-top:8px">Japanese residents: <b>${fmt(jpOf(c))}</b> (${pct(jpOf(c) / c.pop * 100)}).</p>` : '')
+    + whoHere(cp, short(cp), true) + c25Note(c) + (c.grp ? `<p class="note">The Census combined this chome with ${esc(c.gname.filter(n => n !== c.ja).join(', '))} because of small numbers; figures are for the combined area.</p>` : '')
+    + `<p class="note">Rank among ${esc(short(cp))} chome with 100+ residents, by share: ${rankIn(D.chome.features.map(f => f.properties).filter(x => x.c === cp.c && x.pop >= 100), c, 'k')}. Area ${c.area.toFixed(3)} km².</p>`
+    + `<p><button class="row" data-go="o:${esc(o.o)}" style="display:block;color:var(--acc)">← All chome in ${esc(o.ja)}</button></p>`;
+}
+
+// safety
+const hzRow = (kind, id) => D.hazard[kind][id];
+function hzProfile(kind, id, refKind, refId) {
+  const r = hzRow(kind, id), ref = refKind && hzRow(refKind, refId);
+  if (!r) return '<p class="note">No hazard figures for this area.</p>';
+  const order = ['any','tsu','tsu2','flood','flood05','flood3','floodPlan','dur12h','collapse','slide','slideRed','eq60','eq55'].filter(k => hzIdx(k) >= 0);
+  return bars(order.map(k => ({label: HZ_SHORT[k], v: r[hzIdx(k)], ref: ref ? ref[hzIdx(k)] : null, txt: pct(r[hzIdx(k)], 0), sel: k === S.hz})), 100, 'risk')
+    + (ref ? `<p class="note">The dark tick on each bar marks the ${refKind === 'm' ? esc(short(muniP(refId))) + ' average' : 'neighbourhood average'}.</p>` : '');
+}
+function hazPref() {
+  const k = S.hz, rows = SHONAN.map(c => ({p: muniP(c), v: hzVal('m', muniP(c))})).filter(r => r.v != null).sort((a, b) => a.v - b.v);
+  const lo = rows[0], hi = rows[rows.length - 1];
+  $('title').textContent = `${HZ_SHORT[k]}: lowest in ${short(lo.p)}, highest in ${short(hi.p)}`;
+  $('lede').textContent = k.startsWith('eq') ? `Probability of at least that shaking somewhere in the town within 30 years (J-SHIS 2024). All of Shonan sits near the Sagami Trough, so the range is narrow.` : `Share of each town's land inside the government's assumed ${HZ_SHORT[k].toLowerCase()}. Columns rise with exposure; click a town for neighbourhood detail and the zones themselves.`;
+  return `<h2>Shonan towns, lowest first</h2>` + bars(rows.map(r => ({label: short(r.p), v: r.v, txt: pct(r.v, 0), go: 'c:' + r.p.c})), Math.max(...rows.map(r => r.v)), 'risk')
+    + `<h2>What each layer means</h2><p class="note"><b>Tsunami</b>: Kanagawa's assumed maximum-class tsunami inundation (A40). <b>River flood</b>: the maximum-scale rainfall assumption, the basis of current city hazard maps; 0.5 m+ reaches above floor level. Planned-scale rain is the river plan's design flood: more likely than the maximum-scale case, with a smaller zone. Duration: how long water stays above 0.5 m. Flood house-collapse zone: where river water is expected to be strong enough to destroy or undermine houses (家屋倒壊等氾濫想定区域). <b>Landslide</b>: designated sediment-disaster warning zones (yellow) and special warning zones (red), where building rules are stricter. <b>Earthquake</b>: J-SHIS probability of JMA intensity 6-lower or 5-upper shaking within 30 years.</p>`;
+}
+function hazCity(p) {
+  const r = hzRow('m', p.c);
+  $('title').textContent = `${short(p)}: ${pct(r[hzIdx('any')], 0)} of land in a hazard zone`;
+  $('lede').textContent = `${p.ja}. Tsunami ${pct(r[hzIdx('tsu')], 0)}, river flood ${pct(r[hzIdx('flood')], 0)}, landslide ${pct(r[hzIdx('slide')], 0)} of land. ${r[hzIdx('eq60')] != null ? `Chance of 6-lower+ shaking within 30 years: ${pct(r[hzIdx('eq60')], 0)}.` : ''}`;
+  let h = hzProfile('m', p.c);
+  if (SHONAN.includes(p.c)) {
+    const oz = D.oaza.features.map(f => f.properties).filter(o => o.c === p.c && o.pop >= 300).map(o => ({o, v: hzVal('o', o)})).filter(x => x.v != null);
+    const lo = [...oz].sort((a, b) => a.v - b.v).slice(0, 8), hi = [...oz].sort((a, b) => b.v - a.v).slice(0, 8), max = Math.max(1, ...oz.map(x => x.v));
+    h += `<h2>Lowest ${esc(HZ_SHORT[S.hz].toLowerCase())}</h2>` + bars(lo.map(x => ({label: x.o.ja, v: x.v, txt: pct(x.v, 0), go: 'o:' + x.o.o})), max, 'risk')
+      + `<h2>Highest</h2>` + bars(hi.map(x => ({label: x.o.ja, v: x.v, txt: pct(x.v, 0), go: 'o:' + x.o.o})), max, 'risk')
+      + `<p class="note">Neighbourhoods with 300+ residents. Tick "Show hazard zones" to see the zones themselves.</p>`;
+  }
+  return h;
+}
+function hazOaza(cp, o) {
+  const r = hzRow('o', o.o) || [];
+  $('title').textContent = `${o.ja}: ${pct(r[hzIdx(S.hz)], 0)} ${HZ_SHORT[S.hz].toLowerCase()}`;
+  $('lede').textContent = `${short(cp)}. ${fmt(o.pop)} residents (2020). Compared with the ${short(cp)} average below.`;
+  const rows = D.chome.features.map(f => f.properties).filter(c => c.o === o.o).map(c => ({c, v: hzVal('k', c)})).filter(x => x.v != null).sort((a, b) => a.v - b.v);
+  return hzProfile('o', o.o, 'm', cp.c) + (rows.length > 1 ? `<h2>Chome, lowest ${esc(HZ_SHORT[S.hz].toLowerCase())} first</h2>` + bars(rows.map(x => ({label: x.c.ja.replace(o.ja, '') || x.c.ja, v: x.v, txt: pct(x.v, 0), go: 'k:' + x.c.k})), Math.max(1, ...rows.map(x => x.v)), 'risk') : '');
+}
+function hazChome(cp, o, c) {
+  const r = hzRow('k', c.k) || [];
+  $('title').textContent = `${c.ja}: ${pct(r[hzIdx(S.hz)], 0)} ${HZ_SHORT[S.hz].toLowerCase()}`;
+  $('lede').textContent = `${short(cp)}. ${c.pop != null ? fmt(c.pop) + ' residents (2020). ' : ''}Bars show this chome; ticks show ${o.ja}.`;
+  return hzProfile('k', c.k, 'o', o.o) + `<p><button class="row" data-go="o:${esc(o.o)}" style="display:block;color:var(--acc)">← All chome in ${esc(o.ja)}</button></p>`;
+}
+
+// housing (filled in once data/housing.json is available)
+const nTxt = i => i ? (i.mean === true ? `avg of ${fmt(i.n)}` : `${fmt(i.n)} sales`) : '';
+const statWord = i => i && i.mean === true ? 'average' : {median: 'median', mean: 'average', max: 'highest'}[S.home.stat] || 'median';
+// median, average, highest and lowest together, so one number never stands alone
+const statLine = i => i && i.med != null ? `<p class="note">Median ${homeFmt(i.med)} · average ${homeFmt(i.mean)} · highest ${homeFmt(i.max)} · lowest ${homeFmt(i.min)}, from ${fmt(i.n)} sales. A few very large deals pull the average above the median.</p>` : '';
+function homeWait() { $('title').textContent = 'Housing prices'; $('lede').textContent = 'Loading sale and rent data…'; return ''; }
+function rentPending(c) {
+  return `<div class="pending">Market rent for ${esc(c ? short(muniP(c)) : 'this town')} is still being collected. It appears here automatically when the data is published.</div>`;
+}
+function filtersLine() {
+  const h = S.home;
+  if (h.mode === 'rent') return `${h.rl}, ${h.rb === 'mansion' ? 'condo-type' : 'low-rise'}, ${h.walk} min or less to a station, ${h.age === '0' ? 'new build' : h.age + ' years old or less'}`;
+  const bits = [layName().trim() || 'any layout', typeName()];
+  if (h.amin || h.amax) bits.push(`${h.amin || 0}–${h.amax || '∞'} m²`);
+  if (+h.built && h.type !== 'land') bits.push(`built ${h.built}+`);
+  bits.push({20: 'last 5 years', 8: 'last 2 years', 4: 'last 12 months'}[h.period]);
+  return bits.join(', ');
+}
+function yearly(map, minN) {
+  const years = Object.keys(map || {}).map(Number).sort((a, b) => a - b).filter(y => map[y].length >= minN);
+  return {years, values: years.map(y => median(map[y])), n: years.map(y => map[y].length)};
+}
+function salesChart(map, minN, longRun, title) {
+  const s = yearly(map, minN);
+  if (s.years.length < 4) return `<p class="note">Too few matching sales per year for a trend here. Widen the filters or look at the city.</p>`;
+  const pr = project(s.years, s.values, {fitYears: 6, longRun});
+  return `<h2>${esc(title)}</h2>` + chartBox({label: title, lines: [{name: 'Median sale price', years: s.years, values: s.values, color: 'var(--bar)'}], proj: pr, fmt: homeFmt})
+    + `<p class="note">Yearly medians of matching sales (${s.n.map((n, i) => `${s.years[i]}: ${n}`).join(', ')}). 2021 and 2026 are half-years. ${longRun != null ? `Long-run growth eases toward the area's ${pct(longRun * 100, 1)} a year official land-price trend.` : 'Long-run growth eases toward half the recent trend.'}</p>`;
+}
+function landTrend(code, kind = 'm') {
+  const pt = H.data && H.data.priceTrend, t = pt && pt.land && (kind === 'pref' ? pt.land.pref : pt.land[kind] && pt.land[kind][code]);
+  if (!t || !t.years) return null;
+  // growth comes from the chained index (same points each year); the median only describes the level
+  const gi = t.index || t.median;
+  return {years: t.years, values: t.median || t.index, isIndex: !t.median, g10: cagr(t.years.slice(-11), gi.slice(-11)), gAll: cagr(t.years, gi)};
+}
+function landChart(code, name) {
+  const t = landTrend(code); if (!t) return '';
+  const pr = project(t.years, t.values, {fitYears: 8, longRun: t.gAll});
+  const f = t.isIndex ? (v => v.toFixed(0)) : (v => yen(v) + '/m²');
+  return `<h2>Official land price, ${esc(name)}</h2>` + chartBox({label: 'Land price', lines: [{name: t.isIndex ? 'Residential land price index' : 'Median residential land price', years: t.years, values: t.values, color: 'var(--acc)'}], proj: {...pr, color: 'var(--acc)'}, fmt: f})
+    + `<p class="note">Median of 地価公示 residential survey points; growth is measured on the same points year to year, so points entering or leaving don't distort it. ${t.g10 != null ? `Last 10 years: ${t.g10 >= 0 ? '+' : ''}${pct(t.g10 * 100, 1)} a year; since ${t.years[0]}: ${t.gAll >= 0 ? '+' : ''}${pct(t.gAll * 100, 1)} a year, which the projection eases toward.` : ''}</p>`;
+}
+function homePref() {
+  if (!H.data) return homeWait();
+  if (S.home.mode === 'rent') {
+    const have = rentCities(), rows = SHONAN.filter(c => have.has(c)).map(c => ({p: muniP(c), v: rentRow(c)})).filter(r => r.v != null).sort((a, b) => a.v - b.v);
+    $('title').textContent = rows.length ? `${S.home.rl} rent in Shonan: ${yen(rows[0].v)} to ${yen(rows[rows.length - 1].v)} a month` : 'Rent in Shonan';
+    $('lede').textContent = `Typical asking rent (SUUMO 相場), ${filtersLine()}. Rent is published per city, so the map stays at town level.`;
+    const missing = SHONAN.filter(c => !have.has(c));
+    return `<h2>Shonan towns, cheapest first</h2>` + bars(rows.map(r => ({label: short(r.p), v: r.v, txt: yen(r.v), go: 'c:' + r.p.c})), Math.max(1, ...rows.map(r => r.v)))
+      + (missing.length ? `<div class="pending">Still being collected: ${missing.map(c => esc(short(muniP(c)))).join(', ')}. They appear here automatically when the data is published.</div>` : '')
+      + `<h2>Official average rent paid (2023)</h2><p class="note">What current tenants pay on average, from the national Housing and Land Survey; it runs below today's asking rents.</p>`
+      + bars(SHONAN.map(c => ({p: muniP(c), r: officialRent(c)})).filter(x => x.r).sort((a, b) => a.r.v - b.r.v).map(x => ({label: short(x.p), v: x.r.v, txt: yen(x.r.v)})), 140000);
+  }
+  const st = buyStats(), rows = SHONAN.map(c => ({p: muniP(c), i: st.m[c]})).filter(r => r.i && r.i.n >= MIN_N.m).sort((a, b) => b.i.v - a.i.v);
+  $('title').textContent = rows.length ? `${layName()}${typeName()}: highest in ${short(rows[0].p)}, ${yen(rows[0].i.v)}${S.home.unit === 'm2' ? '/m²' : ''}` : 'No sales match these filters';
+  $('lede').textContent = `${{median: 'Median', mean: 'Average', max: 'Highest'}[S.home.stat]} of recorded sales, ${filtersLine()}. Click a town for its neighbourhoods; change the filters above.`;
+  return `<h2>Shonan towns by ${esc(homeName())}</h2>` + bars(rows.map(r => ({label: short(r.p), v: r.i.v, txt: homeFmt(r.i.v), go: 'c:' + r.p.c})), rows[0]?.i.v)
+    + salesChart(st.yAll, 20, landTrend('14000', 'pref') ? landTrend('14000', 'pref').g10 : null, `Shonan trend and projection, ${layName()}${typeName()}`)
+    + `<p class="note">Sales counts: ${rows.map(r => `${esc(short(r.p))} ${fmt(r.i.n)}`).join(', ')}. Towns with fewer than ${MIN_N.m} matching sales are left out. Elsewhere in Kanagawa the map shows an average of the same filters (all five years).</p>`;
+}
+function landPoints(test) { return H.data.landPrice.rows.filter(test).sort((a, b) => b[2] - a[2]); }
+function landTable(pts, max = 8) {
+  if (!pts.length) return '';
+  return `<table class="t"><thead><tr><th>Official land price point</th><th class="n">¥/m²</th></tr></thead><tbody>` + pts.slice(0, max).map(r => `<tr><td title="${esc(r[4])}">${esc(r[4].replace(/^.*?[市町]/, ''))}</td><td class="n">${fmt(r[2])}</td></tr>`).join('') + `</tbody></table>`
+    + (pts.length > max ? `<p class="note">${pts.length - max} more points.</p>` : '');
+}
+function homeCity(p) {
+  if (!H.data) return homeWait();
+  if (S.home.mode === 'rent') {
+    const v = rentRow(p.c), off = officialRent(p.c), lays = ['1R', '1K', '1DK', '1LDK', '2K', '2DK', '2LDK', '3DK', '3LDK', '4LDK'];
+    $('title').textContent = v != null ? `${short(p)}: ${S.home.rl} about ${yen(v)} a month` : `${short(p)}: rent`;
+    $('lede').textContent = `${p.ja}. Typical asking rent, ${filtersLine()} (SUUMO 相場, city level).`;
+    let h = v == null && !rentCities().has(p.c) ? rentPending(p.c) : '';
+    const tr = lays.map(l => [l, rentRow(p.c, l)]).filter(x => x[1] != null);
+    if (tr.length) h += `<h2>By layout</h2><table class="t"><tbody>${tr.map(([l, r]) => `<tr${l === S.home.rl ? ' style="font-weight:700"' : ''}><td>${l}</td><td class="n">${yen(r)}/mo</td></tr>`).join('')}</tbody></table><p class="note">${S.home.rb === 'mansion' ? 'Condo-type' : 'Low-rise'} buildings, ${S.home.walk} min or less to a station, ${S.home.age === '0' ? 'new' : S.home.age + ' years or less'}.</p>`;
+    h += `<p class="note">No rent history is published below prefecture level, so rent has no trend line yet. Sale and land-price trends are under Buy.</p>`;
+    if (off) h += `<h2>Official average rent paid (2023)</h2><p>${yen(off.v)} a month, ${off.tenure === 'private' ? 'private rentals' : 'all rentals'}${off.rooms === '3' ? ' with 3 living rooms (2LDK, 2DK)' : ''}${off.perM2 ? `; ${fmt(off.perM2)} yen per m²` : ''}.</p><p class="note">Housing and Land Survey: what current tenants pay, below today's asking rents.</p>`;
+    return h;
+  }
+  const st = buyStats(), i = st.m[p.c] || st.agg[p.c];
+  $('title').textContent = i ? `${short(p)}: ${layName()}${typeName()} ${statWord(i)} ${homeFmt(i.v)}` : `${short(p)}: no matching sales`;
+  $('lede').textContent = `${p.ja}. ${filtersLine()}.`;
+  let h = i ? `<div class="figs"><div class="fig"><b>${homeFmt(i.v)}</b><small>${statWord(i)}</small></div><div class="fig"><b>${fmt(i.n)}</b><small>matching sales</small></div><div class="fig"><b>${rng(i.lo, i.hi)}</b><small>middle half of sales</small></div></div>` + statLine(i) : '<p class="note">Widen the filters to see prices here.</p>';
+  if (SHONAN.includes(p.c)) {
+    const oz = D.oaza.features.map(f => f.properties).filter(o => o.c === p.c).map(o => ({o, i: st.o[o.o]})).filter(x => x.i && x.i.n >= MIN_N.o);
+    const hi = [...oz].sort((a, b) => b.i.v - a.i.v).slice(0, 8), lo = [...oz].sort((a, b) => a.i.v - b.i.v).slice(0, 8), max = Math.max(1, ...oz.map(x => x.i.v));
+    if (oz.length) h += `<h2>Highest</h2>` + bars(hi.map(x => ({label: x.o.ja, v: x.i.v, txt: homeFmt(x.i.v), go: 'o:' + x.o.o})), max)
+      + `<h2>Most affordable</h2>` + bars(lo.map(x => ({label: x.o.ja, v: x.i.v, txt: homeFmt(x.i.v), go: 'o:' + x.o.o})), max)
+      + `<p class="note">Neighbourhoods with ${MIN_N.o}+ matching sales. Sales are recorded by neighbourhood, not chome.</p>`;
+    h += salesChart(st.yC[p.c], 5, landTrend(p.c) ? landTrend(p.c).g10 : null, `Price trend and projection, ${short(p)}`);
+  } else h += `<p class="note">Outside the twelve Shonan towns, prices come pre-aggregated, so this is an average over all five years rather than a median, and there is no yearly trend.</p>`;
+  h += landChart(p.c, short(p));
+  const lp = landPoints(r => r[5] === p.c && r[8] === 'residential');
+  if (lp.length) h += `<h2>Official residential land price</h2><p>Median ${fmt(median(lp.map(r => r[2])))} yen per m² across ${lp.length} survey points (2026).</p>`;
+  return h;
+}
+function salesTable(rows) {
+  const dc = H.data.dicts, per = S.home.unit === 'm2';
+  return `<table class="t"><thead><tr><th>When</th><th>Layout</th><th class="n">m²</th><th class="n">Built</th><th class="n">Price</th></tr></thead><tbody>`
+    + rows.slice().sort((a, b) => b[7] - a[7]).slice(0, 10).map(r => `<tr><td>${dc.period[r[7]]}</td><td>${r[5] == null ? '–' : esc(dc.layout[r[5]])}</td><td class="n">${r[4] ?? '–'}</td><td class="n">${r[6] ?? '–'}</td><td class="n">${yen(r[3])}</td></tr>`).join('') + '</tbody></table>';
+}
+function homeOaza(cp, o) {
+  if (!H.data) return homeWait();
+  if (S.home.mode === 'rent') { $('title').textContent = `${o.ja}: rent`; $('lede').textContent = `${short(cp)}. Rent is only published per city.`; return homeCity(cp); }
+  const st = buyStats(), i = st.o[o.o], ci = st.m[cp.c];
+  $('title').textContent = i ? `${o.ja}: ${statWord(i)} ${homeFmt(i.v)}` : `${o.ja}: ${i ? 'few' : 'no'} matching sales`;
+  $('lede').textContent = `${short(cp)}. ${filtersLine()}.${ci ? ` ${short(cp)} ${statWord(ci)} ${homeFmt(ci.v)}.` : ''}`;
+  let h = i ? `<div class="figs"><div class="fig"><b>${homeFmt(i.v)}</b><small>${statWord(i)}${i.n < MIN_N.o ? ' (thin sample)' : ''}</small></div><div class="fig"><b>${fmt(i.n)}</b><small>matching sales</small></div><div class="fig"><b>${ci ? (i.v / ci.v * 100 - 100 >= 0 ? '+' : '') + Math.round(i.v / ci.v * 100 - 100) + '%' : '–'}</b><small>vs city median</small></div></div>` : '<p class="note">No sales match the filters here. Widen them above.</p>';
+  h += salesChart(st.yO[o.o], 3, landTrend(cp.c) ? landTrend(cp.c).g10 : null, `Price trend and projection, ${o.ja}`);
+  if (st.recent[o.o]) h += `<h2>Latest matching sales</h2>` + salesTable(st.recent[o.o]);
+  h += landTable(landPoints(r => r[6] === o.o));
+  return h;
+}
+function homeChome(cp, o, c) {
+  if (!H.data) return homeWait();
+  if (S.home.mode === 'rent') return homeOaza(cp, o);
+  const st = buyStats(), i = st.o[o.o];
+  $('title').textContent = `${c.ja}: ${i ? homeFmt(i.v) + ` (neighbourhood ${statWord(i)})` : 'no matching sales'}`;
+  $('lede').textContent = `${short(cp)}. Sales are recorded by neighbourhood, so the chome shows ${o.ja}'s figure. ${filtersLine()}.`;
+  const lp = landPoints(r => r[7] === c.k);
+  return (lp.length ? `<h2>Official land price in this chome</h2>` + landTable(lp) : '<p class="note">No official land price survey point falls inside this chome.</p>')
+    + (st.recent[o.o] ? `<h2>Latest matching sales in ${esc(o.ja)}</h2>` + salesTable(st.recent[o.o]) : '')
+    + `<p><button class="row" data-go="o:${esc(o.o)}" style="display:block;color:var(--acc)">← All of ${esc(o.ja)}</button></p>`;
+}
+
+function legend() {
+  const sc = scene(), lvl = {m: 'municipality', o: 'neighbourhood', k: 'chome'}[sc.fkind];
+  const R = RAMPS[S.lens];
+  let src = S.lens === 'life' ? lifeSrc() : S.lens === 'haz' ? (S.hz.startsWith('eq') ? 'J-SHIS 2024' : 'MLIT hazard zones') : S.lens === 'home' ? (S.home.mode === 'rent' ? 'SUUMO asking-rent 相場, city level' : 'MLIT sale records 2021–26' + (sc.fkind === 'k' ? '; chome show their neighbourhood' : '') + (sc.fkind === 'm' ? '; outside Shonan: average' : '')) : sc.fkind === 'm' ? (SMALL_WHO.includes(S.who) ? 'Population and resident register, Jan 2026' : esc(whoLabel()) + ', ' + ISA_DATE) : (C25 ? '2025 Census (Oct 2025) on 2020 outlines, ' : '2020 Census, ') + (SMALL_WHO.includes(S.who) ? whoNoun() : 'all foreign residents');
+  if (S.lens === 'res' && sc.fkind !== 'm' && sc.ckind === 'm') src += `; surrounding towns: ${esc(whoLabel())}`;
+  let sw = '';
+  if (S.lens === 'haz' && S.zones && S.level !== 'pref') {
+    const s = (c, l) => `<span><i style="background:rgb(${c})"></i>${l}</span>`;
+    sw = `<div class="sw">${s(ZONE.tsunami[2], 'Tsunami')}${s(ZONE.flood[2], 'Flood')}${s(ZONE.flood[3], 'Flood 3 m+')}${s(ZONE.slide[1], 'Landslide')}${s(ZONE.slide[2], 'Red zone')}</div>`;
+  }
+  const name = measureName(sc.fkind);
+  $('legend').innerHTML = `<b>${esc(name[0].toUpperCase() + name.slice(1))}</b>, by ${lvl}<div class="ramp" style="background:linear-gradient(90deg,${R.map(c => `rgb(${c})`).join(',')})"></div><div class="ends"><span>lower</span><span>higher</span></div>${sw}<div class="note" style="margin-top:4px">${src}</div>`;
+}
+function syncSeg() { document.querySelectorAll('#metric button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === S.metric)); }
+
+// ---------- find: address search and my location ----------
+const KANJI_NUM = {'〇':0,'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9};
+function kanjiNum(t) { // 十, 二十三 and the like, enough for chome numbers
+  if (!/[一二三四五六七八九十〇]/.test(t)) return t;
+  // only numerals in front of 丁目, so place names such as 二宮 or 一色 stay intact
+  return t.replace(/([一二三四五六七八九〇]?十?[一二三四五六七八九〇]?)丁目/g, (all, m) => {
+    if (!m) return all; if (!m.includes('十')) return KANJI_NUM[m] + '丁目';
+    const [a, b] = m.split('十'); return ((a ? KANJI_NUM[a] : 1) * 10 + (b ? KANJI_NUM[b] : 0)) + '丁目';
+  });
+}
+const squash = t => t.normalize('NFKC').toLowerCase().replace(/[\s\-‐−–—,、。・'".()（）]/g, '');
+const kata = t => t.replace(/[ぁ-ゖ]/g, ch => String.fromCharCode(ch.charCodeAt(0) + 0x60));
+let ADDR = null;
+async function addrIndex() {
+  if (ADDR) return ADDR;
+  const a = await load('addr');
+  // drop the county (郡) prefix and the 市/町/村 suffix so 葉山, hayama and ハヤマ all match
+  const munis = Object.entries(a.munis).map(([c, m]) => {
+    const ja = squash(m[0]).replace(/^.*郡/, ''), ro = m[2].replace(/^.* gun /, '').replace(/ (shi|machi|cho|mura|son|ku)$/, '').replace(/ /g, '');
+    return {c, keys: [ja, ja.replace(/[市町村区]$/, ''), kata(m[1]).replace(/^.*グン/, ''), ro].filter(Boolean)};
+  });
+  const rows = a.rows.map(r => {
+    const ja = kanjiNum(r[1].normalize('NFKC'));
+    const m = ja.match(/^(.*?)(\d+)丁目$/), base = m ? m[1] : ja, n = m ? +m[2] : null;
+    return {c: r[0], name: r[1], n, lon: r[4], lat: r[5], keys: [squash(base), kata(r[2]).replace(/\d+$/, ''), r[3].replace(/\s*\d+$/, '').replace(/ /g, '')]};
+  });
+  return ADDR = {munis, rows};
+}
+function parseQuery(q) {
+  let t = q.normalize('NFKC').replace(/〒?\d{3}-?\d{4}/, ' ').replace(/神奈川県|kanagawa(\s*-?ken)?|japan|日本/gi, ' ');
+  t = kanjiNum(t);
+  const num = (t.match(/(\d+)\s*(丁目|chome|-|番|$|\s)/i) || [])[1];
+  const text = squash(t.replace(/\d+\s*(丁目|chome|番地?|号)?/gi, ' ').replace(/\bchome\b/gi, ' '));
+  return {text, n: num ? +num : null};
+}
+async function search(q) {
+  const {munis, rows} = await addrIndex(), {text, n} = parseQuery(q);
+  if (!text) return [];
+  let rest = kata(text), city = null;
+  for (const m of munis) for (const k of m.keys) if (k.length > 1 && rest.includes(k)) { if (!city || k.length > city.k.length) city = {c: m.c, k}; }
+  if (city) rest = rest.replace(city.k, '').replace(/^(shi|machi|cho|市|町)/, '').replace(/(shi|machi|cho)$/, '');
+  const scored = [];
+  for (const r of rows) {
+    if (city && r.c !== city.c) continue;
+    let best = 0;
+    for (const k of r.keys) {
+      if (!k) continue;
+      if (!rest) { best = Math.max(best, 1); continue; }
+      if (k === rest) best = Math.max(best, 6); else if (k.startsWith(rest)) best = Math.max(best, 4); else if (rest.startsWith(k) && k.length > 1) best = Math.max(best, 3); else if (rest.length > 1 && k.includes(rest)) best = Math.max(best, 2);
+    }
+    if (!best) continue;
+    if (n != null) best += r.n === n ? 3 : r.n == null ? 0.5 : -1; else best += r.n == null ? 1 : 0;
+    if (SHONAN.includes(r.c)) best += 0.5;
+    scored.push([best, r]);
+  }
+  if (!rest && city) { const m = D.muniByCode[city.c]; return [{name: m.ja, sub: m.en, lon: D.muniCentre[city.c][0], lat: D.muniCentre[city.c][1], c: city.c, muni: true}]; }
+  return scored.sort((a, b) => b[0] - a[0] || a[1].name.length - b[1].name.length).slice(0, 8)
+    .map(([, r]) => ({name: r.name, sub: (D.muniByCode[r.c] || {}).en || '', lon: r.lon, lat: r.lat, c: r.c}));
+}
+function inRing(x, y, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+function inFeature(x, y, f) {
+  const g = f.geometry, polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
+  return polys.some(p => inRing(x, y, p[0]) && !p.slice(1).some(h => inRing(x, y, h)));
+}
+function placeAt(lon, lat, label, me) {
+  const muni = D.munis.features.find(f => { const b = D.cityBox[f.properties.c]; return lon >= b[0] && lon <= b[2] && lat >= b[1] && lat <= b[3] && inFeature(lon, lat, f); });
+  if (!muni) { $('findmsg').textContent = 'That point is outside Kanagawa. This map covers Kanagawa for now.'; return; }
+  S.pin = {lon, lat, label};
+  const c = muni.properties.c;
+  const ch = SHONAN.includes(c) && D.chome.features.find(f => f.properties.c === c && inFeature(lon, lat, f));
+  if (ch) {
+    go({level: 'chome', city: c, oaza: ch.properties.o, chome: ch.properties.k});
+    $('findmsg').textContent = me ? `You are in ${ch.properties.ja}, ${short(muni.properties)}.` : `Showing ${ch.properties.ja}, ${short(muni.properties)}. Search finds the chome, not the exact building.`;
+  } else {
+    go({level: 'city', city: c});
+    $('findmsg').textContent = (me ? 'You are in ' : 'Showing ') + (SHONAN.includes(c) ? `${short(muni.properties)}.` : `${muni.properties.en}. Neighbourhood detail covers the twelve Shonan towns for now.`);
+  }
+}
+let results = [], cursor = -1, qTimer;
+function showResults() {
+  const ul = $('qres');
+  ul.innerHTML = results.map((r, i) => `<li><button type="button" role="option" id="qr${i}" aria-selected="${i === cursor}" data-i="${i}">${esc(r.name)}<small>${esc(r.sub)}</small></button></li>`).join('')
+    || (($('q').value.trim()) ? '<li><button type="button" disabled>No match. Try the neighbourhood name, e.g. 鵠沼海岸 or Kugenuma Kaigan.</button></li>' : '');
+  ul.hidden = !ul.innerHTML; $('q').setAttribute('aria-expanded', !ul.hidden);
+  if (cursor >= 0) $('q').setAttribute('aria-activedescendant', 'qr' + cursor); else $('q').removeAttribute('aria-activedescendant');
+}
+function choose(r) {
+  $('qres').hidden = true; $('q').setAttribute('aria-expanded', false); $('q').value = `${r.name}, ${r.sub}`;
+  placeAt(r.lon, r.lat, r.name);
+}
+$('q').addEventListener('input', () => { clearTimeout(qTimer); qTimer = setTimeout(async () => { if (!D.munis) return; results = await search($('q').value); cursor = results.length ? 0 : -1; showResults(); }, 120); });
+$('q').addEventListener('focus', () => { if (D.munis) addrIndex(); });
+$('q').addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { if (!results.length) return; e.preventDefault(); cursor = (cursor + (e.key === 'ArrowDown' ? 1 : -1) + results.length) % results.length; showResults(); }
+  else if (e.key === 'Enter') { e.preventDefault(); if (results[cursor]) choose(results[cursor]); }
+  else if (e.key === 'Escape') { $('qres').hidden = true; $('q').setAttribute('aria-expanded', false); }
+});
+$('qres').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) choose(results[+b.dataset.i]); });
+document.addEventListener('click', e => { if (!e.target.closest('.find')) $('qres').hidden = true; });
+$('me').addEventListener('click', () => {
+  if (!navigator.geolocation) { $('findmsg').textContent = 'This browser cannot share a location. Search an address instead.'; return; }
+  $('findmsg').textContent = 'Finding your location…';
+  navigator.geolocation.getCurrentPosition(
+    pos => placeAt(pos.coords.longitude, pos.coords.latitude, 'You are here', true),
+    err => { $('findmsg').textContent = err.code === 1 ? 'Location permission was declined, or this page is not allowed to ask for it here. Search an address instead.' : 'Could not get your location. Search an address instead.'; },
+    {enableHighAccuracy: true, timeout: 12000, maximumAge: 60000});
+});
+
+// ---------- housing controls ----------
+function syncHome() {
+  const h = S.home;
+  document.querySelectorAll('[data-hm]').forEach(b => b.setAttribute('aria-pressed', b.dataset.hm === h.mode));
+  document.querySelectorAll('[data-hu]').forEach(b => b.setAttribute('aria-pressed', b.dataset.hu === h.unit));
+  document.querySelectorAll('[data-hs]').forEach(b => b.setAttribute('aria-pressed', b.dataset.hs === h.stat));
+  $('h-buy').hidden = h.mode !== 'buy'; $('h-rent').hidden = h.mode !== 'rent';
+  $('h-lay').disabled = $('h-built').disabled = h.type === 'land';
+}
+document.querySelector('[data-hm]').parentElement.addEventListener('click', e => { const b = e.target.closest('[data-hm]'); if (!b) return; S.home.mode = b.dataset.hm; syncHome(); refresh(); });
+document.querySelector('[data-hu]').parentElement.addEventListener('click', e => { const b = e.target.closest('[data-hu]'); if (!b) return; S.home.unit = b.dataset.hu; syncHome(); refresh(); });
+document.querySelector('[data-hs]').parentElement.addEventListener('click', e => { const b = e.target.closest('[data-hs]'); if (!b) return; S.home.stat = b.dataset.hs; syncHome(); refresh(); });
+for (const [id, k] of [['h-type', 'type'], ['h-lay', 'lay'], ['h-built', 'built'], ['h-period', 'period'], ['r-b', 'rb'], ['r-l', 'rl'], ['r-w', 'walk'], ['r-a', 'age']])
+  $(id).addEventListener('change', e => {
+    S.home[k] = e.target.value;
+    if (k === 'type') { S.home.lay = S.home.type === 'condo' ? '2' : 'any'; $('h-lay').value = S.home.lay; if (S.home.type === 'land') { S.home.unit = 'm2'; } }
+    syncHome(); refresh();
+  });
+let areaTimer;
+for (const [id, k] of [['h-amin', 'amin'], ['h-amax', 'amax']]) $(id).addEventListener('input', e => { clearTimeout(areaTimer); areaTimer = setTimeout(() => { S.home[k] = e.target.value; refresh(); }, 300); });
+$('r-l').innerHTML = ['1R', '1K', '1DK', '1LDK', '2K', '2DK', '2LDK', '3K', '3DK', '3LDK', '4K', '4DK', '4LDK'].map(l => `<option${l === '2LDK' ? ' selected' : ''}>${l}</option>`).join('');
+async function loadHousing() {
+  try { H.data = await load('housing'); H.cache = null; $('l-home').disabled = false; $('l-home').title = ''; if (S.lens === 'home') refresh(); }
+  catch (e) { $('l-home').title = 'Housing data could not be loaded'; }
+}
+
+// ---------- events ----------
+document.querySelector('.lens').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; S.lens = b.dataset.l; refresh(); });
+$('metric').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; S.metric = b.dataset.m; syncSeg(); refresh(); });
+$('hz').addEventListener('change', e => { S.hz = e.target.value; refresh(); });
+$('zones').addEventListener('change', e => { S.zones = e.target.checked; refresh(); });
+$('crumbs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const n = b.dataset.nav; go(n === 'pref' ? {level: 'pref'} : n === 'city' ? {level: 'city'} : {level: 'oaza', chome: null}); });
+$('body').addEventListener('click', e => {
+  const t = e.target.closest('[data-who]'); if (t) { pkToggle(t.dataset.who); return; }
+  const b = e.target.closest('[data-go]'); if (!b) return; const k = b.dataset.go.slice(0, 1), v = b.dataset.go.slice(2);
+  if (k === 'c') go({level: 'city', city: v}); else if (k === 'o') go({level: 'oaza', city: v.slice(0, 5), oaza: v}); else if (k === 'k') go({level: 'chome', city: v.slice(0, 5), oaza: v.slice(0, 9), chome: v});
+});
+try { if (localStorage.getItem('hintHidden')) $('hint').classList.add('gone'); } catch (e) {}
+if (matchMedia('(hover:none) and (pointer:coarse)').matches) $('deck').addEventListener('touchend', e => { if (e.touches.length === 0) setTimeout(() => $('hint').classList.add('gone'), 4000); }, {once: true, passive: true});
+// phone bottom sheet: drag the handle or the tab bar; snaps to tabs-only, half (default) or nearly full height
+(function sheet() {
+  const mq = matchMedia('(max-width:900px)'), app = document.querySelector('.app'), panel = $('panel'), grab = $('grab'), lens = document.querySelector('.lens');
+  let state = 'half', drag = null, moved = false;
+  const snaps = () => { const lo = grab.offsetHeight + lens.offsetHeight + 8, vh = innerHeight; return {collapsed: lo, half: Math.round(vh * 0.55), full: Math.round(vh * 0.88)}; };
+  const set = px => app.style.setProperty('--sheet', px + 'px');
+  const settle = () => dispatchEvent(new Event('resize'));
+  function snapTo(name) {
+    state = name; app.classList.add('snap'); set(snaps()[name]);
+    panel.classList.toggle('collapsed', name === 'collapsed'); if (name === 'collapsed') panel.scrollTop = 0;
+    grab.setAttribute('aria-expanded', String(name !== 'collapsed')); grab.setAttribute('aria-label', name === 'collapsed' ? 'Expand the panel' : 'Collapse the panel');
+    setTimeout(() => { app.classList.remove('snap'); settle(); }, 240);
+  }
+  function down(e) {
+    if (!mq.matches || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    drag = {y: e.clientY, h: panel.getBoundingClientRect().height, t: performance.now(), id: e.pointerId, el: e.currentTarget}; moved = false;
+  }
+  function move(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dy = e.clientY - drag.y;
+    if (!moved && Math.abs(dy) < 6) return;
+    if (!moved) { moved = true; try { drag.el.setPointerCapture(e.pointerId); } catch (_) {} }
+    const s = snaps(); set(Math.max(s.collapsed, Math.min(s.full, drag.h - dy))); e.preventDefault();
+  }
+  function up(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag; drag = null;
+    if (!moved) return;
+    setTimeout(() => { moved = false; }, 80);
+    const s = snaps(), h = panel.getBoundingClientRect().height, v = (e.clientY - d.y) / Math.max(1, performance.now() - d.t);
+    // a quick flick goes one step in its direction; otherwise the nearest snap point
+    let name = Object.entries(s).sort((a, b) => Math.abs(a[1] - h) - Math.abs(b[1] - h))[0][0];
+    if (Math.abs(v) > 0.6) { const order = ['collapsed', 'half', 'full'], i = order.indexOf(state); name = order[Math.max(0, Math.min(2, i + (v < 0 ? 1 : -1)))]; }
+    snapTo(name);
+  }
+  for (const el of [grab, lens]) { el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); }
+  // a drag that started on a tab must not also switch the tab
+  lens.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; return; } if (mq.matches && state === 'collapsed') snapTo('half'); }, true);
+  grab.addEventListener('click', () => { if (moved) { moved = false; return; } snapTo(state === 'collapsed' ? 'half' : 'collapsed'); });
+  const init = () => { if (mq.matches) { set(snaps()[state]); panel.classList.toggle('collapsed', state === 'collapsed'); } else { app.style.removeProperty('--sheet'); panel.classList.remove('collapsed'); } };
+  mq.addEventListener('change', init); addEventListener('orientationchange', () => setTimeout(init, 300)); init();
+  window.SLM_SHEET = {snapTo, get state() { return state; }};
+})();
+$('lf').addEventListener('change', e => { S.life = e.target.value; refresh(); });
+$('hintx').addEventListener('click', () => { $('hint').classList.add('gone'); try { localStorage.setItem('hintHidden', '1'); } catch (e) {} });
+const DEF_PITCH = 50, DEF_BEARING = -12;
+function cameraDefaults() { setOrbit(false); S.pitch = DEF_PITCH; $('tilt').textContent = '2D'; view = {...view, bearing: DEF_BEARING, pitch: DEF_PITCH}; needle(); }
+// back to the default camera on whatever area is open
+$('resetview').addEventListener('click', () => { cameraDefaults(); if (lastFly) fly(...lastFly); else deckgl.setProps({initialViewState: {...view, transitionDuration: 600, _t: performance.now()}}); });
+$('reset').addEventListener('click', () => { cameraDefaults(); S.pin = null; $('findmsg').textContent = ''; go({level: 'pref'}); });
+let orbitId = null;
+function needle() { const n = $('needle'); if (n) n.style.transform = `rotate(${-(view.bearing || 0)}deg)`; }
+function setOrbit(on) {
+  if (orbitId) cancelAnimationFrame(orbitId); orbitId = null;
+  if (on) { let last = performance.now(); const step = t => { view = {...view, bearing: ((view.bearing || 0) + (t - last) * 0.006) % 360, transitionDuration: 0}; last = t; deckgl.setProps({initialViewState: view}); needle(); orbitId = requestAnimationFrame(step); }; orbitId = requestAnimationFrame(step); }
+  $('orbit').setAttribute('aria-pressed', String(!!on)); $('orbit').textContent = on ? 'Stop' : 'Spin';
+}
+const turn = b => { setOrbit(false); view = {...view, bearing: b, transitionDuration: 500}; deckgl.setProps({initialViewState: view}); needle(); };
+$('rotl').addEventListener('click', () => turn((view.bearing || 0) - 45));
+$('rotr').addEventListener('click', () => turn((view.bearing || 0) + 45));
+$('north').addEventListener('click', () => turn(0));
+$('orbit').addEventListener('click', () => setOrbit(!orbitId));
+// right-drag, or Shift/Ctrl/Alt/Cmd + left-drag for trackpads: sideways turns the map (a full drag across ≈ one turn), up/down tilts
+(() => {
+  const el = $('deck'); let rot = null;
+  const isRot = e => e.pointerType === 'mouse' && (e.button === 2 || (e.button === 0 && (e.shiftKey || e.ctrlKey || e.altKey || e.metaKey)));
+  el.addEventListener('contextmenu', e => e.preventDefault());
+  el.addEventListener('pointerdown', e => {
+    if (!isRot(e) || !deckgl) return;
+    e.stopPropagation(); e.preventDefault(); setOrbit(false);
+    rot = {x: e.clientX, y: e.clientY, b: view.bearing || 0, p: view.pitch || 0, id: e.pointerId};
+    el.setPointerCapture(e.pointerId); el.style.cursor = 'grabbing';
+  }, true);
+  el.addEventListener('pointermove', e => {
+    if (!rot || e.pointerId !== rot.id) return;
+    e.stopPropagation();
+    const w = el.clientWidth || 1000, b = rot.b - (e.clientX - rot.x) / w * 360, p = Math.max(0, Math.min(80, rot.p + (e.clientY - rot.y) * 0.3));
+    view = {...view, bearing: b, pitch: p, transitionDuration: 0}; deckgl.setProps({initialViewState: view}); needle();
+  }, true);
+  const end = e => {
+    if (!rot || e.pointerId !== rot.id) return;
+    e.stopPropagation(); rot = null; el.style.cursor = '';
+    S.pitch = Math.round(view.pitch || 0); $('tilt').textContent = S.pitch ? '2D' : '3D';
+  };
+  el.addEventListener('pointerup', end, true); el.addEventListener('pointercancel', end, true);
+})();
+$('tilt').addEventListener('click', () => { S.pitch = S.pitch ? 0 : 50; $('tilt').textContent = S.pitch ? '2D' : '3D'; view = {...view, pitch: S.pitch, bearing: S.pitch ? (view.bearing || -12) : 0, maxPitch: 80, transitionDuration: 600}; deckgl.setProps({initialViewState: view}); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { themeColors(); refresh(); });
+new MutationObserver(() => { themeColors(); refresh(); }).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+
+// ---------- boot ----------
+const FILES = ['meta', 'kanagawa', 'oaza', 'chome', 'hazard', 'neighbours', 'rail', 'stations'];
+(async () => {
+  try { const res = await Promise.all(FILES.map(load)); FILES.forEach((n, i) => D[n] = res[i]); D.munis = D.kanagawa; }
+  catch (err) { $('load').textContent = 'Could not load the map data.'; return; }
+  D.muniByCode = {}; D.muniCentre = {}; D.cityBox = {}; D.cityCensus = {};
+  D.munis.features.forEach(f => { const p = f.properties; D.muniByCode[p.c] = p; D.muniCentre[p.c] = centroid(f); D.cityBox[p.c] = bbox([f]); D.cityCensus[p.c] = p.census; });
+  D.oazaByCode = {}; D.oaza.features.forEach(f => D.oazaByCode[f.properties.o] = f.properties);
+  D.chomeByKey = {}; D.chome.features.forEach(f => D.chomeByKey[f.properties.k] = f.properties);
+  D.kanaTrend = D.meta.kanaTrend;
+  // 2025 Census counts sit on the 2020 outlines; areas renumbered in 2025 keep their 2020 figures, marked as such
+  C25 = D.meta.census2025 || null;
+  applyC25([...D.oaza.features, ...D.chome.features]);
+  // use the newest Immigration Services Agency release where the build has it
+  if (D.munis.features.some(f => f.properties.isaLatest)) { ISA_DATE = 'Dec 2025'; D.munis.features.forEach(f => { if (f.properties.isaLatest) f.properties.isa = f.properties.isaLatest; }); }
+  D.kanaPop = D.munis.features.reduce((s, f) => s + (f.properties.pop || 0), 0);
+  themeColors();
+  deckgl = new deck.DeckGL({container: 'deck', initialViewState: view, controller: CTRL, getTooltip: tooltip, onClick, layers: [], onInteractionStateChange: st => { if (st.isDragging) setOrbit(false); },
+    effects: [new deck.LightingEffect({amb: new deck.AmbientLight({color: [255, 255, 255], intensity: 1.1}), sun: new deck.DirectionalLight({color: [255, 244, 228], intensity: 1.6, direction: [-2, -4, -3]})})],
+    onViewStateChange: ({viewState}) => { view = viewState; needle(); }});
+  $('load').remove();
+  go({level: 'pref'});
+  syncHome(); loadHousing();
+  load('popTrend').then(d => { POP = d; panel(); }).catch(() => {});
+})();
+}
+</script>
+</body>
+</html>
