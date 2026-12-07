@@ -196,8 +196,11 @@ async function page(req, env, url) {
     .on('meta[name="description"]', {element(e) { e.setAttribute('content', desc); }})
     .on('script[src="/config.js"]', {element(e) { e.replace(`<script>window.SLM_CONFIG=${scriptJson(configObj(env))};window.SLM_ROUTE=${scriptJson(client)};</script>`, {html: true}); }})
     .on('head', {element(e) {
+      const ogImg = `${url.origin}/og.gif`;
       e.append(`<link rel="canonical" href="${canon}"><meta property="og:type" content="website"><meta property="og:site_name" content="${SITE}">`
-        + `<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${canon}"><meta name="twitter:card" content="summary">`, {html: true});
+        + `<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${canon}">`
+        + `<meta property="og:image" content="${ogImg}"><meta property="og:image:type" content="image/gif"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">`
+        + `<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${ogImg}">`, {html: true});
     }})
     .transform(asset);
   const headers = new Headers(out.headers);

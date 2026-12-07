@@ -364,6 +364,7 @@ html = translateHTML(html, JA_CAT, JA_SEEN);
 fs.writeFileSync(path.join(DIST, 'index.html'), html);
 { const missing = [...JA_SEEN].filter(k => !(k in JA_CAT)); if (missing.length) console.log(`i18n: ${missing.length} strings have no Japanese yet (node i18n.mjs lists them)`); }
 fs.copyFileSync(path.join(HERE, 'src', '_headers'), path.join(DIST, '_headers'));
+if (fs.existsSync(path.join(HERE, 'src', 'og.gif'))) fs.copyFileSync(path.join(HERE, 'src', 'og.gif'), path.join(DIST, 'og.gif'));
 
 const size = f => fs.statSync(f).size;
 let total = 0; for (const u of Object.values(manifest)) total += size(path.join(DIST, u));
