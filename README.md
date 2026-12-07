@@ -2,7 +2,7 @@
 
 3D map of Japan for people choosing where to live: foreign residents, safety (hazard zones, earthquake chance), housing prices and everyday life (income, clinics, schools, age and household mix), from prefecture down to chome. English and Japanese.
 
-Live: https://shonan-living-map.perez-jg22.workers.dev
+Live: https://japan-map.gabeperez.co
 
 - `site/` the page (`index.html`) and its Kanagawa data; `japan/web/` the national data, loaded per prefecture and town.
 - `cf/` the Cloudflare Worker: `build.mjs` assembles `cf/dist` from `site/` and `japan/web/`; `i18n.mjs` + `i18n/ja.json` make the Japanese version.

@@ -22,6 +22,8 @@
   ],
   "vars": {
     // ---- the ONE config spot for flags and tracking ids ----
+    // The public address (custom domain attached to this Worker in Cloudflare). workers.dev requests redirect to it.
+    "CANONICAL_HOST": "japan-map.gabeperez.co",
     // Consent banner for EU/UK visitors. Off by default: tags then load on page view.
     "CONSENT_BANNER": "false",
     // Tracking ids. Empty = that tag is not loaded at all. Never put placeholder values here.

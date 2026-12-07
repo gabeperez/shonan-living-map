@@ -209,6 +209,8 @@ async function precompressed(req, env, url) {
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    // one public address: the workers.dev name redirects there, same path and query
+    if (env.CANONICAL_HOST && url.hostname.endsWith('.workers.dev')) return Response.redirect(`https://${env.CANONICAL_HOST}${url.pathname}${url.search}`, 301);
     if (url.pathname === '/config.js') return config(env);
     if (url.pathname === '/api/ask-eval') return askEvalPost(req, env, url);
     if (url.pathname === '/ask-eval' || url.pathname.startsWith('/ask-eval/')) return askEvalPage(req, env, url);

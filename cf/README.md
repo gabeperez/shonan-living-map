@@ -1,6 +1,6 @@
 # Shonan Living Map on Cloudflare
 
-Live: https://shonan-living-map.perez-jg22.workers.dev
+Live: https://japan-map.gabeperez.co
 
 One Worker (`shonan-living-map`) with Workers Static Assets. `site/` stays the source of truth and keeps working as the Claude artifact; `build.mjs` copies and patches it into `dist/`.
 
@@ -26,7 +26,7 @@ Events: virtual `page_view` on every drill-down; `sign_up_start` on the sign-in 
 
 ## Members (Cloudflare Access, Zero Trust free plan)
 
-Access app "Shonan Living Map members" protects `shonan-living-map.perez-jg22.workers.dev/members` (and everything under it), login method One-time PIN only, policy "everyone". Market rents (SUUMO `rentMarket` + CHINTAI Kanagawa rows) are bundled into the Worker from `.build/members-rent.json`; they are never public files.
+Access app "Shonan Living Map members" protects `japan-map.gabeperez.co/members` (and everything under it), login method One-time PIN only, policy "everyone". Market rents (SUUMO `rentMarket` + CHINTAI Kanagawa rows) are bundled into the Worker from `.build/members-rent.json`; they are never public files.
 
 ## API proxy for keyed sources
 
