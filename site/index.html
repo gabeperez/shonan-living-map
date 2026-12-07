@@ -1830,9 +1830,12 @@ function showResults() {
 }
 function choose(r) {
   $('qres').hidden = true; $('q').setAttribute('aria-expanded', false); $('q').value = `${r.name}, ${r.sub}`;
+  window.ASK_HL = null; S.pin = null; S.point = null;
   placeAt(r.lon, r.lat, r.name);
 }
 $('q').addEventListener('input', () => { clearTimeout(qTimer); qTimer = setTimeout(async () => { if (!D.munis) return; results = await search($('q').value); cursor = results.length ? 0 : -1; showResults(); }, 120); });
+{ const clrSearch = () => { if (!$('q').value.trim()) { const had = !!(S.pin || window.ASK_HL); S.pin = null; S.point = null; window.ASK_HL = null; $('findmsg').textContent = ''; if (had) refresh(); } };
+  $('q').addEventListener('input', clrSearch); $('q').addEventListener('search', clrSearch); }
 $('q').addEventListener('focus', () => { if (D.munis) addrIndex(); });
 $('q').addEventListener('keydown', e => {
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { if (!results.length) return; e.preventDefault(); cursor = (cursor + (e.key === 'ArrowDown' ? 1 : -1) + results.length) % results.length; showResults(); }
@@ -1947,7 +1950,7 @@ function cameraDefaults() { setOrbit(false); S.pitch = DEF_PITCH; $('tilt').text
 // zoom buttons: one step per press, eased like a scroll-wheel notch
 for (const [id, d] of [['zin', 1], ['zout', -1]]) $(id).addEventListener('click', () => { if (!deckgl) return; view = {...view, zoom: Math.max(3, Math.min(17, (view.zoom || 0) + d))}; needle(); deckgl.setProps({initialViewState: {...view, transitionDuration: 250, _t: performance.now()}}); });
 $('resetview').addEventListener('click', () => { cameraDefaults(); if (lastFly) fly(...lastFly); else deckgl.setProps({initialViewState: {...view, transitionDuration: 600, _t: performance.now()}}); });
-$('reset').addEventListener('click', () => { cameraDefaults(); S.pin = null; $('findmsg').textContent = ''; go({level: 'pref'}); });
+$('reset').addEventListener('click', () => { cameraDefaults(); S.pin = null; S.point = null; window.ASK_HL = null; $('q').value = ''; $('findmsg').textContent = ''; go({level: 'pref'}); });
 let orbitId = null;
 function needle() { const n = $('needle'); if (n) n.style.transform = `rotate(${-(view.bearing || 0)}deg)`; }
 function setOrbit(on) {

@@ -925,6 +925,9 @@ function build(sec) {
     + `<p class="ask-status" role="status"></p><div class="ask-out" aria-live="polite"></div><div class="ask-model"></div>`
     + `<button type="button" class="ask-clear note" data-ask-clear hidden>Clear answer and pins</button>`;
   sec.querySelector('form').addEventListener('submit', e => { e.preventDefault(); ask(sec.querySelector('#ask-q').value).then(() => { sec.querySelector('[data-ask-clear]').hidden = false; }); });
+  sec.querySelector('#ask-q').addEventListener('input', e => {
+    if (!e.target.value.trim() && window.ASK_HL) { window.ASK_HL = null; sec.querySelector('.ask-out').innerHTML = ''; sec.querySelector('[data-ask-clear]').hidden = true; refresh(); }
+  });
   syncScope();
   // the map-view label follows the map: the page rewrites its headline on every view change
   { const t = $('title'); if (t && window.MutationObserver) new MutationObserver(syncScope).observe(t, {childList: true, characterData: true, subtree: true}); }
@@ -939,12 +942,13 @@ function build(sec) {
       return;
     }
     if (e.target.closest('[data-ask-cmp]')) { if (window.SLM_CMP && window._ASK_LAST_CMP) window.SLM_CMP.openFromAsk(window._ASK_LAST_CMP); return; }
-    if (e.target.closest('[data-ask-close]')) { const b = $('ask-open'); if (b) b.click(); return; }
+    if (e.target.closest('[data-ask-close]')) { if (window.ASK_HL) { window.ASK_HL = null; refresh(); } const b = $('ask-open'); if (b) b.click(); return; }
     const ex = e.target.closest('[data-ask-ex]'); if (ex) { sec.querySelector('#ask-q').value = ex.textContent; sec.querySelector('form').requestSubmit(); return; }
     if (e.target.closest('[data-ask-dl]')) { const id = tierId(); if (id) loadModel(id).catch(() => {}); return; }
     if (e.target.closest('[data-ask-clear]')) { window.ASK_HL = null; sec.querySelector('.ask-out').innerHTML = ''; e.target.hidden = true; refresh(); return; }
     const g = e.target.closest('[data-ask-go]');
     if (g) {
+      window.ASK_HL = null;
       const [k, id] = g.dataset.askGo.split(/:(.*)/s);
       if (k === 'muni') go({level: 'city', city: id}); else if (k === 'pref') go({level: 'pref', pref: id}); else if (k === 'region') go(regionNav(id));
       else if (k === 'city') { const c = id.split(','); go({level: 'pref', pref: c[0].slice(0, 2)}); }
