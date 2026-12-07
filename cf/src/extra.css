@@ -30,14 +30,10 @@ a.row:hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}
 h2 .gran-tag{margin-left:6px;margin-right:0}
 .themesw{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:36px;min-width:36px;padding:0 8px;border-radius:8px;border:1px solid var(--rule);background:none;color:var(--mute);cursor:pointer}
 .themesw:hover{color:var(--ink);border-color:var(--acc)}
-/* collapsible footer disclosures (Sources, Privacy and tracking) */
+/* collapsible footer disclosures matching .about (native left triangle toggle) */
 details.src{margin-top:18px;padding-top:0}
 details.src+details.src{margin-top:0}
-details.src summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:11px 0;font:600 13px Outfit,sans-serif;color:var(--mute);user-select:none}
-details.src summary::-webkit-details-marker{display:none}
-details.src summary:hover,details.src[open] summary{color:var(--ink)}
+details.src summary{cursor:pointer;padding:11px 0;color:var(--ink);font:600 13px Outfit,sans-serif}
 details.src summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-details.src summary::after{content:"";width:7px;height:7px;border-right:1.8px solid currentColor;border-bottom:1.8px solid currentColor;transform:rotate(-45deg);transition:transform .15s;margin-right:4px}
-details.src[open] summary::after{transform:rotate(45deg)}
 details.src[open]{padding-bottom:8px}
-@media(pointer:coarse){.themesw{min-height:44px;min-width:44px}details.src summary{min-height:44px}}
+@media(pointer:coarse){.themesw{min-height:44px;min-width:44px}details.src summary{min-height:44px;padding:13px 0}}
