@@ -12,7 +12,7 @@ A.lifeMetric = q => { const ql = q.toLowerCase();
   if (/\b(class sizes?|pupils per teacher|student[- ]teacher|teacher ratio|smaller classes|smallest classes|schools?)\b|教員一人|先生一人|学級|学校/.test(ql)) return 'class_size';
   if (/\bhospitals?\b|病院/.test(ql)) return 'hospitals';
   if (/\b(clinics?|doctors?|gps?|medical|healthcare|health care|dentists?)\b|診療所|クリニック|医者|医療|歯医者/.test(ql)) return 'clinics';
-  if (/\b(incomes?|salar(y|ies)|wealthy|wealthiest|richest|rich|affluent|earn\w*|high[- ]income)\b|所得|年収|収入|裕福|お金持ち|高所得/.test(ql)) return 'income';
+  if (/\b(incomes?|salar(y|ies)|wealthy|wealthiest|richest|rich|affluent|earn\w*|high[- ]income|low[- ]income|poor|poorer|poorest|poverty)\b|所得|年収|収入|裕福|お金持ち|高所得/.test(ql)) return 'income';
   if (/\b(elderly|older people|retirees|ageing|aging|seniors?|65 and over|old people)\b|高齢|お年寄り/.test(ql)) return 'elderly';
   if (/\b(kids|children|young families|famil(y|ies) with (kids|children)|family[- ]friendly|for families|lots of kids)\b|子ども|子供|子育て|ファミリー/.test(ql)) return 'children';
   return null; };
@@ -126,6 +126,8 @@ A.vocab = function (ix) {
     V.prefBy[pp] = {pp, ja, en, slug};
     V.places.push({kind: 'pref', id: pp, pp, label: en, ja, pop: 1e9, keys: [en, slug, ja, ja.replace(/[都道府県]$/, ''), en + ' prefecture', en + '-ken']});
   });
+  // the usual groupings of prefectures ("Kyushu", "関西"); 中国 alone is China, so the Chugoku region needs 地方
+  for (const [id, en, ja, pps, extra] of AREAS) V.places.push({kind: 'area', id, pp: pps[0], label: en, ja, pop: 2e9, codes: pps, keys: [en, ja, ...extra]});
   ix.regions.forEach(r => {
     V.regionBy[r.slug] = r;
     V.places.push({kind: 'region', id: r.slug, pp: r.pref, label: r.en, ja: r.ja, pop: 0, keys: [r.en, r.slug, r.ja]});
@@ -147,6 +149,7 @@ A.vocab = function (ix) {
     p.lat = [...new Set(p.keys.filter(k => k && !hasJa(k)).map(k => low(k).replace(/-/g, ' ').replace(/\s+/g, ' ').trim()))].filter(k => k.length >= 2);
     p.jk = [...new Set(p.keys.filter(k => k && hasJa(k)).map(nfkc))].filter(k => k.length >= 2);
   }
+  V.placeWords = new Set(V.places.flatMap(p => p.lat.filter(k => !k.includes(' '))));
   V.blocs = {}; for (const [k, b] of Object.entries(A.BLOCS)) V.blocs['bloc:' + k] = V.nats.filter(n => b.pick(V.natByName[n]));
   V.groupEnum = [...A.VISA, ...V.nats, ...Object.keys(V.blocs)];
   return V;
@@ -224,6 +227,19 @@ A.findPlaces = function (V, text) {
 };
 // English words that are also place names (Mine, Ise...) and words that should never be read as a place
 const NOT_PLACE = new Set(['foreigners', 'foreign', 'residents', 'cheapest', 'safest', 'highest', 'population', 'neighbourhoods', 'neighborhoods', 'permanent', 'students', 'international', 'professionals', 'americans', 'colombians', 'between', 'compare', 'fastest', 'growing', 'concentrated', 'expensive', 'earthquake', 'tsunami', 'landslide', 'flooding', 'japanese', 'prefecture', 'municipality', 'average', 'achieving', 'skilled', 'interns', 'technical', 'british', 'australian', 'nepalese', 'brazilians', 'filipinos', 'vietnamese', 'chinese', 'number', 'changed', 'apartment', 'apartments', 'weather', 'schools', 'kitchen', 'bedroom', 'bedrooms', 'million', 'monthly', 'nearest', 'somewhere', 'anywhere', 'everywhere', 'cheaper', 'beaches', 'coastline', 'without', 'outside', 'nearby', 'quieter', 'family', 'families', 'people', 'places', 'cities', 'towns', 'villages', 'wards', 'percentage', 'proportion', 'losing', 'declining', 'increasing', 'overlap', 'together', 'should', 'condo', 'condos', 'property', 'properties', 'houses', 'housing', 'rental', 'rentals', 'hazard', 'hazards', 'disaster', 'disasters', 'diverse', 'diversity']);
+const AREAS = [
+  ['hokkaido-tohoku', 'Tohoku', '東北地方', ['02', '03', '04', '05', '06', '07'], ['tohoku region', 'tohoku', '東北']],
+  ['kanto', 'Kanto', '関東地方', ['08', '09', '10', '11', '12', '13', '14'], ['kanto region', 'kanto', '関東', '関東圏']],
+  ['greater-tokyo', 'Greater Tokyo', '首都圏', ['11', '12', '13', '14'], ['greater tokyo', 'greater tokyo area', 'tokyo metropolitan area', 'tokyo area', '一都三県', '東京圏']],
+  ['hokuriku', 'Hokuriku', '北陸地方', ['15', '16', '17', '18'], ['hokuriku', '北陸']],
+  ['chubu', 'Chubu', '中部地方', ['15', '16', '17', '18', '19', '20', '21', '22', '23'], ['chubu', 'chubu region']],
+  ['tokai', 'Tokai', '東海地方', ['21', '22', '23', '24'], ['tokai', '東海']],
+  ['kansai', 'Kansai', '関西', ['24', '25', '26', '27', '28', '29', '30'], ['kansai', 'kinki', 'kansai region', '近畿', '近畿地方', '関西地方', '関西圏']],
+  ['chugoku', 'Chugoku', '中国地方', ['31', '32', '33', '34', '35'], ['chugoku', 'chugoku region', '山陰', '山陽']],
+  ['shikoku', 'Shikoku', '四国', ['36', '37', '38', '39'], ['shikoku', '四国地方']],
+  ['kyushu', 'Kyushu', '九州', ['40', '41', '42', '43', '44', '45', '46'], ['kyushu', '九州地方']],
+  ['kyushu-okinawa', 'Kyushu and Okinawa', '九州・沖縄', ['40', '41', '42', '43', '44', '45', '46', '47'], ['九州沖縄']],
+];
 const JA_COMMON = new Set(['南部', '北部', '東部', '西部', '中部', '東北', '中央', '本町', '上野', '大和', '清水', '朝日', '旭', '緑', '昭和', '大町', '中町', '北', '南', '東', '西', '中', '港', '美浜', '白鷹', '和', '岬', '太子', '長和', '高森', '平和', '豊', '浜']);
 const COMMON = new Set(['most', 'mine', 'here', 'there', 'where', 'which', 'many', 'near', 'with', 'safe', 'rent', 'live', 'area', 'japan', 'tokyo bay', 'south', 'north', 'east', 'west', 'kita', 'minami', 'naka', 'nishi', 'higashi', 'chuo', 'midori', 'aoba', 'sakae', 'izumi', 'asahi', 'hon', 'oi', 'ise', 'ama', 'ena', 'aki', 'ina', 'kai', 'ono', 'ota', 'oga', 'yu', 'mino', 'mito', 'seto', 'hino', 'nan', 'tama', 'kami', 'ami', 'beach', 'ocean', 'colombia', 'america', 'brazil', 'china', 'korea', 'india', 'peru', 'chile']);
 
@@ -266,11 +282,11 @@ A.findGroups = function (V, text) {
       const d = lev(a.k, w, tolerance(Math.min(a.k.length, w.length)));
       if (d <= tolerance(Math.min(a.k.length, w.length)) && (!best || d < best.d)) best = {a, d};
     }
-    if (best) push(best.a.nat, m.index, w.length);
+    if (best && !(V.placeWords && V.placeWords.has(w))) push(best.a.nat, m.index, w.length);
   }
   return out.sort((a, b) => a.i - b.i).map(x => x.g);
 };
-const NOT_NAT = new Set(['cheapest', 'cheaper', 'safest', 'people', 'places', 'living', 'americas', 'canadian dollar', 'where', 'there', 'which', 'these', 'those', 'french fries', 'islands', 'island', 'italy', 'income', 'indian ocean', 'border', 'chinatown', 'mexico city', 'housing', 'growing', 'greater', 'german town', 'citizens', 'expats', 'foreign', 'foreigners', 'americano', 'spanish speaking', 'japanese', 'japanese people']);
+const NOT_NAT = new Set(['child', 'children', 'childs', 'chili', 'cheapest', 'cheaper', 'safest', 'people', 'places', 'living', 'americas', 'canadian dollar', 'where', 'there', 'which', 'these', 'those', 'french fries', 'islands', 'island', 'italy', 'income', 'indian ocean', 'border', 'chinatown', 'mexico city', 'housing', 'growing', 'greater', 'german town', 'citizens', 'expats', 'foreign', 'foreigners', 'americano', 'spanish speaking', 'japanese', 'japanese people']);
 
 // ---------- money, layout ----------
 A.money = function (text) {
@@ -303,12 +319,12 @@ A.layout = function (text) {
 // ---------- rule parser: question -> raw query (same shape the model returns) ----------
 const W = (s) => new RegExp(s, 'i');
 const R = {
-  outScope: W('\\b(crime|criminal|safe at night|schools?|kindergarten|universit|salary|salaries|wages?|income|jobs?|employment|weather|climate|temperature|rain(fall)?|snow|restaurants?|ramen|sushi|bars?|nightlife|hospitals?|doctors?|traffic|commute|train times?|noise|taxes|tax rate|visa application|apply for (a )?visa|how (do|can) i get (a )?visa|immigration law|politics|religion|dating|best food|internet speed|pollution|air quality|sunshine)\\b|治安|犯罪|学校|学区|補助金|助成金|移住\\s*支援|子育て\\s*支援|ペット|標高|物価|幼稚園|大学|給料|年収|仕事|求人|天気|気候|雨|雪|レストラン|ラーメン|病院|通勤|渋滞|騒音|税金|ビザの申請|政治'),
+  outScope: W('\\b(crime|criminal|safe at night|schools?|kindergarten|universit|salary|salaries|wages?|income|jobs?|employment|weather|climate|temperature|rain(fall)?|snow|restaurants?|ramen|sushi|bars?|nightlife|hospitals?|doctors?|traffic|commute|train times?|noise|taxes|tax rate|visa application|apply for (a )?visa|how (do|can) i get (a )?visa|immigration law|politics|religion|dating|best food|internet speed|pollution|air quality|sunshine)\\b|治安|犯罪|学校|学区|補助金|助成金|移住\\s*支援|子育て\\s*支援|ペット|標高|物価|空き家バンク|幼稚園|大学|給料|年収|仕事|求人|天気|気候|雨|雪|レストラン|ラーメン|病院|通勤|渋滞|騒音|税金|ビザの申請|政治'),
   navigate: W('\\b(show me|go to|take me|open|zoom( in)?( to)?|fly to|jump to|navigate|bring up|display)\\b|を表示|見せて|に移動|へ移動|を開いて|に飛んで|を見たい'),
   overlap: W('\\b(overlap|overlaps|both|together|mix|mixed|alongside|as well as|coexist|in common|same (areas?|places?|towns?)|both live)\\b|重な|両方|共に|一緒|ともに|どちらも|混在'),
   compare: W('\\b(vs\\.?|versus|compare|comparison|compared|or|difference between|better|differ)\\b|比較|比べ|どちら|どっち|違い|対'),
   rent: W('\\b(rent|rents|rental|renting|lease|apartment|apartments|flat|flats|monthly)\\b|家賃|賃貸|借り|月額|アパート'),
-  buy: W('\\b(buy|buying|purchase|for sale|sale price|sale prices|property prices?|house prices?|home prices?|condo|condos|mansion|own|real estate|sold|detached|houses? to buy)\\b|購入|買|売買|マンション|中古|新築|価格|物件|一戸建|戸建'),
+  buy: W('\\b(how much (is|are|does|do|would) (a |an |the )?(house|houses|home|homes|condo|condos|apartment to buy|property|properties)|cost of (a )?(house|home)|price of (a )?(house|home|condo)|akiya|vacant houses?|buy|buying|purchase|for sale|sale price|sale prices|property prices?|house prices?|home prices?|condo|condos|mansion|own|real estate|sold|detached|houses? to buy)\\b|購入|買|売買|マンション|中古|新築|価格|物件|一戸建|戸建'),
   land: W('\\b(land price|land prices|land value|land values|price of land|land|per (m2|m²|square met(er|re)))\\b|地価|土地の価格|土地|公示'),
   housing: W('\\b(cheap|cheapest|cheaper|affordable|expensive|budget|cost of housing|housing)\\b|安い|安く|高い|手頃|住宅'),
   hazAny: W('\\b(safe|safer|safest|safety|hazard|hazards|risk|risky|dangerous|danger|disaster|disasters|natural disasters?)\\b|安全|危険|災害|ハザード|リスク'),
@@ -321,7 +337,7 @@ const R = {
   share: W('\\b(share|percent|percentage|proportion|ratio|rate|%|concentration|concentrated|density of|highest share|most diverse|diverse|diversity|per capita)\\b|割合|比率|率|％|多国籍|密度'),
   pop: W('\\b(population|populated|people|residents|inhabitants|biggest|largest towns?|largest cities)\\b|人口|住民'),
   japanese: W('\\b(japanese (people|residents|nationals|population))\\b|日本人'),
-  asc: W('\\b(least|lowest|fewest|che+a?pe?st|cheaper|cheap|losing|lose|smallest|safest|safe|safer|low|lower|minimum|min|affordable|less|declin(e|ing)|shrink(ing)?|decreas(e|ing)|bottom|downward|falling|dropping)\\b|少な|低い|安い|安く|安全|最小|減'),
+  asc: W('\\b(poor|poorer|poorest|low[- ]income|least|lowest|fewest|che+a?pe?st|cheaper|cheap|losing|lose|smallest|safest|safe|safer|low|lower|minimum|min|affordable|less|declin(e|ing)|shrink(ing)?|decreas(e|ing)|bottom|downward|falling|dropping)\\b|少な|低い|安い|安く|安全|最小|減'),
   desc: W('\\b(most|highest|largest|biggest|greatest|top|max|maximum|many|lots|more|dangerous|risky|riskiest|worst|expensive|priciest)\\b|最も多|多い|一番多|高い|危険|最大'),
   sea: W('\\b(sea|seaside|ocean|beach|beaches|coast|coastal|coastline|waterfront|by the water|surf|surfing|bay)\\b|海|ビーチ|海沿い|海辺|海岸|湾'),
   oaza: W('\\b(neighbou?rhoods?|districts?|areas? (in|of|within)|parts? of|which part|blocks?|streets?|oaza)\\b|地区|町内|エリア内|どの辺|どのあたり|大字|地域内'),
@@ -348,7 +364,9 @@ A.rules = function (V, question, ctx) {
   // place names blanked out, so 海 in 北海道 or 海老名 is not "the sea" and 県 in 千葉県 does not mean "by prefecture"
   const masked = places.reduce((s, p) => s.slice(0, p.at) + ' '.repeat(p.n) + s.slice(p.at + p.n), q).replace(/南海トラフ|首都直下/g, ' 地震 ');
   // a place you travel to ("東京にアクセス", "commute to Tokyo") is not where to look
-  places = places.filter(p => !/^\s*(都心|心|駅)?\s*(に|へ|まで|方面)?\s*(の)?\s*(アクセス|通勤|通学|通え|通う|行け|出やす|近い|近く)/.test(q.slice(p.at + p.n)) && !/\b(commute|commuting|access|get|close|near|distance) (in)?to\s*$/i.test(q.slice(0, p.at)));
+  places = places.filter(p => !/^\s*(都心|心|駅)?\s*(に|へ|まで|方面)?\s*(の)?\s*(アクセス|通勤|通学|通え|通う|行け|出やす|近い|近く)/.test(q.slice(p.at + p.n)) && !/\b((commute|commuting|access|get|close|distance) (in)?to|outside( of)?)\s*$/i.test(q.slice(0, p.at)));
+  // where you are moving from is not where to look
+  if (places.length >= 2) places = places.filter(p => !/\bfrom\s*$/i.test(q.slice(0, p.at)) && !/^\s*(から|より)/.test(q.slice(p.at + p.n)));
   // a prefecture named next to towns inside it only says which towns ("愛知県安城市と静岡県沼津市")
   places = places.filter(p => !(p.kind === 'pref' && places.some(o => o !== p && o.kind !== 'pref' && o.pp === p.id)));
   const here = HERE_RE.test(q.toLowerCase()) || /ここ|この辺|このあたり|この地域|このエリア|この町|この街|この市|この区|この県/.test(q);
@@ -359,10 +377,26 @@ A.rules = function (V, question, ctx) {
   const has = k => R[k].test(k === 'sea' || k === 'pref' || k === 'quake' ? masked : q);
   let metric = 'none', intent = null, conf = 1;
   // pay for a job is not the town's average income
-  const jobPay = /\b(teachers?|engineers?|nurses?|developers?|programmers?|alts?|eikaiwa|translators?|interpreters?)\b[\w\s]{0,25}\b(earn|earns|make|makes|salary|salaries|pay|paid|wages?)\b|(earn|make|salary|salaries|pay|paid)\b[\w\s]{0,15}\b(as an? |for )(teacher|engineer|nurse|developer|programmer|alt)/i.test(q);
+  // crime, safety at night, commuting distance, schools for foreigners, religion, visas: not in this data
+  const offData = /\b(safe at night|at night|(safe|safety|dangerous)\b[\w\s]{0,30}\bas an? (woman|female|girl|foreigner|american|gaijin)|for (women|tourists|a woman)|colder|warmer|hotter|snow|snowfall|typhoons?|humid\w*|walk alone|crime|criminal|dangerous (area|neighbou?rhood|city)|international schools?|halal|muslims?|mosques?|churches|how far|distance (from|to|between)|commute|commuting|train ride|can (an? )?\w+ (live|move|work|stay) (in|to) japan|permanently)\b/i.test(q)
+    || (places.length === 2 && /^\s*\S+\s+to\s+\S+\s*$/i.test(q));
+  const jobPay = /\b(salary|salaries|wages?|pay)\b[\w\s]{0,30}\b(engineers?|developers?|programmers?|teachers?|nurses?)\b|\b(teachers?|engineers?|nurses?|developers?|programmers?|alts?|eikaiwa|translators?|interpreters?)\b[\w\s]{0,25}\b(earn|earns|make|makes|salary|salaries|pay|paid|wages?)\b|(earn|make|salary|salaries|pay|paid)\b[\w\s]{0,15}\b(as an? |for )(teacher|engineer|nurse|developer|programmer|alt)/i.test(q);
   const subsidy = /子育て\s*支援|移住\s*支援|補助金|助成金|\b(subsid(y|ies)|grants?|relocation support|incentives?)\b/i.test(q);
-  const outScope = jobPay || subsidy || (has('outScope') && !A.lifeMetric(q) && !has('hazAny') && !has('rent') && !has('buy'));
-  if (outScope) { raw.intent = 'explain'; raw.topic = (q.match(R.outScope) || [''])[0]; return {raw, conf: 0.9}; }
+  const outScope = offData || jobPay || subsidy || (has('outScope') && !A.lifeMetric(q) && !has('hazAny') && !has('rent') && !has('buy'));
+  if (outScope) {
+    raw.intent = 'explain';
+    // name the missing topic in plain words rather than echoing the matched fragment
+    const T = [[/crime|criminal|safe at night|at night|walk alone|dangerous|as an? (woman|female|girl|foreigner|american|gaijin)|for (women|tourists|a woman)|治安|犯罪/i, 'crime and personal safety'],
+      [/colder|warmer|hotter|snow|typhoon|humid|weather|climate|temperature|rain|sunshine|天気|気候|雨|雪/i, 'weather'],
+      [/how far|distance|commut|train ride|train times?|通勤|traffic/i, 'commuting and travel times'],
+      [/international school|学区|school district/i, 'schools and school districts'],
+      [/halal|muslim|mosque|church|religion/i, 'religious communities or halal food'],
+      [/visa|permanently|can (an? )?\w+ (live|move|work|stay)/i, 'visas and immigration rules'],
+      [/subsid|grant|incentive|relocation support|支援|補助金|助成金/i, 'subsidies and support programmes'],
+      [/salar|wage|earn|pay|給料/i, 'pay for particular jobs']];
+    raw.topic = (T.find(([re]) => re.test(q)) || [, (q.match(R.outScope) || [''])[0]])[1];
+    return {raw, conf: 0.9};
+  }
   // housing first: budgets and layouts are unambiguous
   const life0 = A.lifeMetric(q);
   if (has('land')) metric = 'land_price';
@@ -384,7 +418,7 @@ A.rules = function (V, question, ctx) {
     else if (has('japanese') && !has('foreign')) metric = has('growth') ? 'population_growth' : 'japanese';
     else if (has('foreign')) metric = has('growth') ? 'foreign_growth' : has('share') ? 'foreign_share' : 'foreign';
     else if (has('growth') && has('pop')) metric = 'population_growth';
-    else if (has('growth')) metric = 'foreign_growth';
+    else if (has('growth')) metric = /\b(cities|towns|places|areas|prefectures|population|wards)\b|人口|市町村|都市|街/i.test(q) ? 'population_growth' : 'foreign_growth';
     else if (has('pop')) metric = 'population';
   }
   // hazard words next to housing ("cheap and safe") become a ceiling on hazard
@@ -425,17 +459,23 @@ A.rules = function (V, question, ctx) {
     raw.scope = town.label;
   } else if (!has('nationwide')) { raw.scope = 'here'; raw.scopeDefault = true; }
   raw.ptypeSet = /\b(house|houses|detached|home with land|condo|condos|apartment|apartments|mansion|flat|flats)\b|一戸建|戸建|マンション/i.test(q);
-  raw.ptype = /\b(house|houses|detached|home with land)\b|一戸建|戸建/i.test(q) && !/\b(condo|condos|apartment|mansion)\b|マンション/i.test(q) ? 'house' : 'condo';
+  raw.ptype = /\b(house|houses|detached|home with land|akiya|vacant houses?)\b|一戸建|戸建|空き家/i.test(q) && !/\b(condo|condos|apartment|mansion)\b|マンション/i.test(q) ? 'house' : 'condo';
   raw.superlative = /\b(most|least|fewest|highest|lowest|cheapest|priciest|biggest|largest|smallest|top|best|worst|safest|rank\w*|which|where)\b|一番|最も|多い|少ない|安い|高い|どこ|ランキング/i.test(q);
-  raw.profile = /\b(tell me about|what('?s| is| are) [\w\s-]+ like|good (place|area|town|neighbou?rhood|spot)s?|nice (place|area|town)s?|worth (living|moving)|should (i|we) (live|move|stay|look)|where (should|could|can|to) (i|we)? ?(live|move|stay|look)|place to live|places to live|recommend\w*|suggest\w*|(quiet|nice|good|family|safe|cheap|affordable) (area|town|neighbou?rhood|place)s?|overview|summary|profile)\b|どんな(所|ところ|街|町|場所)|住みやすい|おすすめ|お勧め|どこに住|住むなら|概要/i.test(q);
+  raw.profile = /\b(best (city|cities|town|towns|place|places|area|areas|neighbou?rhoods?|ward|wards) (to live|for)|liv(e)?able|livability|liveability|quality of life|child[- ]friendly|kid[- ]friendly|retire|retirement|retiring|tell me about|what('?s| is| are) [\w\s-]+ like|good (place|area|town|neighbou?rhood|spot)s?|nice (place|area|town)s?|worth (living|moving)|should (i|we) (live|move|stay|look)|where (should|could|can|to) (i|we)? ?(live|move|stay|look)|place to live|places to live|recommend\w*|suggest\w*|(quiet|nice|good|family|safe|cheap|affordable) (area|town|neighbou?rhood|place)s?|overview|summary|profile)\b|どんな(所|ところ|街|町|場所)|住みやすい|おすすめ|お勧め|どこに住|住むなら|概要/i.test(q);
+  // "beach town", "somewhere by the sea" with nothing to rank: a shortlist of coastal towns
+  if (raw.filters.near_sea && metric === 'none') raw.profile = true;
+  // a whole region with nothing to rank ("Kyushu", "best city in Kansai"): a shortlist of its towns, not a map jump
+  if (metric === 'none' && places.some(p => p.kind === 'area') && !has('compare')) raw.profile = true;
   raw.metric = metric;
   raw.groups = groups;
+  // "is Chiba safe": answered with natural hazards, and the answer says crime is not covered
+  raw.safeOnly = metric === 'hazard_any' && /\b(safe|safer|safest|safety|dangerous)\b|安全|危険/i.test(q) && !/\b(hazards?|disasters?|risk|natural)\b|災害|ハザード/i.test(q);
   // "best schools", "good hospitals": the data counts them, it does not rate them
   raw.quality = /\b(best|better|good|great|top[- ]rated|quality|reputable|excellent)\b|良い|いい|評判|質/i.test(q);
   // level
   if (has('chome') && !/\bblocks? of\b/i.test(q)) raw.level = 'chome';
   else if (has('oaza')) raw.level = 'oaza';
-  else if (has('pref') && !nonHere.some(p => p.kind !== 'pref')) raw.level = 'pref';
+  else if (has('pref') && !nonHere.some(p => p.kind !== 'pref' && p.kind !== 'area')) raw.level = 'pref';
   // "which prefecture…" with no place named means all of Japan, not the prefecture on screen
   if (raw.level === 'pref' && raw.scopeDefault) { raw.scope = 'japan'; delete raw.scopeDefault; }
   // sort
@@ -443,9 +483,13 @@ A.rules = function (V, question, ctx) {
   if (asc && !desc) raw.sort = 'asc';
   else if (asc && desc) raw.sort = /\b(least|lowest|fewest|cheapest|safest)\b|一番安|最も安|少な/i.test(q) ? 'asc' : 'desc';
   else if (['rent', 'sale_price', 'land_price'].includes(metric) && intent === 'find') raw.sort = 'asc';
-  else if (A.METRIC_LENS[metric] === 'haz' && !/\b(most|highest|worst|dangerous|risky|riskiest|exposed|at risk)\b|危険|高い|多い/i.test(q)) raw.sort = 'asc';
+  else if (A.METRIC_LENS[metric] === 'haz' && !/\b(affected|hit hardest|impacted|in the path|damage\w*|most|highest|worst|dangerous|risky|riskiest|exposed|at risk)\b|危険|高い|多い/i.test(q)) raw.sort = 'asc';
   // fewer children waiting for a nursery place = more places: rank capacity from the top
   if (metric === 'childcare' && /待機児童|waiting list|waitlist/i.test(q)) raw.sort = /多い|\b(most|longest)\b/i.test(q) ? 'asc' : 'desc';
+  // akiya are the cheap end of the market
+  if (metric === 'sale_price' && /\bakiya\b|空き家/i.test(q) && !has('desc')) raw.sort = 'asc';
+  // "poorest ward in Tokyo": the 23 special wards, not every town in the prefecture
+  raw.wards = /\bwards?\b|[^地]区(?!域)/i.test(q) && !nonHere.some(p => p.kind === 'muni');
   const lim = q.match(/\btop\s?(\d{1,2})\b|\b(\d{1,2})\s(places|towns|cities|areas|municipalities|prefectures|neighbou?rhoods)\b|上位\s?(\d{1,2})|(\d{1,2})\s?(つ|か所|カ所|件)/i);
   if (lim) raw.limit = +(lim[1] || lim[2] || lim[3] || lim[4]);
   // confidence: low when a capitalised word was not understood, or nothing pins the question down
@@ -457,7 +501,7 @@ A.rules = function (V, question, ctx) {
   if (intent === 'explain') conf = Math.min(conf, 0.6);
   return {raw, conf};
 };
-const STOP_CAPS = new Set(['Westerners', 'Western', 'Westerner', 'Europeans', 'European', 'Europe', 'English', 'Latin', 'Latinos', 'Latino', 'Hispanic', 'Hispanics', 'African', 'Africans', 'Africa', 'North', 'Americans', 'Anglophone', 'Anglophones', 'Speakers', 'Speaking', 'Capita', 'Relative', 'Proportionally', 'Where', 'Which', 'What', 'Show', 'Compare', 'Find', 'Give', 'List', 'Tell', 'How', 'Who', 'Are', 'Is', 'Do', 'Does', 'The', 'And', 'Top', 'Most', 'Japan', 'Japanese', 'Ward', 'City', 'Town', 'Prefecture', 'Look', 'Rank', 'Best', 'Safest', 'Cheapest', 'Should', 'Could', 'Would', 'Near', 'Under', 'Please', 'Places', 'Area', 'Areas', 'With', 'Also', 'Many', 'Lots', 'Highest', 'Lowest', 'Least', 'Fewest', 'Biggest', 'Largest', 'Growing', 'Fastest', 'Take', 'Open', 'Zoom', 'Bring', 'Display', 'Explain', 'Why', 'When', 'Can', 'Does', 'This', 'That', 'There', 'Here', 'Then', 'Some', 'Any', 'Live', 'Living', 'Want', 'Need', 'Looking', 'Neighbourhood', 'Neighborhood', 'Rent', 'Buy', 'Sea', 'Beach', 'Coast', 'Flood', 'Tsunami', 'Earthquake', 'Hazard', 'Risk', 'Safe', 'Data', 'Map', 'Source']);
+const STOP_CAPS = new Set(['Moving', 'Move', 'Living', 'Retire', 'Retiring', 'Akiya', 'Advice', 'Any', 'Nankai', 'Trough', 'Westerners', 'Western', 'Westerner', 'Europeans', 'European', 'Europe', 'English', 'Latin', 'Latinos', 'Latino', 'Hispanic', 'Hispanics', 'African', 'Africans', 'Africa', 'North', 'Americans', 'Anglophone', 'Anglophones', 'Speakers', 'Speaking', 'Capita', 'Relative', 'Proportionally', 'Where', 'Which', 'What', 'Show', 'Compare', 'Find', 'Give', 'List', 'Tell', 'How', 'Who', 'Are', 'Is', 'Do', 'Does', 'The', 'And', 'Top', 'Most', 'Japan', 'Japanese', 'Ward', 'City', 'Town', 'Prefecture', 'Look', 'Rank', 'Best', 'Safest', 'Cheapest', 'Should', 'Could', 'Would', 'Near', 'Under', 'Please', 'Places', 'Area', 'Areas', 'With', 'Also', 'Many', 'Lots', 'Highest', 'Lowest', 'Least', 'Fewest', 'Biggest', 'Largest', 'Growing', 'Fastest', 'Take', 'Open', 'Zoom', 'Bring', 'Display', 'Explain', 'Why', 'When', 'Can', 'Does', 'This', 'That', 'There', 'Here', 'Then', 'Some', 'Any', 'Live', 'Living', 'Want', 'Need', 'Looking', 'Neighbourhood', 'Neighborhood', 'Rent', 'Buy', 'Sea', 'Beach', 'Coast', 'Flood', 'Tsunami', 'Earthquake', 'Hazard', 'Risk', 'Safe', 'Data', 'Map', 'Source']);
 
 // ---------- model prompt and schema ----------
 A.schema = function (V) {
@@ -574,6 +618,8 @@ A.normalize = function (V, raw, ctx) {
   q.ptype = raw.ptype === 'house' ? 'house' : 'condo';
   q.ptypeSet = !!raw.ptypeSet;
   q.quality = !!raw.quality;
+  q.safeOnly = !!raw.safeOnly;
+  q.wards = !!raw.wards;
   q.breakdown = ['change', 'nat', 'visa'].includes(raw.breakdown) && !q.groups.length && q.intent !== 'compare' ? raw.breakdown : null;
   if (q.unknownGroups.length) notes.push('unknown-group');
   return q;

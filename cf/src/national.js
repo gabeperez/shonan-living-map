@@ -338,7 +338,7 @@ function homePrefN() {
     const rows = natMunis().map(f => ({p: f.properties, r: officialRent(f.properties.c)})).filter(x => x.r).sort((a, b) => a.r.v - b.r.v);
     $('title').textContent = rows.length ? `Average rent paid in ${p.en}: ${yen(rows[0].r.v)} to ${yen(rows[rows.length - 1].r.v)} a month` : `${p.en}: rent`;
     $('lede').textContent = 'Official 2023 Housing and Land Survey, by town (published for larger towns only).';
-    return signInBox() + bars(rows.map(x => ({label: short(x.p), v: x.r.v, txt: yen(x.r.v), go: 'c:' + x.p.c})), Math.max(1, ...rows.map(x => x.r.v))) + officialNote;
+    return bars(rows.map(x => ({label: short(x.p), v: x.r.v, txt: yen(x.r.v), go: 'c:' + x.p.c})), Math.max(1, ...rows.map(x => x.r.v))) + officialNote;
   }
   const rows = natMunis().map(f => ({p: f.properties, i: H.data.landMed.m[f.properties.c]})).filter(x => x.i).sort((a, b) => b.i.v - a.i.v);
   $('title').textContent = `${p.en}: official residential land price, 2026`;

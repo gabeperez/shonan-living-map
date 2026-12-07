@@ -2161,6 +2161,1532 @@
      "神戸市"
     ]
    }
+  },
+  {
+   "id": 213,
+   "q": "where do foreigners live in japan",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "foreign",
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 214,
+   "q": "where do expats live in japan",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "foreign",
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 215,
+   "q": "where do most foreigners live in japan",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "foreign",
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 216,
+   "q": "best place to live in japan for foreigners",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "foreign",
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 217,
+   "q": "best place to live in japan for americans",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "United States"
+    ],
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 218,
+   "q": "best place to live in japan for english speakers",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "bloc:anglo"
+    ],
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 219,
+   "q": "best place to live in japan for families",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "children",
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 220,
+   "q": "cheapest place to live in japan",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "rent",
+    "scope": "japan",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 221,
+   "q": "cheapest place to retire in japan",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "rent",
+    "scope": "japan",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 222,
+   "q": "cheapest area to live in japan",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "rent",
+    "scope": "japan",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 223,
+   "q": "safest place in japan from natural disasters",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "hazard_any",
+    "scope": "japan",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 224,
+   "q": "safest place in japan from tsunami and earthquake",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "tsunami",
+    "scope": "japan",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 225,
+   "q": "safest city in japan from tsunami",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "tsunami",
+    "scope": "japan",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 226,
+   "q": "japan city with most foreigners",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "foreign",
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 227,
+   "q": "rent in tokyo",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "rent",
+    "scope": "東京都",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 228,
+   "q": "rent in okinawa",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "rent",
+    "scope": "沖縄県",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 229,
+   "q": "how much is a house in japan countryside",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "sale_price",
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 230,
+   "q": "how much is a house in tokyo",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "sale_price",
+    "scope": "東京都",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 231,
+   "q": "how much is a house in osaka",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "sale_price",
+    "scope": "大阪府",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 232,
+   "q": "where to live in osaka",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "navigate",
+    "scope": "大阪府"
+   }
+  },
+  {
+   "id": 233,
+   "q": "where to live in yokohama",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "navigate",
+    "scope": "横浜市"
+   }
+  },
+  {
+   "id": 234,
+   "q": "is fujisawa a good place to live",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "navigate",
+    "scope": "藤沢市"
+   }
+  },
+  {
+   "id": 235,
+   "q": "best area to live in fukuoka",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "navigate",
+    "scope": "福岡県"
+   }
+  },
+  {
+   "id": 236,
+   "q": "is fukuoka a good place to live",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "navigate",
+    "scope": "福岡県"
+   }
+  },
+  {
+   "id": 237,
+   "q": "average rent in fukuoka",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "rent",
+    "scope": "福岡県",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 238,
+   "q": "which prefecture in japan has the least earthquakes",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "quake",
+    "scope": "japan",
+    "level": "pref",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 239,
+   "q": "safest prefecture in japan from natural disasters",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "hazard_any",
+    "scope": "japan",
+    "level": "pref",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 240,
+   "q": "safest prefecture in japan from earthquake and tsunami",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "tsunami",
+    "scope": "japan",
+    "level": "pref",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 241,
+   "q": "earthquake risk japan",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "quake",
+    "scope": "japan",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 242,
+   "q": "earthquake risk osaka",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "quake",
+    "scope": "大阪府",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 243,
+   "q": "earthquake risk tokyo",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "quake",
+    "scope": "東京都",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 244,
+   "q": "where do brazilians live in japan",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "Brazil"
+    ],
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 245,
+   "q": "where do japanese brazilians live",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "Brazil"
+    ],
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 246,
+   "q": "where do americans live in japan",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "United States"
+    ],
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 247,
+   "q": "most foreigners in japan",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "foreign",
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 248,
+   "q": "average rent in japan",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "rent",
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 249,
+   "q": "average rent in yokohama",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "rent",
+    "scope": "横浜市",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 250,
+   "q": "cheapest city in japan to live",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "rent",
+    "scope": "japan",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 251,
+   "q": "best cities in japan for families",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "children",
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 252,
+   "q": "where should i buy a house in japan",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "sale_price",
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 253,
+   "q": "akiya in tokyo",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "sale_price",
+    "scope": "東京都",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 254,
+   "q": "akiya in chiba",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "sale_price",
+    "scope": "千葉県",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 255,
+   "q": "best places in japan for american expats",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "United States"
+    ],
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 256,
+   "q": "where do expats live in tokyo",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "foreign",
+    "scope": "東京都",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 257,
+   "q": "best place to live in japan as an american",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "United States"
+    ],
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 258,
+   "q": "how much is rent in shibuya",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "rent",
+    "scope": "渋谷区",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 259,
+   "q": "is tokyo safe from tsunami",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "tsunami",
+    "scope": "東京都",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 260,
+   "q": "cheapest prefecture to live in japan",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "rent",
+    "scope": "japan",
+    "level": "pref",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 261,
+   "q": "where do international students live in japan",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "student"
+    ],
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 262,
+   "q": "yokohama vs tokyo",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "compare",
+    "metric": "overview",
+    "places": [
+     "横浜市",
+     "東京都"
+    ]
+   }
+  },
+  {
+   "id": 263,
+   "q": "yokohama vs kamakura",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "compare",
+    "metric": "overview",
+    "places": [
+     "横浜市",
+     "鎌倉市"
+    ]
+   }
+  },
+  {
+   "id": 264,
+   "q": "fukuoka vs osaka",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "compare",
+    "metric": "overview",
+    "places": [
+     "福岡市",
+     "大阪市"
+    ]
+   }
+  },
+  {
+   "id": 265,
+   "q": "fukuoka vs sapporo",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "compare",
+    "metric": "overview",
+    "places": [
+     "福岡市",
+     "札幌市"
+    ]
+   }
+  },
+  {
+   "id": 266,
+   "q": "where do most vietnamese live in japan",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "Vietnam"
+    ],
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 267,
+   "q": "where do most indians live in japan",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "India"
+    ],
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 268,
+   "q": "where do most nepalese live in japan",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "Nepal"
+    ],
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 269,
+   "q": "foreign population in japan by prefecture",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "foreign",
+    "scope": "japan",
+    "level": "pref",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 270,
+   "q": "living in kamakura",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "navigate",
+    "scope": "鎌倉市"
+   }
+  },
+  {
+   "id": 271,
+   "q": "is living in kamakura expensive",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "rent",
+    "scope": "鎌倉市",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 272,
+   "q": "living in chiba vs tokyo",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "compare",
+    "metric": "overview",
+    "places": [
+     "千葉市",
+     "東京都"
+    ]
+   }
+  },
+  {
+   "id": 273,
+   "q": "is chiba a good place to live",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "navigate",
+    "scope": "千葉県"
+   }
+  },
+  {
+   "id": 274,
+   "q": "is saitama a good place to live",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "navigate",
+    "scope": "埼玉県"
+   }
+  },
+  {
+   "id": 275,
+   "q": "is osaka safe from tsunami",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "tsunami",
+    "scope": "大阪府",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 276,
+   "q": "is osaka safe from earthquake",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "quake",
+    "scope": "大阪府",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 277,
+   "q": "is kamakura safe from tsunami",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "tsunami",
+    "scope": "鎌倉市",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 278,
+   "q": "is okinawa safe from tsunami",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "tsunami",
+    "scope": "沖縄県",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 279,
+   "q": "is yokohama safe from tsunami",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "tsunami",
+    "scope": "横浜市",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 280,
+   "q": "cheapest ward in tokyo",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "rent",
+    "scope": "東京都",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 281,
+   "q": "poorest ward in tokyo",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "income",
+    "scope": "東京都",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 282,
+   "q": "most expensive ward in tokyo",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "rent",
+    "scope": "東京都",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 283,
+   "q": "cheapest area to live in tokyo",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "rent",
+    "scope": "東京都",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 284,
+   "q": "average 1ldk rent in tokyo",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "rent",
+    "scope": "東京都",
+    "layout": "1LDK",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 285,
+   "q": "osaka 1ldk rent",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "rent",
+    "scope": "大阪府",
+    "layout": "1LDK",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 286,
+   "q": "most expensive land in japan",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "land_price",
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 287,
+   "q": "how much is land in japan",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "land_price",
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 288,
+   "q": "japan city with highest life expectancy",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "life_exp",
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 289,
+   "q": "oldest population in japan",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "avg_age",
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 290,
+   "q": "average income in tokyo",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "income",
+    "scope": "東京都",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 291,
+   "q": "population of yokohama",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "population",
+    "scope": "横浜市",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 292,
+   "q": "fastest growing cities in japan",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "population_growth",
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 293,
+   "q": "landslide kanagawa",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "landslide",
+    "scope": "神奈川県",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 294,
+   "q": "nankai trough earthquake affected areas",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "quake",
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 295,
+   "q": "best place to live in kanagawa",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "navigate",
+    "scope": "神奈川県"
+   }
+  },
+  {
+   "id": 296,
+   "q": "best place to live in okinawa",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "navigate",
+    "scope": "沖縄県"
+   }
+  },
+  {
+   "id": 297,
+   "q": "where should i live in tokyo",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "navigate",
+    "scope": "東京都"
+   }
+  },
+  {
+   "id": 298,
+   "q": "japan city with most crime",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "explain",
+    "scope": "japan"
+   }
+  },
+  {
+   "id": 299,
+   "q": "is chiba safe",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "hazard_any",
+    "scope": "千葉県",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 300,
+   "q": "is yokohama safe at night",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "explain",
+    "scope": "japan"
+   }
+  },
+  {
+   "id": 301,
+   "q": "is it safe to live in japan as a woman",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "explain",
+    "scope": "japan"
+   }
+  },
+  {
+   "id": 302,
+   "q": "which japanese prefecture has the most crime",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "explain",
+    "scope": "japan"
+   }
+  },
+  {
+   "id": 303,
+   "q": "fujisawa to shinjuku",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "explain",
+    "scope": "japan"
+   }
+  },
+  {
+   "id": 304,
+   "q": "how far is kamakura from tokyo",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "explain",
+    "scope": "japan"
+   }
+  },
+  {
+   "id": 305,
+   "q": "international schools in osaka",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "explain",
+    "scope": "japan"
+   }
+  },
+  {
+   "id": 306,
+   "q": "hayama international school",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "explain",
+    "scope": "japan"
+   }
+  },
+  {
+   "id": 307,
+   "q": "kanagawa jobs for foreigners",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "explain",
+    "scope": "japan"
+   }
+  },
+  {
+   "id": 308,
+   "q": "weather in yokohama",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "explain",
+    "scope": "japan"
+   }
+  },
+  {
+   "id": 309,
+   "q": "crime rate in tokyo",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "explain",
+    "scope": "japan"
+   }
+  },
+  {
+   "id": 310,
+   "q": "can americans live in japan permanently",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "explain",
+    "scope": "japan"
+   }
+  },
+  {
+   "id": 311,
+   "q": "average salary in tokyo for software engineer",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "explain",
+    "scope": "japan"
+   }
+  },
+  {
+   "id": 312,
+   "q": "is it safe to live in japan as an american",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "explain",
+    "scope": "japan"
+   }
+  },
+  {
+   "id": 313,
+   "q": "Moving to Tokyo - where to live?",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "reddit"
+   ],
+   "expect": {
+    "intent": "navigate",
+    "scope": "東京都"
+   }
+  },
+  {
+   "id": 314,
+   "q": "Moving to Kobe from Himeji, where to live?",
+   "ctx": null,
+   "tags": [
+    "en-real",
+    "reddit"
+   ],
+   "expect": {
+    "intent": "navigate",
+    "scope": "神戸市"
+   }
   }
  ]
 }

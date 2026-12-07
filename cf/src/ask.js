@@ -101,6 +101,7 @@ function ent(scope) {
   if (scope.kind === 'pref') return {kind: 'pref', id: scope.id, pp: scope.id, label: prefEn(scope.id), munis: IX.munis.filter(m => m.pp === scope.id)};
   if (scope.kind === 'muni') { const m = BY[scope.id]; return m ? {kind: 'muni', id: m.c, pp: m.pp, label: muniName(m), munis: [m], sub: scope.sub} : null; }
   if (scope.kind === 'city') return {kind: 'city', id: scope.id, pp: scope.pp, label: scope.label + ' (all wards)', munis: scope.codes.map(c => BY[c]).filter(Boolean)};
+  if (scope.kind === 'area') return {kind: 'area', id: scope.id, label: scope.label, munis: IX.munis.filter(m => (scope.codes || []).includes(m.pp))};
   if (scope.kind === 'region') {
     const r = V.regionBy[scope.id]; if (!r) return null;
     const five = r.codes.filter(c => c.length === 5);
@@ -330,7 +331,11 @@ function rank(q) {
   // units to rank: municipalities, or prefectures
   let units;
   if (q.level === 'pref') { const pps = [...new Set(E.munis.map(m => m.pp))]; units = pps.map(pp => ({kind: 'pref', id: pp, pp, label: prefEn(pp), munis: IX.munis.filter(m => m.pp === pp)})); }
-  else units = E.munis.map(m => ({kind: 'muni', id: m.c, pp: m.pp, label: muniName(m), munis: [m]}));
+  else {
+    // "which ward": only wards, when the area has any (Tokyo's 23, or a designated city's)
+    const wardsOnly = q.wards && E.munis.some(m => /区$/.test(m.ja || ''));
+    units = E.munis.filter(m => !wardsOnly || /区$/.test(m.ja || '')).map(m => ({kind: 'muni', id: m.c, pp: m.pp, label: muniName(m), munis: [m]}));
+  }
   const f = q.filters;
   let rows = units.map(u => ({u, v: val(u, metric, q)}));
   if (metric === 'foreign_growth' && units.length > 1) { const before = rows.length; rows = rows.filter(r => (sum(r.u.munis, m => m.f21) || 0) >= MIN_GROWTH_BASE); if (rows.length < before) notes.push(`Only places with ${fmt(MIN_GROWTH_BASE)} or more foreign residents in Jan 2021 are ranked, so tiny towns with a handful of newcomers don't top the list.`); }
@@ -364,7 +369,7 @@ function rank(q) {
     const priceLike = metric === 'rent' || metric.endsWith('price'), countLike = !A.LIFE_KEY[metric] && !isHaz(metric) && !priceLike;
     const jaOrder = q.sort === 'asc' ? (priceLike ? '安い順' : countLike || metric === 'group' ? '少ない順' : '低い順') : (priceLike ? '高い順' : countLike || metric === 'group' ? '多い順' : '高い順');
     lead = window.__JA ? `${where}、${esc(what)}が${jaOrder}：` : metric === 'group' ? `${q.sort === 'asc' ? 'Fewest' : 'Most'} ${esc(what)} ${where}: ` : `${adj} ${esc(what)} ${where}: `;
-    lead += window.__JA ? top.slice(0, 3).map(r => `<b>${esc(r.u.label)}</b>${r.u.kind === 'muni' && E.kind === 'japan' ? '（' + esc(prefEn(r.u.pp)) + '）' : ''}（${fmtV(metric, r.v)}）`).join('、') + '。' : top.slice(0, 3).map(r => `<b>${esc(r.u.label)}</b>${r.u.kind === 'muni' && E.kind === 'japan' ? ', ' + esc(prefEn(r.u.pp)) : ''} (${fmtV(metric, r.v)})`).join(', ') + '.';
+    lead += window.__JA ? top.slice(0, 3).map(r => `<b>${esc(r.u.label)}</b>${r.u.kind === 'muni' && (E.kind === 'japan' || E.kind === 'area') ? '（' + esc(prefEn(r.u.pp)) + '）' : ''}（${fmtV(metric, r.v)}）`).join('、') + '。' : top.slice(0, 3).map(r => `<b>${esc(r.u.label)}</b>${r.u.kind === 'muni' && (E.kind === 'japan' || E.kind === 'area') ? ', ' + esc(prefEn(r.u.pp)) : ''} (${fmtV(metric, r.v)})`).join(', ') + '.';
     if (applied.length) lead = `${fmt(rows.length)} ${rows.length === 1 ? 'place matches' : 'places match'} ${applied.join(', ')}${rows.length > top.length ? `; top ${top.length} shown` : ''}. ` + lead;
   }
   // a headcount ranking favours big cities: say where the group is most concentrated, which is what people usually mean
@@ -374,6 +379,7 @@ function rank(q) {
       ? ` 人口に対する割合では${byShare.map(x => `<b>${esc(x.u.label)}</b>（${pct(x.s, x.s < 1 ? 2 : 1)}）`).join('、')}が高い順です。`
       : ` Relative to population, the highest shares are in ${byShare.map(x => `<b>${esc(x.u.label)}</b> (${pct(x.s, x.s < 1 ? 2 : 1)})`).join(', ')}. Bigger towns lead on headcount because more people live there.`;
   }
+  if (q.safeOnly) notes.unshift('Safe here means natural hazards: flood, tsunami and landslide zones. The map has no crime data.');
   if (q.quality && ['class_size', 'hospitals', 'clinics', 'childcare'].includes(metric)) notes.push({class_size: 'This ranks pupils per teacher, a sign of class size. There is no public rating of how good schools are.', hospitals: 'This counts hospitals per person. There is no public rating of how good they are.', clinics: 'This counts clinics per person. There is no public rating of how good they are.', childcare: 'This counts nursery places. There is no public rating of how good they are.'}[metric]);
   for (const g of q.groups.filter(A.isBloc)) notes.push(`${esc(A.BLOCS[g.slice(5)].label[0].toUpperCase() + A.BLOCS[g.slice(5)].label.slice(1))} here means ${esc(A.BLOCS[g.slice(5)].what)}. Japan counts nationality, not ethnicity or language.`);
   if (natGroups.length && q.groups.length > natGroups.length) notes.push('Counts for a nationality and a visa group are added together here; the index has no nationality-by-status cross-table.');
@@ -389,7 +395,7 @@ function rank(q) {
   // nationality answers carry the other measure too: headcount next to share, share next to headcount
   const other = r => { const p = sum(r.u.munis, m => m.pop); if (!p) return '–'; const c = metric === 'group' ? r.v : r.v * p / 100; return metric === 'group' ? pct(c / p * 100, c / p * 100 < 1 ? 2 : 1) + (window.__JA ? '' : ' of residents') : fmt(Math.round(c)) + (window.__JA ? '人' : ' people'); };
   const showOther = metric === 'group' || metric === 'group_share';
-  const table = top.length > 1 || units.length > 1 ? table3(top.map((r, i) => [i + 1, r.u, fmtV(metric, r.v), showMarket ? (marketRent(r.u.munis[0], f.layout) != null ? yen(marketRent(r.u.munis[0], f.layout)) + '/mo' : '–') : showOther ? other(r) : showSpread ? (x => x ? `avg ${fmtV(metric, x.mean)} · top ${fmtV(metric, x.max)}` : '–')(spread(r.u.munis[0], metric, q)) : null]), E.kind === 'japan' && q.level !== 'pref', showMarket ? 'SUUMO asking' : showOther ? (metric === 'group' ? 'Share of residents' : 'People') : showSpread ? 'Average and highest' : null) : '';
+  const table = top.length > 1 || units.length > 1 ? table3(top.map((r, i) => [i + 1, r.u, fmtV(metric, r.v), showMarket ? (marketRent(r.u.munis[0], f.layout) != null ? yen(marketRent(r.u.munis[0], f.layout)) + '/mo' : '–') : showOther ? other(r) : showSpread ? (x => x ? `avg ${fmtV(metric, x.mean)} · top ${fmtV(metric, x.max)}` : '–')(spread(r.u.munis[0], metric, q)) : null]), (E.kind === 'japan' || E.kind === 'area') && q.level !== 'pref', showMarket ? 'SUUMO asking' : showOther ? (metric === 'group' ? 'Share of residents' : 'People') : showSpread ? 'Average and highest' : null) : '';
   return {html: `<p>${lead}</p>${table}${notesHtml(notes)}<p class="note">Source: ${esc(source(metric, q))}.</p>`, rows: top.map(r => r.u), metric, q,
     map: mapFor(q, metric, E, top.map(r => r.u))};
 }
@@ -425,6 +431,7 @@ function single(q, metric, E, r) {
     s += ' ' + (window.__JA ? '' : `That is for ${q.ptype === 'house' ? 'houses with land' : 'condos (マンション)'}. `) + (a ? (window.__JA ? `${alt === 'house' ? '戸建て' : 'マンション'}の中央値は${fmtV(metric, a.v)}（${fmt(a.n)}件）。` : `${alt === 'house' ? 'Houses with land' : 'Condos'}: ${fmtV(metric, a.v)} median across ${fmt(a.n)} sales.`) : (window.__JA ? '' : `Too few ${alt === 'house' ? 'house' : 'condo'} sales to give a figure.`));
   }
   if (metric === 'rent' && m.rent) { const all = Object.entries(m.rent).filter(([k]) => k !== 'all').map(([k, v]) => `${k} room${k === '1' ? '' : 's'} ${yen(v[1])}`).join(', '); if (all) s += ` By living rooms: ${all}.`; }
+  if (q.safeOnly) s += ' Safe here means natural hazards; the map has no crime data.';
   if (E.sub && (metric === 'group' || metric === 'group_share')) s += ' Nationality is published per municipality, so this covers the whole town, not just the neighbourhood you have open.';
   return s;
 }
