@@ -20,7 +20,7 @@ import datetime, glob, hashlib, json, os, subprocess, sys, time, urllib.request
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 LOG = os.path.join(ROOT, 'logs', 'refresh.log')
 STATUS = os.path.join(ROOT, 'logs', 'refresh_status.json')
-LIVE = 'https://japan-resident-map.perez-jg22.workers.dev/'
+LIVE = 'https://shonan-living-map.perez-jg22.workers.dev/'
 CI = '--ci' in sys.argv
 DRY = '--dry-run' in sys.argv or CI
 
