@@ -719,7 +719,6 @@
  "The share of land in each zone is computed prefecture by prefecture. The zones themselves are on the map now: tick Show hazard zones. Earthquake probability is available for every town.": "各区域の面積割合は都道府県ごとに計算している。区域そのものは「ハザード区域を表示」にチェックすると地図に表示される。地震の確率はすべての市区町村で利用できる。",
  "The zones themselves are on the map: tick Show hazard zones. Earthquake probability is below.": "区域そのものは「ハザード区域を表示」にチェックすると地図に表示される。地震の確率は下に表示。",
  "This browser cannot share a location. Search an address instead.": "このブラウザは位置情報を共有できない。住所で検索してください。",
- "This map covers who lives where (resident register 2014 to 2026; nationality and visa status per municipality, Dec 2025; 2025 Census by neighbourhood), hazards (hazard-zone share of land, earthquake chance), and housing (official land prices, 2023 average rents paid, recorded sale prices 2021 to 2026).": "この地図で扱うのは、誰がどこに住んでいるか（住民基本台帳 2014年〜2026年、市区町村別の国籍と在留資格 2025年12月、地区別の2025年国勢調査）、ハザード（ハザード区域が土地に占める割合、地震の確率）、住まい（地価、2023年の平均支払家賃、2021年〜2026年の成約・取引価格）。",
  "This map has no data on ⟦0⟧, so I can't answer that from it. ": "この地図には⟦0⟧のデータがないため、この地図からは答えられない。",
  "TikTok Pixel (TikTok)": "TikTok Pixel（TikTok）",
  "Toggle 3D tilt": "3D傾きの切り替え",
@@ -952,5 +951,15 @@
  "Condos": "マンション",
  "⟦0⟧: ⟦1⟧ median across ⟦2⟧ sales.": "⟦0⟧：中央値⟦1⟧（⟦2⟧件）。",
  "Too few ⟦0⟧ sales to give a figure.": "⟦0⟧の取引が少なく、値を出せない。",
- " Relative to population, the highest shares are in ⟦0⟧. Bigger towns lead on headcount because more people live there.": " 人口に対する割合が高いのは⟦0⟧。人数の順位は人口の多い市が上位になりやすい。"
+ " Relative to population, the highest shares are in ⟦0⟧. Bigger towns lead on headcount because more people live there.": " 人口に対する割合が高いのは⟦0⟧。人数の順位は人口の多い市が上位になりやすい。",
+ "This ranks pupils per teacher, a sign of class size. There is no public rating of how good schools are.": "教員一人当たりの児童数（学級規模の目安）で順位付け。学校の質を評価した公的なデータはない。",
+ "This counts hospitals per person. There is no public rating of how good they are.": "人口当たりの病院数で数えている。質を評価した公的なデータはない。",
+ "This counts clinics per person. There is no public rating of how good they are.": "人口当たりの診療所数で数えている。質を評価した公的なデータはない。",
+ "This counts nursery places. There is no public rating of how good they are.": "保育所の定員で数えている。質を評価した公的なデータはない。",
+ "Nationality and visa type are published per municipality, so this covers the whole town, not just the neighbourhood you have open.": "国籍と在留資格は市区町村ごとの公表のため、開いている地区だけでなく市区町村全体の数字。",
+ "foreign residents by nationality": "国籍別の外国人住民",
+ "foreign residents by visa type": "在留資格別の外国人住民",
+ "Source: Immigration Services Agency, foreign residents by municipality, nationality and status, 31 Dec 2025. Shares are of foreign residents.": "出典：出入国在留管理庁 市区町村別・国籍別・在留資格別 在留外国人（2025年12月末）。割合は外国人住民に占める割合。",
+ "No nationality figures for ⟦0⟧.": "⟦0⟧の国籍別の数字はない。",
+ "This map covers who lives where (resident register 2014 to 2026; nationality and visa status per municipality, Dec 2025; 2025 Census by neighbourhood), hazards (hazard-zone share of land, earthquake chance), housing (official land prices, 2023 average rents paid, recorded sale prices 2021 to 2026), and everyday life (income, clinics and hospitals, class sizes, nurseries, children and elderly, life expectancy).": "この地図で扱うのは、誰がどこに住んでいるか（住民基本台帳 2014年〜2026年、市区町村別の国籍と在留資格 2025年12月、地区別の2025年国勢調査）、ハザード（ハザード区域が土地に占める割合、地震の確率）、住まい（地価、2023年の平均支払家賃、2021年〜2026年の成約・取引価格）、暮らし（所得、病院・診療所、学級規模、保育所、子どもと高齢者の割合、平均寿命）。"
 }

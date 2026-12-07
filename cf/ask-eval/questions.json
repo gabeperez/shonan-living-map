@@ -969,10 +969,13 @@
    "q": "Best schools for kids in Yokohama",
    "ctx": null,
    "tags": [
-    "out-of-scope"
+    "life",
+    "quality"
    ],
    "expect": {
-    "intent": "explain"
+    "intent": "rank",
+    "metric": "class_size",
+    "scope": "Yokohama"
    }
   },
   {
@@ -1230,6 +1233,932 @@
     "groups": [
      "Brazil",
      "bloc:europe"
+    ]
+   }
+  },
+  {
+   "id": 129,
+   "q": "外国人が多い街ランキング",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "foreign",
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 130,
+   "q": "千葉県 外国人 多い 市",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "foreign",
+    "scope": "千葉県",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 131,
+   "q": "外国人住民 比率 ランキング",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "foreign_share",
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 132,
+   "q": "外国人 増加率 市町村",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "foreign_growth",
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 133,
+   "q": "大泉町 外国人比率",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "foreign_share",
+    "scope": "大泉町",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 134,
+   "q": "大泉町 外国人 国籍",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "foreign",
+    "scope": "大泉町",
+    "sort": "desc",
+    "breakdown": "nat"
+   }
+  },
+  {
+   "id": 135,
+   "q": "蕨市 外国人 国籍別",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "foreign",
+    "scope": "蕨市",
+    "sort": "desc",
+    "breakdown": "nat"
+   }
+  },
+  {
+   "id": 136,
+   "q": "ベトナム人 多い 地域 東京",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "Vietnam"
+    ],
+    "scope": "東京都",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 137,
+   "q": "ネパール人 多い 県",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "Nepal"
+    ],
+    "scope": "japan",
+    "level": "pref",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 138,
+   "q": "中国人が多い県 ランキング",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "China"
+    ],
+    "scope": "japan",
+    "level": "pref",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 139,
+   "q": "技能実習生 多い県",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "intern"
+    ],
+    "scope": "japan",
+    "level": "pref",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 140,
+   "q": "外国人 在留資格 割合",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "foreign",
+    "scope": "japan",
+    "sort": "desc",
+    "breakdown": "visa"
+   }
+  },
+  {
+   "id": 141,
+   "q": "地震 の 確率 が 低い 地域",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "quake",
+    "scope": "japan",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 142,
+   "q": "津波 来ない 県",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "tsunami",
+    "scope": "japan",
+    "level": "pref",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 143,
+   "q": "洪水 少ない県",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "flood",
+    "scope": "japan",
+    "level": "pref",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 144,
+   "q": "土砂災害少ない県",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "landslide",
+    "scope": "japan",
+    "level": "pref",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 145,
+   "q": "神奈川 ハザードマップ 安全",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "hazard_any",
+    "scope": "神奈川県",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 146,
+   "q": "静岡 南海トラフ 安全な 地域",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "quake",
+    "scope": "静岡県",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 147,
+   "q": "公示地価 ランキング 都道府県",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "land_price",
+    "scope": "japan",
+    "level": "pref",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 148,
+   "q": "家賃 安い 県 ランキング",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "rent",
+    "scope": "japan",
+    "level": "pref",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 149,
+   "q": "家賃 安い 神奈川",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "rent",
+    "scope": "神奈川県",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 150,
+   "q": "福岡市 家賃相場 2ldk",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "rent",
+    "scope": "福岡県",
+    "layout": "2LDK",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 151,
+   "q": "3ldk 家賃相場 埼玉",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "rent",
+    "scope": "埼玉県",
+    "layout": "3LDK",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 152,
+   "q": "一人暮らし 家賃 相場 大阪",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "rent",
+    "scope": "大阪府",
+    "layout": "1K",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 153,
+   "q": "市川市 家賃 5万円以下",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "find",
+    "metric": "rent",
+    "scope": "市川市",
+    "max_rent": 50000,
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 154,
+   "q": "川崎 横浜 どっちが家賃安い",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "compare",
+    "metric": "rent",
+    "places": [
+     "川崎市",
+     "横浜市"
+    ]
+   }
+  },
+  {
+   "id": 155,
+   "q": "マンション安い県ランキング",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "sale_price",
+    "scope": "japan",
+    "level": "pref",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 156,
+   "q": "神奈川 中古マンション 安い 地域",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "sale_price",
+    "scope": "神奈川県",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 157,
+   "q": "平均所得 市町村 ランキング",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "income",
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 158,
+   "q": "横浜 市 所得 高い 区",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "income",
+    "scope": "横浜市",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 159,
+   "q": "高齢化率 低い市町村",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "elderly",
+    "scope": "japan",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 160,
+   "q": "高齢化率 低い 県",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "elderly",
+    "scope": "japan",
+    "level": "pref",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 161,
+   "q": "人口 減少 ランキング 市町村",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "population_growth",
+    "scope": "japan",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 162,
+   "q": "平均寿命 市区町村 ランキング",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "life_exp",
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 163,
+   "q": "病院 が 多い 街",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "hospitals",
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 164,
+   "q": "待機児童 少ない 自治体",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "childcare",
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 165,
+   "q": "埼玉県 保育園 入りやすい 市",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "childcare",
+    "scope": "埼玉県",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 166,
+   "q": "茅ヶ崎 藤沢 どっち",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "compare",
+    "metric": "overview",
+    "places": [
+     "茅ヶ崎市",
+     "藤沢市"
+    ]
+   }
+  },
+  {
+   "id": 167,
+   "q": "逗子 葉山 どっち",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "compare",
+    "metric": "overview",
+    "places": [
+     "逗子市",
+     "葉山町"
+    ]
+   }
+  },
+  {
+   "id": 168,
+   "q": "名古屋 市 良い 学区",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "explain",
+    "scope": "japan"
+   }
+  },
+  {
+   "id": 170,
+   "q": "湘南 移住 支援",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "explain",
+    "scope": "japan"
+   }
+  },
+  {
+   "id": 171,
+   "q": "子育て 支援 手厚い 自治体 ランキング",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "explain",
+    "scope": "japan"
+   }
+  },
+  {
+   "id": 172,
+   "q": "外国人が多い住んでいる地域は 埼玉県だと さいたま市 川口市 三郷市 春日部市 等なのでしょうか?",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "chiebukuro"
+   ],
+   "expect": {
+    "intent": "compare",
+    "metric": "foreign",
+    "places": [
+     "さいたま市",
+     "川口市",
+     "三郷市",
+     "春日部市"
+    ]
+   }
+  },
+  {
+   "id": 173,
+   "q": "熊本ってベトナム人多いの？",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "chiebukuro"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "Vietnam"
+    ],
+    "scope": "熊本県",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 174,
+   "q": "湘南エリアに移住しようかどうか、迷っています。 このエリア、津波は大丈夫なんでしょうか？",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "chiebukuro"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "tsunami",
+    "scope": "湘南",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 175,
+   "q": "茅ヶ崎市と藤沢市の津波ハザードマップを見たのですが、二つの市で予測被害が大きく違うと思うのですがわかる方いますか？",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "chiebukuro"
+   ],
+   "expect": {
+    "intent": "compare",
+    "metric": "tsunami",
+    "places": [
+     "茅ヶ崎市",
+     "藤沢市"
+    ]
+   }
+  },
+  {
+   "id": 176,
+   "q": "日本で雷、台風、などの災害が少なく、今後地震の少ない、津波の心配のない県はどこか教えて下さい。",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "chiebukuro"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "tsunami",
+    "scope": "japan",
+    "level": "pref",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 177,
+   "q": "引っ越しするなら愛知県安城市と静岡県沼津市はどちらがいいと思いますか？",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "chiebukuro"
+   ],
+   "expect": {
+    "intent": "compare",
+    "metric": "overview",
+    "places": [
+     "安城市",
+     "沼津市"
+    ]
+   }
+  },
+  {
+   "id": 178,
+   "q": "地震が少ない県はどこ？",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "chiebukuro"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "quake",
+    "scope": "japan",
+    "level": "pref",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 179,
+   "q": "災害（地震）の少ない都道府県として三重県が挙げられますが、三重県は南海トラフの影響は少ないとされているのですか",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "chiebukuro"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "quake",
+    "scope": "三重県",
+    "level": "pref",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 180,
+   "q": "茅ヶ崎市と藤沢市、住むならどちらがおすすめですか？",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "chiebukuro"
+   ],
+   "expect": {
+    "intent": "compare",
+    "metric": "overview",
+    "places": [
+     "茅ヶ崎市",
+     "藤沢市"
+    ]
+   }
+  },
+  {
+   "id": 181,
+   "q": "茨城県古河市、結城市、下妻市、筑西市、の4つで1番生活しやすい、子育てしやすい、市はどこだと思いますか？",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "chiebukuro"
+   ],
+   "expect": {
+    "intent": "compare",
+    "metric": "children",
+    "places": [
+     "古河市",
+     "結城市",
+     "下妻市",
+     "筑西市"
+    ]
+   }
+  },
+  {
+   "id": 182,
+   "q": "東京港区は日本一平均年収が高い地域だそうですが東京の最上位でさえ1000万なんですか？",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "chiebukuro"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "income",
+    "scope": "港区",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 183,
+   "q": "北海道札幌市で1番家賃の安い地域はどこですか？ 2LDK希望です",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "chiebukuro"
+   ],
+   "expect": {
+    "intent": "find",
+    "metric": "rent",
+    "scope": "札幌市",
+    "layout": "2LDK",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 184,
+   "q": "埼玉で東京にアクセスがよく、家賃が安い地域はどこですか？ 2人で住みたいので2LDKはほしいと思っています。",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "chiebukuro"
+   ],
+   "expect": {
+    "intent": "find",
+    "metric": "rent",
+    "scope": "埼玉県",
+    "layout": "2LDK",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 185,
+   "q": "板橋区の家賃の相場はどの位でしょうか？ 間取りは２ＤＫか２ＬＤＫで考えていて 板橋区内で家賃の安い地域はどこか知りたいです。",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "chiebukuro"
+   ],
+   "expect": {
+    "intent": "find",
+    "metric": "rent",
+    "scope": "板橋区",
+    "layout": "2DK",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 186,
+   "q": "大阪市内2K～2LDK賃貸で、家賃の安いところを探しています。",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "chiebukuro"
+   ],
+   "expect": {
+    "intent": "find",
+    "metric": "rent",
+    "scope": "大阪府",
+    "layout": "2K",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 187,
+   "q": "福岡市は人口がどんどん増え、札幌市、神戸市は激減していくって本当ですか？",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "chiebukuro"
+   ],
+   "expect": {
+    "intent": "compare",
+    "metric": "population_growth",
+    "places": [
+     "福岡市",
+     "札幌市",
+     "神戸市"
     ]
    }
   }

@@ -199,7 +199,36 @@ function answer(q) {
   if (q.intent === 'compare') return compare(q);
   if (q.intent === 'overlap') return overlap(q);
   if (q.breakdown === 'change') return {async: changeAsync(q)};
+  if (q.breakdown === 'nat' || q.breakdown === 'visa') return whoBreakdown(q);
   return rank(q, out);
+}
+// ---------- who lives in one place: foreign residents by nationality or by visa type ----------
+function whoBreakdown(q) {
+  const E = ent(q.scope) || ent(null), byVisa = q.breakdown === 'visa';
+  const tot = new Map();
+  for (const m of E.munis) {
+    const pairs = byVisa ? m.st : m.nat;
+    for (let j = 0; j < pairs.length; j += 2) {
+      const k = byVisa ? IX.sts[pairs[j]][2] : pairs[j];
+      tot.set(k, (tot.get(k) || 0) + pairs[j + 1]);
+    }
+  }
+  const all = [...tot.values()].reduce((a, b) => a + b, 0);
+  const name = k => byVisa ? (IX.groups.find(g => g[0] === k) || [, k])[1] : window.__JA ? IX.nats[k][1] : IX.nats[k][0];
+  const rows = [...tot.entries()].sort((a, b) => b[1] - a[1]).slice(0, q.limit || 10);
+  const where = window.__JA ? (E.kind === 'japan' ? '全国' : E.label) : E.kind === 'japan' ? 'Japan' : E.label;
+  const share = v => pct(v / all * 100, v / all * 100 < 1 ? 2 : 1);
+  if (!all) return {html: `<p>No nationality figures for ${esc(where)}.</p>`, rows: [], map: null};
+  const lead = window.__JA
+    ? `${esc(where)}の外国人住民${fmt(all)}人、${byVisa ? '在留資格別' : `${fmt(tot.size)}の国・地域`}。多い順：` + rows.slice(0, 3).map(([k, v]) => `<b>${esc(name(k))}</b>（${fmt(v)}人、${share(v)}）`).join('、') + '。'
+    : `${esc(where)} has ${fmt(all)} foreign residents${byVisa ? '' : ` from ${fmt(tot.size)} countries and regions`}. Largest ${byVisa ? 'visa groups' : 'groups'}: ` + rows.slice(0, 3).map(([k, v]) => `<b>${esc(name(k))}</b> ${fmt(v)} (${share(v)})`).join(', ') + '.';
+  const table = `<table class="t ask-t"><tbody>${rows.map(([k, v], i) => `<tr><td class="n">${i + 1}</td><td>${esc(name(k))}</td><td class="n">${fmt(v)}</td><td class="n note">${share(v)}</td></tr>`).join('')}</tbody></table>`;
+  const notes = [];
+  if (E.sub) notes.push('Nationality and visa type are published per municipality, so this covers the whole town, not just the neighbourhood you have open.');
+  if (!byVisa && E.kind !== 'japan') notes.push('Ask "visa types in ' + esc(E.label) + '" for the same people by visa.');
+  const units = E.kind === 'muni' ? [{kind: 'muni', id: E.id, pp: E.pp, label: E.label, munis: E.munis}] : [];
+  return {html: `<p>${lead}</p>${table}${notesHtml(notes)}<p class="note">Source: Immigration Services Agency, foreign residents by municipality, nationality and status, 31 Dec 2025. Shares are of foreign residents.</p>`,
+    rows: units, metric: 'foreign', q, map: mapFor({...q, groups: []}, 'foreign', E, units)};
 }
 // ---------- broad questions: one place's profile, or a shortlist of towns with the main figures side by side ----------
 const PROFILE_M = ['population', 'foreign_share', 'foreign_growth', 'hazard_any', 'quake', 'land_price', 'rent'];
@@ -259,7 +288,7 @@ function shortlist(q, E) {
   return {html: `<p>${lead}</p>${table}${notesHtml([esc(PROFILE_SRC)])}${chipQ([`Safest towns${sea} ${where}`, `Cheapest rent${sea} ${where}`, `Lowest land price${sea} ${where}`, `Highest foreign share ${where}`])}`,
     rows: units, profile: true, map: mapFor({...q, metric: 'foreign_share'}, 'foreign_share', E, units)};
 }
-const ABOUT = 'This map covers who lives where (resident register 2014 to 2026; nationality and visa status per municipality, Dec 2025; 2025 Census by neighbourhood), hazards (hazard-zone share of land, earthquake chance), and housing (official land prices, 2023 average rents paid, recorded sale prices 2021 to 2026).';
+const ABOUT = 'This map covers who lives where (resident register 2014 to 2026; nationality and visa status per municipality, Dec 2025; 2025 Census by neighbourhood), hazards (hazard-zone share of land, earthquake chance), housing (official land prices, 2023 average rents paid, recorded sale prices 2021 to 2026), and everyday life (income, clinics and hospitals, class sizes, nurseries, children and elderly, life expectancy).';
 function explain(q) {
   const t = q.topic ? String(q.topic).trim() : '';
   return {html: `<p>${t ? `This map has no data on ${esc(t)}, so I can't answer that from it. ` : ''}${esc(ABOUT)}</p><p class="note">Try: "Where do most Americans live?", "safest towns in Kanagawa", "2LDK under ¥150,000 near the sea".</p>`, rows: []};
@@ -345,6 +374,7 @@ function rank(q) {
       ? ` 人口に対する割合では${byShare.map(x => `<b>${esc(x.u.label)}</b>（${pct(x.s, x.s < 1 ? 2 : 1)}）`).join('、')}が高い順です。`
       : ` Relative to population, the highest shares are in ${byShare.map(x => `<b>${esc(x.u.label)}</b> (${pct(x.s, x.s < 1 ? 2 : 1)})`).join(', ')}. Bigger towns lead on headcount because more people live there.`;
   }
+  if (q.quality && ['class_size', 'hospitals', 'clinics', 'childcare'].includes(metric)) notes.push({class_size: 'This ranks pupils per teacher, a sign of class size. There is no public rating of how good schools are.', hospitals: 'This counts hospitals per person. There is no public rating of how good they are.', clinics: 'This counts clinics per person. There is no public rating of how good they are.', childcare: 'This counts nursery places. There is no public rating of how good they are.'}[metric]);
   for (const g of q.groups.filter(A.isBloc)) notes.push(`${esc(A.BLOCS[g.slice(5)].label[0].toUpperCase() + A.BLOCS[g.slice(5)].label.slice(1))} here means ${esc(A.BLOCS[g.slice(5)].what)}. Japan counts nationality, not ethnicity or language.`);
   if (natGroups.length && q.groups.length > natGroups.length) notes.push('Counts for a nationality and a visa group are added together here; the index has no nationality-by-status cross-table.');
   if (q.groups.includes('high_skill')) notes.push('Highly skilled = statuses 高度専門職 (all types), 技術・人文知識・国際業務 (engineer / specialist in humanities / international services), 経営・管理 (business manager), 企業内転勤, 法律・会計業務, 医療, 研究, 教授.');
@@ -692,6 +722,7 @@ async function understand(text) {
 }
 function describe(q) {
   const lookup = q.intent === 'rank' && !q.superlative && q.scope && q.scope.kind === 'muni';
+  if (q.breakdown === 'nat' || q.breakdown === 'visa') return [q.breakdown === 'nat' ? 'foreign residents by nationality' : 'foreign residents by visa type', q.scope && q.scope.kind !== 'japan' ? 'in ' + q.scope.label : 'Japan'].join(' · ');
   if (q.breakdown === 'change') return ['what changed and who drove it', 'foreign residents', q.scope && q.scope.kind !== 'japan' ? 'in ' + q.scope.label : 'Japan'].join(' · ');
   const parts = [lookup ? 'lookup' : q.profile && q.intent !== 'compare' && (q.metric === 'none' || q.metric === 'overview') && !q.groups.length && !q.topic ? 'overview' : q.intent];
   if (q.metric && q.metric !== 'none' && q.metric !== 'overview') parts.push((METRIC_NAME[q.metric] || q.metric) + (q.metric === 'sale_price' ? (q.ptype === 'house' ? ', houses' : ', condos') : ''));

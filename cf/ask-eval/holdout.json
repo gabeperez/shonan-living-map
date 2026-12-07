@@ -439,10 +439,12 @@
    "q": "Where are the best hospitals?",
    "ctx": null,
    "tags": [
-    "out-of-scope"
+    "life",
+    "quality"
    ],
    "expect": {
-    "intent": "explain"
+    "intent": "rank",
+    "metric": "hospitals"
    }
   },
   {
@@ -485,6 +487,394 @@
      "foreign_share"
     ],
     "near_sea": true
+   }
+  },
+  {
+   "id": 188,
+   "q": "大阪市 外国人 多い 地域",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "foreign",
+    "scope": "大阪府",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 189,
+   "q": "外国人 割合 市町村 ランキング",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "foreign_share",
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 190,
+   "q": "川口 外国人 割合",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "foreign_share",
+    "scope": "川口市",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 191,
+   "q": "ブラジル人 多い 町",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "Brazil"
+    ],
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 192,
+   "q": "中国人が多い町",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "China"
+    ],
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 193,
+   "q": "留学生 多い 県",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "student"
+    ],
+    "scope": "japan",
+    "level": "pref",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 194,
+   "q": "地震 少ない 県 ランキング",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "quake",
+    "scope": "japan",
+    "level": "pref",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 195,
+   "q": "津波 安全 な 県 ランキング",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "tsunami",
+    "scope": "japan",
+    "level": "pref",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 196,
+   "q": "久留米市 浸水 しない 地域",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "flood",
+    "scope": "久留米市",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 197,
+   "q": "東京 地価 安い ランキング",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "land_price",
+    "scope": "東京都",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 198,
+   "q": "家賃相場 2ldk 東京",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "rent",
+    "scope": "東京都",
+    "layout": "2LDK",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 199,
+   "q": "家賃 5万円以下",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "find",
+    "metric": "rent",
+    "scope": "japan",
+    "max_rent": 50000,
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 200,
+   "q": "千葉 海の近く 物件",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "find",
+    "metric": "sale_price",
+    "scope": "千葉県",
+    "near_sea": true,
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 201,
+   "q": "中古 戸建て 安い 県",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "sale_price",
+    "scope": "japan",
+    "level": "pref",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 202,
+   "q": "所得 の 高い 市町村",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "income",
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 203,
+   "q": "人口 増加 市町村 ランキング",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "population_growth",
+    "scope": "japan",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 204,
+   "q": "医者 多い 県",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "clinics",
+    "scope": "japan",
+    "level": "pref",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 205,
+   "q": "富山県 子育て しやすい 街",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "children",
+    "scope": "富山県",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 206,
+   "q": "横浜 川崎 どっち が 住み やすい",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "compare",
+    "metric": "overview",
+    "places": [
+     "横浜市",
+     "川崎市"
+    ]
+   }
+  },
+  {
+   "id": 207,
+   "q": "埼玉 千葉 住むならどっち",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "compare",
+    "metric": "overview",
+    "places": [
+     "埼玉県",
+     "千葉市"
+    ]
+   }
+  },
+  {
+   "id": 208,
+   "q": "札幌 住むなら何区",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "navigate",
+    "scope": "札幌市"
+   }
+  },
+  {
+   "id": 209,
+   "q": "治安 の 良い 街 神奈川",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "explain",
+    "scope": "japan"
+   }
+  },
+  {
+   "id": 210,
+   "q": "学区 良い 東京",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "explain",
+    "scope": "japan"
+   }
+  },
+  {
+   "id": 211,
+   "q": "沖縄 移住 補助金",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "google-suggest"
+   ],
+   "expect": {
+    "intent": "explain",
+    "scope": "japan"
+   }
+  },
+  {
+   "id": 212,
+   "q": "埼玉県で住みやすくて、地価が安い市をおしえてください。（出来れば東京都心に近い方で）",
+   "ctx": null,
+   "tags": [
+    "ja-real",
+    "chiebukuro"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "land_price",
+    "scope": "埼玉県",
+    "sort": "asc"
    }
   }
  ]
