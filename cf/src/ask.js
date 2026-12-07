@@ -72,19 +72,25 @@ async function index() {
   BY = {}; IX.munis.forEach(m => BY[m.c] = m);
   NATI = {}; IX.nats.forEach((n, i) => NATI[n[0]] = i);
   IX.natTot = {}; IX.nats.forEach(n => IX.natTot[n[0]] = n[3]);
-  for (const g of A.VISA) IX.natTot[g] = IX.munis.reduce((s, m) => s + groupCount(m, g), 0);
+  for (const g of [...A.VISA, ...Object.keys(V.blocs)]) IX.natTot[g] = IX.munis.reduce((s, m) => s + groupCount(m, g), 0);
 }
 function natCount(m, name) { const i = NATI[name]; for (let j = 0; j < m.nat.length; j += 2) if (m.nat[j] === i) return m.nat[j + 1]; return 0; }
 function stCount(m, f) { let s = 0; for (let j = 0; j < m.st.length; j += 2) if (f(IX.sts[m.st[j]])) s += m.st[j + 1]; return s; }
 function groupCount(m, g) {
   if (g === 'high_skill') return stCount(m, s => A.HIGH_SKILL.includes(s[1]));
   if (A.VISA.includes(g)) return stCount(m, s => s[2] === g);
+  if (A.isBloc(g)) return V.blocs[g].reduce((s, n) => s + natCount(m, n), 0);
   return natCount(m, g);
 }
+// groups summed without counting anyone twice ("Americans or westerners")
+function groupsCount(m, gs) {
+  const nats = new Set(gs.filter(g => !A.VISA.includes(g)).flatMap(g => A.isBloc(g) ? V.blocs[g] : [g]));
+  return gs.filter(g => A.VISA.includes(g)).reduce((s, g) => s + groupCount(m, g), 0) + [...nats].reduce((s, n) => s + natCount(m, n), 0);
+}
 const GROUP_JA = {perm: '永住者・定住者など', spouse: '日本人の配偶者等', pro: '専門職・ビジネス', skill: '特定技能', intern: '技能実習', student: '留学', family: '家族滞在', other: 'その他'};
-const groupLabelJa = g => g === 'high_skill' ? '高度人材の在留資格を持つ人' : A.VISA.includes(g) ? (GROUP_JA[g] || g) + 'の在留資格を持つ人' : ((IX.nats.find(n => n[0] === g) || [, g])[1]) + '国籍の人';
-const groupLabel = g => window.__JA ? groupLabelJa(g) : g === 'high_skill' ? 'highly skilled visa holders' : A.VISA.includes(g) ? (IX.groups.find(x => x[0] === g) || [, g])[1].toLowerCase() + ' visa holders' : `${g} nationals`;
-const groupShort = g => g === 'high_skill' ? 'Highly skilled' : A.VISA.includes(g) ? (IX.groups.find(x => x[0] === g) || [, g])[1] : g;
+const groupLabelJa = g => A.isBloc(g) ? A.BLOCS[g.slice(5)].ja : g === 'high_skill' ? '高度人材の在留資格を持つ人' : A.VISA.includes(g) ? (GROUP_JA[g] || g) + 'の在留資格を持つ人' : ((IX.nats.find(n => n[0] === g) || [, g])[1]) + '国籍の人';
+const groupLabel = g => window.__JA ? groupLabelJa(g) : A.isBloc(g) ? A.BLOCS[g.slice(5)].label : g === 'high_skill' ? 'highly skilled visa holders' : A.VISA.includes(g) ? (IX.groups.find(x => x[0] === g) || [, g])[1].toLowerCase() + ' visa holders' : `${g} nationals`;
+const groupShort = g => A.isBloc(g) ? A.BLOCS[g.slice(5)].en : g === 'high_skill' ? 'Highly skilled' : A.VISA.includes(g) ? (IX.groups.find(x => x[0] === g) || [, g])[1] : g;
 const prefEn = pp => { const p = IX.prefs.find(p => p[0] === pp) || []; return (window.__JA ? p[1] : p[2]) || pp; };
 const muniName = m => window.__JA && m.ja ? m.ja : m.en.replace(/ \((Town|Village)\)$/, '');
 const hzFull = pp => IX.hazardFull.includes(pp);
@@ -122,7 +128,7 @@ function val(E, metric, q) {
   switch (metric) {
     case 'foreign': return sum(ms, m => m.for);
     case 'foreign_share': { const f = sum(ms, m => m.for), p = sum(ms, m => m.pop); return f != null && p ? f / p * 100 : null; }
-    case 'group': return g.length ? sum(ms, m => g.reduce((s, x) => s + groupCount(m, x), 0)) : null;
+    case 'group': return g.length ? sum(ms, m => groupsCount(m, g)) : null;
     case 'group_share': { const c = val(E, 'group', q), p = sum(ms, m => m.pop); return c != null && p ? c / p * 100 : null; }
     case 'foreign_growth': { const ok = ms.filter(m => m.f21 && m.f26 != null), a = sum(ok, m => m.f21), b = sum(ok, m => m.f26); return a ? (b / a - 1) * 100 : null; }
     case 'population': return sum(ms, m => m.pop);
@@ -303,6 +309,8 @@ function rank(q) {
   rows = rows.filter(r => r.v != null);
   // per-person rates swing wildly in villages of a few hundred people, so rankings use towns of 10,000+
   if (A.LIFE_KEY[metric] && !['income', 'children', 'elderly'].includes(metric) && q.level !== 'pref' && rows.length > 8) { const n0 = rows.length; rows = rows.filter(r => sum(r.u.munis, m => m.pop) >= 10000); if (rows.length < n0) notes.push('Only towns with 10,000 or more residents are ranked; per-person rates in tiny villages swing too much.'); }
+  // a few residents in a village of a few hundred make a huge share, so share rankings use towns of 10,000+
+  if (metric === 'group_share' && q.level !== 'pref' && rows.length > 8) { const n0 = rows.length; rows = rows.filter(r => sum(r.u.munis, m => m.pop) >= 10000); if (rows.length < n0) notes.push('Only towns with 10,000 or more residents are ranked; in tiny villages a handful of people swings the share.'); }
   // tax records are per city: a designated city's wards all carry the city's income, so keep one row per city
   if (metric === 'income' && q.level !== 'pref') { const seen = new Set(); rows = rows.filter(r => { const m = r.u.munis[0]; if (!m || !m.life || !m.life.ward) return true; const c = (m.en || '').replace(/ \S+ Ward$/, ''); if (seen.has(c)) return false; seen.add(c); r.u = {...r.u, label: (window.__JA && m.parent ? m.parent : c) + ' (city-wide)'}; return true; }); if (seen.size) notes.push('Income is published per city, so each designated city appears once with its city-wide figure.'); }
   // filters
@@ -316,13 +324,13 @@ function rank(q) {
   rows.sort((a, b) => q.sort === 'asc' ? a.v - b.v : b.v - a.v);
   const top = rows.slice(0, q.limit || 10);
   // the sentence
-  const what = metric === 'group' || metric === 'group_share' ? q.groups.map(groupLabel).join(' + ') : metric === 'sale_price' ? `median recorded sale price (${q.ptype === 'house' ? 'houses with land' : 'condos'})` : METRIC_NAME[metric];
+  const what = metric === 'group_share' && !window.__JA ? 'share of residents who are ' + q.groups.map(groupLabel).join(' or ') : metric === 'group' || metric === 'group_share' ? q.groups.map(groupLabel).join(' + ') : metric === 'sale_price' ? `median recorded sale price (${q.ptype === 'house' ? 'houses with land' : 'condos'})` : METRIC_NAME[metric];
   let lead;
   const where = window.__JA ? (E.kind === 'japan' ? '全国' : E.label) : E.kind === 'japan' ? 'in Japan' : `in ${E.label}`;
   if (!top.length) lead = `No ${q.level === 'pref' ? 'prefecture' : 'municipality'} ${where} matches${applied.length ? ': ' + applied.join(', ') : ''}.` + (over.length ? ` Closest: ${over.slice(0, 3).map(r => `${esc(r.u.label)} ${fmtV(metric, r.v)}`).join(', ')}.` : '');
   else if (units.length === 1) lead = single(q, metric, E, top[0]);
   else {
-    const adj = A.LIFE_KEY[metric] ? (q.sort === 'asc' ? 'Lowest' : 'Highest') : q.sort === 'asc' ? (isHaz(metric) ? 'Lowest' : metric === 'rent' || metric.endsWith('price') ? 'Cheapest' : 'Fewest') : (isHaz(metric) ? 'Highest' : metric === 'rent' || metric.endsWith('price') ? 'Most expensive' : 'Most');
+    const adj = A.LIFE_KEY[metric] || metric.endsWith('_share') ? (q.sort === 'asc' ? 'Lowest' : 'Highest') : q.sort === 'asc' ? (isHaz(metric) ? 'Lowest' : metric === 'rent' || metric.endsWith('price') ? 'Cheapest' : 'Fewest') : (isHaz(metric) ? 'Highest' : metric === 'rent' || metric.endsWith('price') ? 'Most expensive' : 'Most');
     // Japanese reads "<where>、<what>が<order>：", the order word depending on what is ranked
     const priceLike = metric === 'rent' || metric.endsWith('price'), countLike = !A.LIFE_KEY[metric] && !isHaz(metric) && !priceLike;
     const jaOrder = q.sort === 'asc' ? (priceLike ? '安い順' : countLike || metric === 'group' ? '少ない順' : '低い順') : (priceLike ? '高い順' : countLike || metric === 'group' ? '多い順' : '高い順');
@@ -330,6 +338,14 @@ function rank(q) {
     lead += window.__JA ? top.slice(0, 3).map(r => `<b>${esc(r.u.label)}</b>${r.u.kind === 'muni' && E.kind === 'japan' ? '（' + esc(prefEn(r.u.pp)) + '）' : ''}（${fmtV(metric, r.v)}）`).join('、') + '。' : top.slice(0, 3).map(r => `<b>${esc(r.u.label)}</b>${r.u.kind === 'muni' && E.kind === 'japan' ? ', ' + esc(prefEn(r.u.pp)) : ''} (${fmtV(metric, r.v)})`).join(', ') + '.';
     if (applied.length) lead = `${fmt(rows.length)} ${rows.length === 1 ? 'place matches' : 'places match'} ${applied.join(', ')}${rows.length > top.length ? `; top ${top.length} shown` : ''}. ` + lead;
   }
+  // a headcount ranking favours big cities: say where the group is most concentrated, which is what people usually mean
+  if (metric === 'group' && q.sort === 'desc' && rows.length > 2) {
+    const byShare = rows.filter(r => sum(r.u.munis, m => m.pop) >= 10000).map(r => ({u: r.u, s: r.v / sum(r.u.munis, m => m.pop) * 100})).sort((a, b) => b.s - a.s).slice(0, 3);
+    if (byShare.length && byShare[0].u.id !== top[0].u.id) lead += window.__JA
+      ? ` 人口に対する割合では${byShare.map(x => `<b>${esc(x.u.label)}</b>（${pct(x.s, x.s < 1 ? 2 : 1)}）`).join('、')}が高い順です。`
+      : ` Relative to population, the highest shares are in ${byShare.map(x => `<b>${esc(x.u.label)}</b> (${pct(x.s, x.s < 1 ? 2 : 1)})`).join(', ')}. Bigger towns lead on headcount because more people live there.`;
+  }
+  for (const g of q.groups.filter(A.isBloc)) notes.push(`${esc(A.BLOCS[g.slice(5)].label[0].toUpperCase() + A.BLOCS[g.slice(5)].label.slice(1))} here means ${esc(A.BLOCS[g.slice(5)].what)}. Japan counts nationality, not ethnicity or language.`);
   if (natGroups.length && q.groups.length > natGroups.length) notes.push('Counts for a nationality and a visa group are added together here; the index has no nationality-by-status cross-table.');
   if (q.groups.includes('high_skill')) notes.push('Highly skilled = statuses 高度専門職 (all types), 技術・人文知識・国際業務 (engineer / specialist in humanities / international services), 経営・管理 (business manager), 企業内転勤, 法律・会計業務, 医療, 研究, 教授.');
   if (isHaz(metric) && metric !== 'quake' && missing.length) notes.push(`Hazard-zone shares are not computed yet for ${[...new Set(missing.map(r => prefEn(r.u.pp)))].slice(0, 8).join(', ')}${missing.length > 8 ? ' and others' : ''}; those places are left out.`);
@@ -340,7 +356,10 @@ function rank(q) {
   if (E.note) notes.push(esc(E.note));
   const showMarket = metric === 'rent' && API.MEM && top.some(r => marketRent(r.u.munis[0], f.layout) != null);
   const showSpread = (metric === 'sale_price' || metric === 'land_price') && q.level !== 'pref' && top.some(r => spread(r.u.munis[0], metric, q));
-  const table = top.length > 1 || units.length > 1 ? table3(top.map((r, i) => [i + 1, r.u, fmtV(metric, r.v), showMarket ? (marketRent(r.u.munis[0], f.layout) != null ? yen(marketRent(r.u.munis[0], f.layout)) + '/mo' : '–') : showSpread ? (x => x ? `avg ${fmtV(metric, x.mean)} · top ${fmtV(metric, x.max)}` : '–')(spread(r.u.munis[0], metric, q)) : null]), E.kind === 'japan' && q.level !== 'pref', showMarket ? 'SUUMO asking' : showSpread ? 'Average and highest' : null) : '';
+  // nationality answers carry the other measure too: headcount next to share, share next to headcount
+  const other = r => { const p = sum(r.u.munis, m => m.pop); if (!p) return '–'; const c = metric === 'group' ? r.v : r.v * p / 100; return metric === 'group' ? pct(c / p * 100, c / p * 100 < 1 ? 2 : 1) + (window.__JA ? '' : ' of residents') : fmt(Math.round(c)) + (window.__JA ? '人' : ' people'); };
+  const showOther = metric === 'group' || metric === 'group_share';
+  const table = top.length > 1 || units.length > 1 ? table3(top.map((r, i) => [i + 1, r.u, fmtV(metric, r.v), showMarket ? (marketRent(r.u.munis[0], f.layout) != null ? yen(marketRent(r.u.munis[0], f.layout)) + '/mo' : '–') : showOther ? other(r) : showSpread ? (x => x ? `avg ${fmtV(metric, x.mean)} · top ${fmtV(metric, x.max)}` : '–')(spread(r.u.munis[0], metric, q)) : null]), E.kind === 'japan' && q.level !== 'pref', showMarket ? 'SUUMO asking' : showOther ? (metric === 'group' ? 'Share of residents' : 'People') : showSpread ? 'Average and highest' : null) : '';
   return {html: `<p>${lead}</p>${table}${notesHtml(notes)}<p class="note">Source: ${esc(source(metric, q))}.</p>`, rows: top.map(r => r.u), metric, q,
     map: mapFor(q, metric, E, top.map(r => r.u))};
 }
@@ -356,6 +375,7 @@ function single(q, metric, E, r) {
   const u = r.u, m = u.munis[0];
   let s = `<b>${esc(u.label)}</b>: ${isHaz(metric) ? fmtV(metric, r.v).replace(' of land', ' of') : fmtV(metric, r.v)} ${metric === 'group' ? esc(q.groups.map(groupLabel).join(' + ')) : metric === 'foreign' || metric === 'population' || metric === 'japanese' ? '' : esc(METRIC_NAME[metric])}`.replace(/\s+$/, '') + '.';
   if (metric === 'group') s += ` That is ${pct(r.v / m.pop * 100, r.v / m.pop * 100 < 1 ? 2 : 1)} of ${fmt(m.pop)} residents.`;
+  if (metric === 'group_share' && m.pop) s += ` That is ${fmt(Math.round(r.v * m.pop / 100))} people out of ${fmt(m.pop)} residents.`;
   // where it stands in its prefecture
   if (u.kind === 'muni' && !['rent', 'sale_price'].includes(metric)) {
     const low = isHaz(metric) || metric === 'quake';
@@ -369,6 +389,11 @@ function single(q, metric, E, r) {
     if (i >= 0 && peers.length > 2) s += ` ${i + 1} of ${peers.length} municipalities in ${esc(prefEn(m.pp))}, ranked from cheapest; the middle town there is ${fmtV(metric, med)}.`;
   }
   { const x = u.kind === 'muni' && spread(m, metric, q); if (x) s += ' ' + spreadTxt(x, metric); }
+  // "a home" can be either: when the question did not say, give the other property type too
+  if (metric === 'sale_price' && !q.ptypeSet && u.kind === 'muni') {
+    const alt = q.ptype === 'house' ? 'condo' : 'house', a = saleOf(m, q.filters.layout, alt);
+    s += ' ' + (window.__JA ? '' : `That is for ${q.ptype === 'house' ? 'houses with land' : 'condos (マンション)'}. `) + (a ? (window.__JA ? `${alt === 'house' ? '戸建て' : 'マンション'}の中央値は${fmtV(metric, a.v)}（${fmt(a.n)}件）。` : `${alt === 'house' ? 'Houses with land' : 'Condos'}: ${fmtV(metric, a.v)} median across ${fmt(a.n)} sales.`) : (window.__JA ? '' : `Too few ${alt === 'house' ? 'house' : 'condo'} sales to give a figure.`));
+  }
   if (metric === 'rent' && m.rent) { const all = Object.entries(m.rent).filter(([k]) => k !== 'all').map(([k, v]) => `${k} room${k === '1' ? '' : 's'} ${yen(v[1])}`).join(', '); if (all) s += ` By living rooms: ${all}.`; }
   if (E.sub && (metric === 'group' || metric === 'group_share')) s += ' Nationality is published per municipality, so this covers the whole town, not just the neighbourhood you have open.';
   return s;
@@ -574,11 +599,11 @@ function mapFor(q, metric, E, units) {
   else if (pps.length === 1 && units.length) nav = {level: 'pref', pref: pps[0]};
   else if (E && E.kind === 'pref') nav = {level: 'pref', pref: E.id};
   else nav = {level: 'japan'};
-  return {lens, metric, groups: q.groups, nav, pins: units.slice(0, 10)};
+  return {lens, metric, groups: q.groups, nav, pins: units.slice(0, 10), ptype: q.ptype, layout: q.filters && q.filters.layout};
 }
 // through the page's own setter when it has one (multi-select "who"), else the older single dropdown
 function setWho(groups, special) {
-  const vals = special ? [special] : groups.map(g => g === 'high_skill' ? 'grp:pro' : A.VISA.includes(g) ? 'grp:' + g : 'nat:' + g);
+  const vals = special ? [special] : [...new Set(groups.flatMap(g => g === 'high_skill' ? ['grp:pro'] : A.VISA.includes(g) ? ['grp:' + g] : A.isBloc(g) ? V.blocs[g].map(n => 'nat:' + n) : ['nat:' + g]))];
   const want = vals.length ? vals : ['all'];
   if (typeof window.setWho === 'function') return window.setWho(want);
   const sel = $('who'); if (!sel) return;
@@ -602,7 +627,15 @@ async function applyMap(r) {
     } else if (m.lens === 'haz') {
       const k = A.HAZ_KEY[m.metric] || 'any', s = $('hz');
       if (s && s.value !== k) { s.value = k; s.dispatchEvent(new Event('change', {bubbles: true})); }
-    } else if (m.lens === 'home') click(`[data-hm="${m.metric === 'rent' ? 'rent' : 'buy'}"]`);
+    } else if (m.lens === 'home') {
+      click(`[data-hm="${m.metric === 'rent' ? 'rent' : 'buy'}"]`);
+      // the panel keeps its own property type and layout (2-room condos by default): match the answer, or it can show "no matching sales"
+      if (m.metric === 'sale_price') {
+        const set = (id, v) => { const s = $(id); if (s && v && s.value !== v && [...s.options].some(o => o.value === v)) { s.value = v; s.dispatchEvent(new Event('change', {bubbles: true})); } };
+        set('h-type', m.ptype || 'condo');
+        set('h-lay', {any: 'any', '1R': '1', '1K': '1', '1DK': '1', '1LDK': '1', '2K': '2', '2DK': '2', '2LDK': 'x2LDK', '3LDK': '3', '4LDK': '4'}[m.layout || 'any']);
+      }
+    }
     else if (m.lens === 'life') { const s = $('lf'), k = A.LIFE_KEY[m.metric]; if (s && k && s.value !== k) { s.value = k; s.dispatchEvent(new Event('change', {bubbles: true})); } }
   }
   window.ASK_HL = (m.pins || []).map((u, i) => ({n: i + 1, label: u.label, xy: u.xy || centreOfUnit(u)})).filter(p => p.xy);

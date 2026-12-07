@@ -20,7 +20,15 @@ function deep() {
 }
 const needsDeep = (n = {}) => (n.level || S.level) !== 'pref' || S.lens === 'haz';
 let housingP = null;
-function loadHousing() { if (NAT) return natHousing().then(() => { if (S.lens === 'home') refresh(); }); return housingP = housingP || loadHousing0(); }
+// one load per prefecture. homeWait() calls this from inside refresh(), so refreshing again when a load that was already
+// running (or had nothing to load) returns would loop refresh -> loadHousing -> refresh as microtasks and freeze the tab
+let natHP = null;
+function loadHousing() {
+  if (!NAT) return housingP = housingP || loadHousing0();
+  if (natHP && natHP.pp === S.pref) return natHP;
+  const p = natHP = natHousing().then(() => { if (!H.data) { if (natHP === p) natHP = null; return; } if (S.lens === 'home') refresh(); });
+  p.pp = S.pref; return p;
+}
 
 // market rents (SUUMO, CHINTAI) were removed 2026-12-05; the code is kept at git tag archive/market-rent
 const MR = () => false;

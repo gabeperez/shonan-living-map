@@ -25,6 +25,27 @@ A.METRICS = ['foreign', 'foreign_share', 'group', 'group_share', 'foreign_growth
 A.LAYOUTS = ['any', '1R', '1K', '1DK', '1LDK', '2K', '2DK', '2LDK', '3LDK', '4LDK'];
 // visa groups: the map's eight ISA groups plus "high_skill", a narrower set of statuses (listed in every answer)
 A.VISA = ['high_skill', 'pro', 'skill', 'intern', 'student', 'perm', 'spouse', 'family', 'other'];
+// groups of nationalities ("westerners", "Europeans"): a group key 'bloc:<id>' whose count is the sum of its members.
+// Members are listed by their ISA Japanese name, so countries the index only names in Japanese are included too.
+const ANGLO = ['米国', '英国', 'カナダ', 'オーストラリア', 'ニュージーランド', 'アイルランド'];
+const W_EUROPE = ['フランス', 'ドイツ', 'イタリア', 'スペイン', 'ポルトガル', 'オランダ', 'ベルギー', 'ルクセンブルク', 'スイス', 'オーストリア', 'スウェーデン', 'ノルウェー', 'デンマーク', 'フィンランド', 'アイスランド', 'ギリシャ', 'マルタ', 'モナコ', 'リヒテンシュタイン', 'アンドラ', 'サンマリノ'];
+const NOT_EUROPE = ['ウズベキスタン', 'キルギス', 'カザフスタン', 'タジキスタン', 'トルクメニスタン', 'アゼルバイジャン', 'ジョージア', 'アルメニア'];
+const LATIN_NA = ['メキシコ', 'キューバ', 'ドミニカ共和国', 'コスタリカ', 'エルサルバドル', 'グアテマラ', 'ホンジュラス', 'パナマ', 'ニカラグア'];
+A.BLOCS = {
+  western: {en: 'Western', label: 'Western nationals', ja: '欧米国籍の人', what: 'the US, Canada, the UK, Ireland, Australia, New Zealand and Western Europe', pick: n => ANGLO.includes(n.ja) || W_EUROPE.includes(n.ja),
+    words: ['westerners', 'westerner', 'western people', 'western nationals', 'western foreigners', 'western expats', 'western residents', 'western families', 'people from the west', '欧米人', '欧米系', '欧米', '西洋人', '西洋']},
+  anglo: {en: 'English-speaking', label: 'nationals of English-speaking countries', ja: '英語圏の国籍の人', what: 'the US, the UK, Canada, Australia, New Zealand and Ireland (people from the Philippines, India, Singapore and elsewhere also speak English but are not counted)', pick: n => ANGLO.includes(n.ja),
+    words: ['english speakers', 'english speaker', 'english-speaking', 'english speaking', 'native english', 'anglophones', 'anglophone', 'english-speaking countries', '英語圏', '英語を話す', 'ネイティブスピーカー']},
+  europe: {en: 'European', label: 'European nationals', ja: 'ヨーロッパ国籍の人', what: 'every European country including Russia and Ukraine (Central Asia and the Caucasus left out)', pick: n => n.reg === 'Europe' && !NOT_EUROPE.includes(n.ja),
+    words: ['europeans', 'european people', 'european nationals', 'european expats', 'european residents', 'european foreigners', 'people from europe', 'from europe', 'ヨーロッパ人', 'ヨーロッパ系', 'ヨーロッパ', '欧州人', '欧州']},
+  namerica: {en: 'North American', label: 'US and Canadian nationals', ja: '米国・カナダ国籍の人', what: 'the US and Canada', pick: n => ['米国', 'カナダ'].includes(n.ja),
+    words: ['north americans', 'north american', '北米人', '北米']},
+  latin: {en: 'Latin American', label: 'Latin American nationals', ja: '中南米国籍の人', what: 'South America (except Guyana and Suriname), Mexico, Central America, Cuba and the Dominican Republic', pick: n => (n.reg === 'South America' && !['ガイアナ', 'スリナム'].includes(n.ja)) || LATIN_NA.includes(n.ja),
+    words: ['latin americans', 'latin american', 'south americans', 'south american', 'latinos', 'latinas', 'latino', 'latina', 'latinx', 'hispanics', 'hispanic', '中南米', '南米人', '南米', 'ラテンアメリカ', 'ラテン系']},
+  african: {en: 'African', label: 'African nationals', ja: 'アフリカ国籍の人', what: 'every African country', pick: n => n.reg === 'Africa',
+    words: ['africans', 'african people', 'african nationals', 'people from africa', 'from africa', 'アフリカ人', 'アフリカ系', 'アフリカ']},
+};
+A.isBloc = g => typeof g === 'string' && g.startsWith('bloc:') && !!A.BLOCS[g.slice(5)];
 A.HIGH_SKILL = ['高度専門職１号イ', '高度専門職１号ロ', '高度専門職１号ハ', '高度専門職２号', '技術・人文知識・国際業務', '経営・管理', '企業内転勤', '法律・会計業務', '医療', '研究', '教授'];
 A.METRIC_LENS = {foreign: 'res', foreign_share: 'res', group: 'res', group_share: 'res', foreign_growth: 'res', population: 'res', population_growth: 'res', japanese: 'res',
   hazard_any: 'haz', tsunami: 'haz', flood: 'haz', landslide: 'haz', quake: 'haz', land_price: 'home', rent: 'home', sale_price: 'home',
@@ -126,7 +147,8 @@ A.vocab = function (ix) {
     p.lat = [...new Set(p.keys.filter(k => k && !hasJa(k)).map(k => low(k).replace(/-/g, ' ').replace(/\s+/g, ' ').trim()))].filter(k => k.length >= 2);
     p.jk = [...new Set(p.keys.filter(k => k && hasJa(k)).map(nfkc))].filter(k => k.length >= 2);
   }
-  V.groupEnum = [...A.VISA, ...V.nats];
+  V.blocs = {}; for (const [k, b] of Object.entries(A.BLOCS)) V.blocs['bloc:' + k] = V.nats.filter(n => b.pick(V.natByName[n]));
+  V.groupEnum = [...A.VISA, ...V.nats, ...Object.keys(V.blocs)];
   return V;
 };
 
@@ -208,6 +230,14 @@ A.findGroups = function (V, text) {
   const t = nfkc(text), tl = t.toLowerCase();
   const out = [], seen = new Set(), taken = new Array(tl.length).fill(false);
   const push = (g, i, n) => { for (let j = i; j < i + n; j++) taken[j] = true; if (!seen.has(g)) { seen.add(g); out.push({g, i}); } };
+  for (const [k, b] of Object.entries(A.BLOCS)) for (const w of b.words) {
+    let i = tl.indexOf(w);
+    while (i >= 0) {
+      const ok = hasJa(w) || ((i === 0 || !/[a-z]/.test(tl[i - 1])) && !/[a-z]/.test(tl[i + w.length] || ''));
+      if (ok && !taken[i] && !(k === 'african' && /south $/.test(tl.slice(Math.max(0, i - 6), i)))) push('bloc:' + k, i, w.length);
+      i = tl.indexOf(w, i + 1);
+    }
+  }
   for (const [g, words] of VISA_WORDS) for (const w of words) { const i = tl.indexOf(w); if (i >= 0 && !taken[i] && (hasJa(w) || ((i === 0 || !/[a-z]/.test(tl[i - 1])) && !/[a-z]/.test(tl[i + w.length] || '')))) push(g, i, w.length); }
   for (const a of V.aliases) {
     let i = tl.indexOf(a.k);
@@ -297,6 +327,8 @@ const R = {
   why: W('\\b(why|reasons?|causes?|caused|driv(e|es|ing|en|ers?)|behind)\\b|なぜ|どうして|理由|原因'),
   explainQ: W('^(what|why|how|explain|tell me about|define)\\b(?!.*\\b(most|least|cheapest|safest|highest|lowest|many|which)\\b)|とは|って何|説明|どういう意味|出典|データ'),
 };
+// "per capita", "relative to population": rank a nationality by its share of residents, not its headcount
+const SHARE_RE = /\b(per capita|per person|per head|per (1,?000|100,?000|thousand)|percent|percentage|share|proportion\w*|ratio|rate|concentrat\w*|densit(y|ies)|dense|relative to (the )?(population|size|town size)|for (its|their|the town's|the city's) size|adjusted for (population|size))\b|割合|比率|人口比|人口当たり|人口あたり|密度|率/i;
 A.rules = function (V, question, ctx) {
   const q = nfkc(question);
   const raw = {intent: 'explain', scope: 'japan', places: [], level: 'muni', metric: 'none', groups: [], filters: {layout: 'any', max_rent: 0, max_price: 0, near_sea: false, max_hazard: 0}, sort: 'desc', limit: 10};
@@ -305,6 +337,8 @@ A.rules = function (V, question, ctx) {
   // a nationality name ("Brazil") is a group, not a place
   places = places.filter(p => !(p.kind === 'pref' && false));
   const nat = groups.filter(g => !A.VISA.includes(g));
+  // "Europeans and Americans": a group of nationalities plus others means all of them together, unless the question asks for overlap
+  const union = groups.some(A.isBloc);
   const here = HERE_RE.test(q.toLowerCase()) || /ここ|この辺|このあたり|この地域|このエリア|この町|この街|この市|この区|この県/.test(q);
   const money = A.money(q), lay = A.layout(q);
   const has = k => R[k].test(q);
@@ -326,7 +360,7 @@ A.rules = function (V, question, ctx) {
   }
   if (metric === 'none' && !groups.length) { metric = A.lifeMetric(q) || 'none'; if (metric === 'avg_age' && /\byoung(est)?\b|若い/i.test(q)) raw.sort = 'asc'; if (metric === 'class_size' && !/\b(most|highest|largest|biggest|worst)\b|多い|大きい/i.test(q)) raw.sort = 'asc'; }
   if (metric === 'none') {
-    if (groups.length) metric = /\b(per capita|percent|percentage|share|proportion|ratio|concentrat\w*)\b|割合|比率/i.test(q) ? 'group_share' : 'group';
+    if (groups.length) metric = SHARE_RE.test(q) ? 'group_share' : 'group';
     else if (has('japanese') && !has('foreign')) metric = has('growth') ? 'population_growth' : 'japanese';
     else if (has('foreign')) metric = has('growth') ? 'foreign_growth' : has('share') ? 'foreign_share' : 'foreign';
     else if (has('growth') && has('pop')) metric = 'population_growth';
@@ -344,7 +378,7 @@ A.rules = function (V, question, ctx) {
   }
   // intent
   const nonHere = places.filter(p => p.kind !== 'japan');
-  if (nat.length >= 2 || (groups.length >= 2 && has('overlap'))) intent = 'overlap';
+  if ((nat.length >= 2 && !union) || (groups.length >= 2 && has('overlap'))) intent = 'overlap';
   else if (nonHere.length >= 2 && (has('compare') || metric === 'none' || /[、,]|\band\b|と/.test(q)) && !(nonHere.length === 2 && nonHere[0].kind === 'pref' && nonHere[1].kind !== 'pref')) intent = 'compare';
   else if (here && nonHere.length >= 1 && has('compare')) intent = 'compare';
   else if (metric === 'none' && (nonHere.length || here) && (has('navigate') || !has('explainQ'))) intent = 'navigate';
@@ -364,6 +398,7 @@ A.rules = function (V, question, ctx) {
     const town = nonHere.find(p => p.kind !== 'pref') || nonHere[0];
     raw.scope = town.label;
   } else if (!has('nationwide')) { raw.scope = 'here'; raw.scopeDefault = true; }
+  raw.ptypeSet = /\b(house|houses|detached|home with land|condo|condos|apartment|apartments|mansion|flat|flats)\b|一戸建|戸建|マンション/i.test(q);
   raw.ptype = /\b(house|houses|detached|home with land)\b|一戸建|戸建/i.test(q) && !/\b(condo|condos|apartment|mansion)\b|マンション/i.test(q) ? 'house' : 'condo';
   raw.superlative = /\b(most|least|fewest|highest|lowest|cheapest|priciest|biggest|largest|smallest|top|best|worst|safest|rank\w*|which|where)\b|一番|最も|多い|少ない|安い|高い|どこ|ランキング/i.test(q);
   raw.profile = /\b(tell me about|what('?s| is| are) [\w\s-]+ like|good (place|area|town|neighbou?rhood|spot)s?|nice (place|area|town)s?|worth (living|moving)|should (i|we) (live|move|stay|look)|where (should|could|can|to) (i|we)? ?(live|move|stay|look)|place to live|places to live|recommend\w*|suggest\w*|(quiet|nice|good|family|safe|cheap|affordable) (area|town|neighbou?rhood|place)s?|overview|summary|profile)\b|どんな(所|ところ|街|町|場所)|住みやすい|おすすめ|お勧め|どこに住|住むなら|概要/i.test(q);
@@ -390,7 +425,7 @@ A.rules = function (V, question, ctx) {
   if (intent === 'explain') conf = Math.min(conf, 0.6);
   return {raw, conf};
 };
-const STOP_CAPS = new Set(['Where', 'Which', 'What', 'Show', 'Compare', 'Find', 'Give', 'List', 'Tell', 'How', 'Who', 'Are', 'Is', 'Do', 'Does', 'The', 'And', 'Top', 'Most', 'Japan', 'Japanese', 'Ward', 'City', 'Town', 'Prefecture', 'Look', 'Rank', 'Best', 'Safest', 'Cheapest', 'Should', 'Could', 'Would', 'Near', 'Under', 'Please', 'Places', 'Area', 'Areas', 'With', 'Also', 'Many', 'Lots', 'Highest', 'Lowest', 'Least', 'Fewest', 'Biggest', 'Largest', 'Growing', 'Fastest', 'Take', 'Open', 'Zoom', 'Bring', 'Display', 'Explain', 'Why', 'When', 'Can', 'Does', 'This', 'That', 'There', 'Here', 'Then', 'Some', 'Any', 'Live', 'Living', 'Want', 'Need', 'Looking', 'Neighbourhood', 'Neighborhood', 'Rent', 'Buy', 'Sea', 'Beach', 'Coast', 'Flood', 'Tsunami', 'Earthquake', 'Hazard', 'Risk', 'Safe', 'Data', 'Map', 'Source']);
+const STOP_CAPS = new Set(['Westerners', 'Western', 'Westerner', 'Europeans', 'European', 'Europe', 'English', 'Latin', 'Latinos', 'Latino', 'Hispanic', 'Hispanics', 'African', 'Africans', 'Africa', 'North', 'Americans', 'Anglophone', 'Anglophones', 'Speakers', 'Speaking', 'Capita', 'Relative', 'Proportionally', 'Where', 'Which', 'What', 'Show', 'Compare', 'Find', 'Give', 'List', 'Tell', 'How', 'Who', 'Are', 'Is', 'Do', 'Does', 'The', 'And', 'Top', 'Most', 'Japan', 'Japanese', 'Ward', 'City', 'Town', 'Prefecture', 'Look', 'Rank', 'Best', 'Safest', 'Cheapest', 'Should', 'Could', 'Would', 'Near', 'Under', 'Please', 'Places', 'Area', 'Areas', 'With', 'Also', 'Many', 'Lots', 'Highest', 'Lowest', 'Least', 'Fewest', 'Biggest', 'Largest', 'Growing', 'Fastest', 'Take', 'Open', 'Zoom', 'Bring', 'Display', 'Explain', 'Why', 'When', 'Can', 'Does', 'This', 'That', 'There', 'Here', 'Then', 'Some', 'Any', 'Live', 'Living', 'Want', 'Need', 'Looking', 'Neighbourhood', 'Neighborhood', 'Rent', 'Buy', 'Sea', 'Beach', 'Coast', 'Flood', 'Tsunami', 'Earthquake', 'Hazard', 'Risk', 'Safe', 'Data', 'Map', 'Source']);
 
 // ---------- model prompt and schema ----------
 A.schema = function (V) {
@@ -473,7 +508,7 @@ A.normalize = function (V, raw, ctx) {
     limit: Math.max(1, Math.min(30, parseInt(raw.limit, 10) || 10)), groups: [], unknownGroups: [], places: [], unknownPlaces: [], notes, topic: raw.topic || null};
   for (const g of Array.isArray(raw.groups) ? raw.groups : []) {
     if (typeof g !== 'string' || !g.trim()) continue;
-    let k = A.VISA.includes(g) ? g : V.natByName[g] ? g : null;
+    let k = A.VISA.includes(g) || V.natByName[g] || (A.isBloc(g) && V.blocs) ? g : null;
     if (!k) { const f = A.findGroups(V, g); k = f[0] || null; }
     if (!k) { const w = low(g); for (const n of V.nats) if (lev(low(n), w, 2) <= 2 && n.length > 4) { k = n; break; } }
     if (k && !q.groups.includes(k)) q.groups.push(k); else if (!k) q.unknownGroups.push(g);
@@ -492,7 +527,7 @@ A.normalize = function (V, raw, ctx) {
   if (q.groups.length && ['foreign', 'foreign_share', 'none'].includes(q.metric) && ['rank', 'overlap', 'find'].includes(q.intent)) q.metric = q.metric === 'foreign_share' ? 'group_share' : 'group';
   if (!q.groups.length && (q.metric === 'group' || q.metric === 'group_share')) q.metric = q.metric === 'group' ? 'foreign' : 'foreign_share';
   if (q.intent === 'overlap' && q.groups.length < 2) q.intent = 'rank';
-  if (q.intent !== 'overlap' && nats.length >= 2 && (q.metric === 'group' || q.metric === 'group_share') && q.intent === 'rank') q.intent = 'overlap';
+  if (q.intent !== 'overlap' && nats.length >= 2 && !q.groups.some(A.isBloc) && (q.metric === 'group' || q.metric === 'group_share') && q.intent === 'rank') q.intent = 'overlap';
   if (q.intent === 'compare' && q.places.length < 2) {
     if (q.places.length === 1 && q.scope.kind !== 'japan' && q.scope.id !== q.places[0].id) q.places.unshift(q.scope);
     else if (q.places.length < 2) q.intent = q.places.length || q.scope.kind !== 'japan' ? (q.metric === 'none' || q.metric === 'overview' ? 'navigate' : 'rank') : 'explain';
@@ -505,6 +540,7 @@ A.normalize = function (V, raw, ctx) {
   q.superlative = raw.superlative !== false;
   q.profile = !!raw.profile;
   q.ptype = raw.ptype === 'house' ? 'house' : 'condo';
+  q.ptypeSet = !!raw.ptypeSet;
   q.breakdown = raw.breakdown === 'change' && !q.groups.length && q.intent !== 'compare' ? 'change' : null;
   if (q.unknownGroups.length) notes.push('unknown-group');
   return q;

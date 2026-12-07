@@ -1064,6 +1064,174 @@
     "breakdown": "change",
     "scope": "japan"
    }
+  },
+  {
+   "id": 65,
+   "q": "Where do the most westerners live?",
+   "ctx": "kanagawa",
+   "tags": [
+    "nationality",
+    "bloc"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "bloc:western"
+    ],
+    "scope": "Kanagawa"
+   }
+  },
+  {
+   "id": 66,
+   "q": "Most Americans per capita",
+   "ctx": "kanagawa",
+   "tags": [
+    "nationality",
+    "share"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group_share",
+    "groups": [
+     "United States"
+    ],
+    "scope": "Kanagawa"
+   }
+  },
+  {
+   "id": 67,
+   "q": "Which town has the most Americans relative to population?",
+   "ctx": "kanagawa",
+   "tags": [
+    "nationality",
+    "share"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group_share",
+    "groups": [
+     "United States"
+    ]
+   }
+  },
+  {
+   "id": 68,
+   "q": "Where do Europeans and Americans live in Shonan?",
+   "ctx": null,
+   "tags": [
+    "nationality",
+    "bloc"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "United States",
+     "bloc:europe"
+    ],
+    "scope": "Shonan"
+   }
+  },
+  {
+   "id": 69,
+   "q": "Where are the most English speakers?",
+   "ctx": "japan",
+   "tags": [
+    "nationality",
+    "bloc"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "bloc:anglo"
+    ],
+    "scope": "japan"
+   }
+  },
+  {
+   "id": 70,
+   "q": "Where do Latin Americans live in Japan?",
+   "ctx": null,
+   "tags": [
+    "nationality",
+    "bloc"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "bloc:latin"
+    ],
+    "scope": "japan"
+   }
+  },
+  {
+   "id": 71,
+   "q": "Where do South Africans live?",
+   "ctx": null,
+   "tags": [
+    "nationality"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "South Africa"
+    ]
+   }
+  },
+  {
+   "id": 72,
+   "q": "欧米人が多い町は？",
+   "ctx": "kanagawa",
+   "tags": [
+    "nationality",
+    "bloc",
+    "ja"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group",
+    "groups": [
+     "bloc:western"
+    ]
+   }
+  },
+  {
+   "id": 73,
+   "q": "Which area has the highest proportion of westerners?",
+   "ctx": "fujisawa",
+   "tags": [
+    "nationality",
+    "bloc",
+    "share"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "group_share",
+    "groups": [
+     "bloc:western"
+    ]
+   }
+  },
+  {
+   "id": 74,
+   "q": "Where is the biggest overlap of Europeans and Brazilians?",
+   "ctx": null,
+   "tags": [
+    "nationality",
+    "bloc",
+    "overlap"
+   ],
+   "expect": {
+    "intent": "overlap",
+    "groups": [
+     "Brazil",
+     "bloc:europe"
+    ]
+   }
   }
  ]
 }

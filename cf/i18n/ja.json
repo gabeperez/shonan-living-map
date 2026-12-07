@@ -938,5 +938,19 @@
  "<span>lower</span><span>higher</span>": "<span>低</span><span>高</span>",
  "Zoom in": "拡大",
  "Zoom out": "縮小",
- "Zoom": "ズーム"
+ "Zoom": "ズーム",
+ "Only towns with 10,000 or more residents are ranked; in tiny villages a handful of people swings the share.": "人口1万人以上の市町村のみを順位付け。小さな村では数人で割合が大きく変わるため。",
+ "share of residents who are ": "住民に占める割合：",
+ "⟦0⟧ here means ⟦1⟧. Japan counts nationality, not ethnicity or language.": "⟦0⟧の範囲：⟦1⟧。日本の統計は国籍で数えており、民族や言語では数えていない。",
+ " of residents": "（住民比）",
+ "Share of residents": "住民に占める割合",
+ "People": "人数",
+ " That is ⟦0⟧ people out of ⟦1⟧ residents.": " 住民⟦1⟧人のうち⟦0⟧人。",
+ "condos (マンション)": "マンション",
+ "That is for ⟦0⟧. ": "⟦0⟧の値。",
+ "Houses with land": "戸建て",
+ "Condos": "マンション",
+ "⟦0⟧: ⟦1⟧ median across ⟦2⟧ sales.": "⟦0⟧：中央値⟦1⟧（⟦2⟧件）。",
+ "Too few ⟦0⟧ sales to give a figure.": "⟦0⟧の取引が少なく、値を出せない。",
+ " Relative to population, the highest shares are in ⟦0⟧. Bigger towns lead on headcount because more people live there.": " 人口に対する割合が高いのは⟦0⟧。人数の順位は人口の多い市が上位になりやすい。"
 }
