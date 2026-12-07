@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "shonan-living-map",
+  "name": "japan-resident-map",
   "account_id": "1be5e8b0e95f6466ce392e3be13d816b",
   "main": "src/worker.js",
   "compatibility_date": "2026-09-15",
