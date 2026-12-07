@@ -332,15 +332,16 @@ window.SLM_API = {get S() { return S; }, get D() { return D; }, get H() { return
 window.ASK_LIBS = ${JSON.stringify({core: ASK.core, ask: ASK.ask, worker: ASK.worker, index: ASK.index, hoods: HOODS_LIB.dir, tiers: ASK_TIERS})};
 (function askStub() {
   const find = document.querySelector('.find'); if (!find || !window.Worker) return;
-  const b = document.createElement('button'); b.type = 'button'; b.id = 'ask-open'; b.textContent = 'Ask';
-  b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', 'ask'); b.title = 'Ask a question about the map';
-  find.insertBefore(b, $('me'));
-  const sec = document.createElement('section'); sec.id = 'ask'; sec.hidden = true; sec.setAttribute('aria-label', 'Ask about the map'); find.after(sec);
+  const b = document.createElement('button'); b.type = 'button'; b.id = 'ask-open';
+  b.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span><b>Ask a question about the map</b><small>e.g. Where do most Americans live?</small></span>';
+  b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', 'ask');
+  const msg = $('findmsg') || find; msg.after(b);
+  const sec = document.createElement('section'); sec.id = 'ask'; sec.hidden = true; sec.setAttribute('aria-label', 'Ask about the map'); b.after(sec);
   const js = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
   let p = null;
   b.addEventListener('click', () => {
-    const open = sec.hidden; sec.hidden = !open; b.setAttribute('aria-expanded', String(open));
-    if (!open) return;
+    const open = sec.hidden; sec.hidden = !open; b.hidden = open; b.setAttribute('aria-expanded', String(open));
+    if (!open) { b.focus(); return; }
     p = p || js(ASK_LIBS.core).then(() => js(ASK_LIBS.ask));
     p.then(() => window.ASK.open(sec)).catch(e => { console.error('Ask panel', e); p = null; sec.textContent = 'The Ask panel could not be loaded. Check your connection and try again.'; });
   });

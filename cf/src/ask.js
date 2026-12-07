@@ -926,7 +926,7 @@ function syncScope() {
 }
 function build(sec) {
   SEC = sec;
-  sec.innerHTML = `<form class="ask-form" role="search" aria-label="Ask about the map"><label for="ask-q">Ask about this map</label><div class="ask-row"><input id="ask-q" type="text" autocomplete="off" enterkeyhint="go" placeholder="e.g. Where do most Americans live?" maxlength="300"><button type="submit">Ask</button></div>`
+  sec.innerHTML = `<div class="ask-head"><label for="ask-q">Ask about this map</label><button type="button" class="ask-x" data-ask-close aria-label="Close Ask">×</button></div><form class="ask-form" role="search" aria-label="Ask about the map"><div class="ask-row"><input id="ask-q" type="text" autocomplete="off" enterkeyhint="send" placeholder="Type a question" maxlength="300"><button type="submit" aria-label="Ask" title="Ask"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div>`
     + `<div class="ask-scope" role="group" aria-label="Search in"><button type="button" data-ask-scope="view" aria-pressed="true">Map view: <b class="ask-scope-v"></b></button><button type="button" data-ask-scope="japan" aria-pressed="false">All of Japan</button></div></form>`
     + `<p class="ask-ex note">Try <button type="button" class="chip" data-ask-ex>Where do most Americans live?</button><button type="button" class="chip" data-ask-ex>2LDK under ¥150,000 near the sea</button><button type="button" class="chip" data-ask-ex>海の近くで一番安全な町</button></p>`
     + `<p class="ask-status" role="status"></p><div class="ask-out" aria-live="polite"></div><div class="ask-model"></div>`
@@ -945,6 +945,7 @@ function build(sec) {
       const q = sec.querySelector('#ask-q').value.trim(); if (q && sec.querySelector('.ask-out').dataset.answer) sec.querySelector('form').requestSubmit();
       return;
     }
+    if (e.target.closest('[data-ask-close]')) { const b = $('ask-open'); if (b) b.click(); return; }
     const ex = e.target.closest('[data-ask-ex]'); if (ex) { sec.querySelector('#ask-q').value = ex.textContent; sec.querySelector('form').requestSubmit(); return; }
     if (e.target.closest('[data-ask-dl]')) { const id = tierId(); if (id) loadModel(id).catch(() => {}); return; }
     if (e.target.closest('[data-ask-clear]')) { window.ASK_HL = null; sec.querySelector('.ask-out').innerHTML = ''; e.target.hidden = true; refresh(); return; }
@@ -958,7 +959,7 @@ function build(sec) {
     }
   });
   sec.addEventListener('change', e => { const s = e.target.closest('[data-ask-tier]'); if (s) { pref.tier = s.value; syncModel(); } });
-  sec.addEventListener('keydown', e => { if (e.key === 'Escape') { const b = $('ask-open'); if (b) { b.click(); b.focus(); } } });
+  sec.addEventListener('keydown', e => { if (e.key === 'Escape') { const b = $('ask-open'); if (b) b.click(); } });
 }
 window.ASK = {
   async open(sec) {
