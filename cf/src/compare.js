@@ -289,14 +289,13 @@ window.cmpPins = function () {
   const P = window.CMP_HL;
   if (!P || !P.length) return [];
   const C = API.C;
-  const z = S.level === 'japan' ? 150000 : S.level === 'pref' || S.level === 'region' ? 9000 : 3200;
-  const pos = p => [p.xy[0], p.xy[1], z];
+  const onTop = {depthCompare: 'always', depthWriteEnabled: false};
+  const pos = p => [p.xy[0], p.xy[1], 0];
   return [
-    new deck.LineLayer({id: 'cmp-l', data: P, getSourcePosition: p => [p.xy[0], p.xy[1], 0], getTargetPosition: pos, getColor: [...C.ink, 230], getWidth: 2, widthUnits: 'pixels'}),
-    new deck.ScatterplotLayer({id: 'cmp-d', data: P, getPosition: pos, getRadius: 12, radiusUnits: 'pixels', getFillColor: [...C.acc, 255], getLineColor: [...C.panel, 255], stroked: true, lineWidthMinPixels: 2, billboard: true}),
-    new deck.TextLayer({id: 'cmp-n', data: P, getPosition: pos, getText: p => String(p.n), getSize: 12, getColor: [...C.panel, 255], fontWeight: 700, characterSet: 'auto'}),
+    new deck.ScatterplotLayer({id: 'cmp-d', data: P, getPosition: pos, getRadius: 12, radiusUnits: 'pixels', getFillColor: [...C.acc, 255], getLineColor: [...C.panel, 255], stroked: true, lineWidthMinPixels: 2, billboard: true, parameters: onTop}),
+    new deck.TextLayer({id: 'cmp-n', data: P, getPosition: pos, getText: p => String(p.n), getSize: 12, getColor: [...C.panel, 255], fontWeight: 700, characterSet: 'auto', parameters: onTop}),
     new deck.TextLayer({id: 'cmp-t', data: P, getPosition: pos, getText: p => p.label, getSize: 12, getPixelOffset: [0, -21], getColor: [...C.ink, 255], characterSet: 'auto',
-      outlineWidth: 3, outlineColor: [...C.panel, 255], fontSettings: {sdf: true}}),
+      outlineWidth: 3, outlineColor: [...C.panel, 255], fontSettings: {sdf: true}, parameters: onTop}),
   ];
 };
 

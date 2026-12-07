@@ -806,16 +806,15 @@ const boxOf = pts => pts.reduce((b, p) => [Math.min(b[0], p[0]), Math.min(b[1], 
 window.askPins = function () {
   const P = window.ASK_HL; if (!P || !P.length) return [];
   const C = API.C; // theme colours, replaced when the theme changes
-  // tall enough to clear the blocks around them, short enough to stay on screen below the map controls
-  const z = S.level === 'japan' ? 150000 : S.level === 'pref' || S.level === 'region' ? 9000 : 3200;
-  const pos = p => [p.xy[0], p.xy[1], z];
+  // render directly over each place's centre with depthCompare:'always' so pins stay on-screen at every zoom without tall stems
+  const onTop = {depthCompare: 'always', depthWriteEnabled: false};
+  const pos = p => [p.xy[0], p.xy[1], 0];
   return [
-    new deck.LineLayer({id: 'ask-l', data: P, getSourcePosition: p => [p.xy[0], p.xy[1], 0], getTargetPosition: pos, getColor: [...C.ink, 220], getWidth: 2, widthUnits: 'pixels'}),
-    new deck.ScatterplotLayer({id: 'ask-d', data: P, getPosition: pos, getRadius: 11, radiusUnits: 'pixels', getFillColor: [...C.acc, 255], getLineColor: [...C.panel, 255], stroked: true, lineWidthMinPixels: 2, billboard: true}),
-    new deck.TextLayer({id: 'ask-n', data: P, getPosition: pos, getText: p => String(p.n), getSize: 12, getColor: [...C.panel, 255], fontWeight: 700, characterSet: 'auto'}),
+    new deck.ScatterplotLayer({id: 'ask-d', data: P, getPosition: pos, getRadius: 11, radiusUnits: 'pixels', getFillColor: [...C.acc, 255], getLineColor: [...C.panel, 255], stroked: true, lineWidthMinPixels: 2, billboard: true, parameters: onTop}),
+    new deck.TextLayer({id: 'ask-n', data: P, getPosition: pos, getText: p => String(p.n), getSize: 12, getColor: [...C.panel, 255], fontWeight: 700, characterSet: 'auto', parameters: onTop}),
     // names for the top three only: the rest cluster together and their labels collide
     new deck.TextLayer({id: 'ask-t', data: P.slice(0, 3), getPosition: pos, getText: p => p.label, getSize: 12, getPixelOffset: [0, -20], getColor: [...C.ink, 255], characterSet: 'auto',
-      outlineWidth: 3, outlineColor: [...C.panel, 255], fontSettings: {sdf: true}}),
+      outlineWidth: 3, outlineColor: [...C.panel, 255], fontSettings: {sdf: true}, parameters: onTop}),
   ];
 };
 

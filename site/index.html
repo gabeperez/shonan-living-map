@@ -1245,11 +1245,10 @@ function layers(zones) {
     fontSettings: {sdf: true}, outlineWidth: 4, outlineColor: [...C.panel, 255], updateTriggers: {getPosition: trig}}));
   if ($('me')) $('me').setAttribute('aria-pressed', String(!!(S.pin && S.pin.me)));
   if (S.pin) {
-    // a needle tall enough to clear the blocks around it; the dot and label ignore depth so blocks never hide them
+    // dot and label ignore depth so 3D blocks never hide them, anchored directly on the point without a tall stem
     const onTop = {depthCompare: 'always', depthWriteEnabled: false};
-    const top = [S.pin.lon, S.pin.lat, 1000];
-    L.push(new deck.LineLayer({id: 'pin-l', data: [0], getSourcePosition: [S.pin.lon, S.pin.lat, 0], getTargetPosition: top, getColor: [...C.ink, 255], getWidth: 2.5, widthUnits: 'pixels'}));
-    L.push(new deck.ScatterplotLayer({id: 'pin-d', data: [0], getPosition: top, getRadius: 8, radiusUnits: 'pixels', getFillColor: [...C.acc, 255], getLineColor: [...C.panel, 255], stroked: true, lineWidthMinPixels: 3, parameters: onTop}));
+    const top = [S.pin.lon, S.pin.lat, 0];
+    L.push(new deck.ScatterplotLayer({id: 'pin-d', data: [0], getPosition: top, getRadius: 8, radiusUnits: 'pixels', getFillColor: [...C.acc, 255], getLineColor: [...C.panel, 255], stroked: true, lineWidthMinPixels: 3, billboard: true, parameters: onTop}));
     L.push(new deck.TextLayer({id: 'pin-t', data: [0], getPosition: top, getText: () => S.pin.label, getSize: 13, getPixelOffset: [0, -20], getColor: [...C.ink, 255], characterSet: 'auto',
       fontFamily: '"Zen Kaku Gothic New", sans-serif', fontWeight: 700, fontSettings: {sdf: true}, outlineWidth: 4, outlineColor: [...C.panel, 255], parameters: onTop}));
   }
