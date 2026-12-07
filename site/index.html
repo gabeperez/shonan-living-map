@@ -362,8 +362,8 @@ button.row[aria-pressed=true] .t{font-weight:700}
       </div>
     </div>
     <div id="body"></div>
-    <div class="src">
-      <b>Sources</b>
+    <details class="src">
+      <summary>Sources</summary>
       <ul>
         <li>Kanagawa Prefecture, <a href="https://www.pref.kanagawa.jp/docs/k2w/cnt/f4695/index.html">foreign residents by municipality and nationality</a>, 1 Jan 2015 to 1 Jan 2026 (resident register).</li>
         <li>Immigration Services Agency, <a href="https://www.e-stat.go.jp/stat-search/files?toukei=00250012">foreign residents by municipality, nationality and residence status</a>, end of June 2024 and end of December 2025 (the map uses the latest).</li>
@@ -376,7 +376,7 @@ button.row[aria-pressed=true] .t{font-weight:700}
         <li>SUUMO <a href="https://suumo.jp/chintai/soba/kanagawa/">家賃相場</a> (asking-rent averages by city, layout, walk time and building age), a commercial listing portal rather than an official source.</li>
       </ul>
       <p>City figures for residents come from the resident register and the prefecture's population estimate (Japanese residents = total population minus foreign residents); neighbourhood and chome figures come from the 2025 Census (1 Oct 2025, published 1 Dec 2026), drawn on 2020 outlines until the 2025 boundaries are published, with the 2020 Census where a 2025 figure can't be matched; the Census counts fewer foreign residents than the register (Fujisawa: 7,373 vs 9,262) and has no nationality detail below city level. Hazard figures are the share of each area's land inside the government's assumed zones, not a forecast for a particular building. Earthquake values are sampled at each chome's centre; for municipalities outside Shonan, at the municipality's centre. Check the city's own hazard map (ハザードマップ) before buying. Sale prices are medians of recorded sales matching your filters (the two MLIT sources can include the same deal); "2-bed" means a 2LDK, 2DK or 2K layout, as Japanese data records rooms, not bedrooms or bathrooms. Address search uses the <a href="https://github.com/geolonia/japanese-addresses">Japanese Addresses</a> dataset (Digital Agency address registry and MLIT location reference data); it finds the neighbourhood or chome, not the exact building, and your location never leaves your browser.</p>
-    </div>
+    </details>
   </aside>
   <main class="map" id="map">
     <div id="deck"></div>

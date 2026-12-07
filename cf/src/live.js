@@ -210,6 +210,8 @@ function trackNav() {
   el.textContent = on.length
     ? `Analytics and advertising tags in use: ${on.join('; ')}. They receive the page address, your IP address, browser details and their own cookie IDs, to count visits and measure ad results.${CFG.consentBanner ? ' They load only after you accept.' : ''}`
     : 'No analytics or advertising tags are active on this site right now.';
+  const openPrivacy = () => { if (location.hash === '#privacy') { const d = $('privacy'); if (d && d.tagName === 'DETAILS') { d.open = true; d.scrollIntoView({block: 'nearest'}); } } };
+  openPrivacy(); addEventListener('hashchange', openPrivacy);
 })();
 
 async function postBoot() {

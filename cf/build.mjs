@@ -69,12 +69,12 @@ patch('<label class="check"><input type="checkbox" id="zones" checked> Show haza
 patch(`<li>SUUMO <a href="https://suumo.jp/chintai/soba/kanagawa/">家賃相場</a> (asking-rent averages by city, layout, walk time and building age), a commercial listing portal rather than an official source.</li>`,
   `<li>出典：<a href="https://disaportal.gsi.go.jp/hazardmapportal/hazardmap/copyright/opendata.html">ハザードマップポータルサイト</a> (国土交通省・国土地理院). The hazard zones on the map are its open-data tiles (river flood including national rivers, inland flooding, storm surge, tsunami, sediment-disaster zones), loaded live and overlaid semi-transparently: ハザードマップポータルサイトのオープンデータを加工して作成.</li>
         <li>Live lookups: earthquake probability for a chosen point from the <a href="https://www.j-shis.bosai.go.jp/">J-SHIS</a> API (NIED); kanji address search from the 国土地理院 address search; postcodes from <a href="https://zipcloud.ibsnet.co.jp/doc/api">zipcloud</a> (Japan Post data).</li>`);
-patch(`  </aside>`, `    <div class="src" id="privacy">
-      <b>Privacy and tracking</b>
+patch(`  </aside>`, `    <details class="src" id="privacy">
+      <summary>Privacy and tracking</summary>
       <p>Your location never leaves your browser. My location is used on your device to find your chome; the earthquake lookup then sends the centre of that chome, not your position.</p>
       <p><b>外部送信について</b> (information sent to other companies, under Japan's Telecommunications Business Act). To draw the map, your browser fetches files from these services, which receive your IP address, browser details and the area on screen: Google Fonts (typefaces), 国土地理院 (hazard map tiles and address search), NIED J-SHIS (earthquake value for a point you choose), zipcloud (only when you search a postcode) and Cloudflare (hosting).</p>
       <p id="trk-list"></p>
-    </div>
+    </details>
   </aside>`);
 
 // ---------- script ----------
