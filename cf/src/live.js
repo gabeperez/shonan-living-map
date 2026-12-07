@@ -194,7 +194,7 @@ async function fillJshis(chp) {
 // ----- analytics: virtual page views for in-app navigation -----
 let lastPath = null;
 function trackNav() {
-  const view = {res: 'residents', haz: 'safety', home: 'housing'}[S.lens];
+  const view = {res: 'residents', haz: 'safety', home: 'housing', life: 'life'}[S.lens] || S.lens;
   const path = NAT ? location.pathname + `?view=${view}` : (S.level === 'pref' ? '/' : S.level === 'city' ? `/city/${S.city}` : S.level === 'oaza' ? `/area/${S.oaza}` : `/chome/${S.chome}`) + `?view=${view}`;
   if (lastPath === null) { lastPath = path; return; } // the tag's own page view covers the first screen
   if (path === lastPath) return;
@@ -218,3 +218,29 @@ async function postBoot() {
   $('l-home').addEventListener('pointerenter', () => loadHousing(), {once: true});
   if (wantRent) { S.lens = 'home'; S.home.mode = 'rent'; syncHome(); loadHousing(); refresh(); }
 }
+
+// ----- light / dark theme toggle (uses existing :root[data-theme] + themeColors) -----
+(() => {
+  const sw = $('langsw'); if (!sw || !sw.parentElement) return;
+  try { const saved = localStorage.getItem('slm-theme'); if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved; } catch (e) {}
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'themesw'; b.id = 'themesw';
+  const isDark = () => { const t = document.documentElement.dataset.theme; return t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches); };
+  const sun = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
+  const moon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+  const sync = () => {
+    const d = isDark();
+    b.innerHTML = d ? sun : moon;
+    const lbl = d ? (typeof __JA !== 'undefined' && __JA ? 'ライトモードに切替' : 'Switch to light theme') : (typeof __JA !== 'undefined' && __JA ? 'ダークモードに切替' : 'Switch to dark theme');
+    b.setAttribute('aria-label', lbl); b.title = lbl;
+  };
+  b.addEventListener('click', () => {
+    const next = isDark() ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('slm-theme', next); } catch (e) {}
+    sync();
+    if (typeof themeColors === 'function') themeColors();
+    if (typeof refresh === 'function') refresh();
+  });
+  sw.before(b);
+  sync();
+})();

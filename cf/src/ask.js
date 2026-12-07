@@ -67,7 +67,7 @@ function loadModel(id) {
 // ---------- data ----------
 async function index() {
   if (IX) return;
-  IX = await fetch(L.index).then(r => { if (!r.ok) throw new Error('index'); return r.json(); });
+  IX = API.loadIndex ? await API.loadIndex() : await fetch(L.index).then(r => { if (!r.ok) throw new Error('index'); return r.json(); });
   V = A.vocab(IX);
   BY = {}; IX.munis.forEach(m => BY[m.c] = m);
   NATI = {}; IX.nats.forEach((n, i) => NATI[n[0]] = i);
@@ -125,12 +125,6 @@ const median = a => { const b = a.filter(v => v != null).sort((x, y) => x - y); 
 const LAYOUT_ROOMS = {'1R': '1', '1K': '1', '1DK': '2', '1LDK': '2', '2K': '2', '2DK': '3', '2LDK': '3', '3LDK': '4', '4LDK': '5', any: 'all'};
 function rentOf(m, layout) { const k = LAYOUT_ROOMS[layout] || 'all'; const r = m.rent && (m.rent[k] || null); return r ? {v: r[1], tenure: r[0], rooms: k} : null; }
 function saleOf(m, layout, type = 'condo') { const s = m.sale && m.sale[type]; if (!s) return null; const k = layout && layout !== 'any' ? layout[0] : 'any'; const r = s[k]; return r ? {v: r[0], n: r[1], mean: r[2], max: r[3], min: r[4], rooms: k} : null; }
-function marketRent(m, layout) {
-  if (!API.MEM || !API.MEM.rentMarket || m.pp !== '14') return null;
-  const L2 = layout === 'any' ? '2LDK' : layout;
-  const r = API.MEM.rentMarket.rows.find(x => x[0] === m.c && x[1] === 'mansion' && x[2] === 15 && x[3] === 20 && x[4] === L2);
-  return r ? r[5] : null;
-}
 // the value of one metric for an entity; null when the data does not have it
 function val(E, metric, q) {
   if (E.hv && HOOD_M.includes(metric)) return E.hv[metric];
@@ -505,14 +499,12 @@ function rank(q) {
   if (showSpreadNote(metric, q)) notes.push('Ranked by median. The last column is the average and the highest single ' + (metric === 'land_price' ? 'survey point' : window.__JA ? '取引' : 'sale') + '; a few very large deals pull the average above the median.');
   if (f.near_sea) notes.push('"On the coast" = the municipality\'s outline touches the shoreline (lake shores of large lakes count too); not distance from a home.');
   if (metric === 'sale_price' && missing.length) notes.push(`${fmt(missing.length)} ${missing.length === 1 ? 'place has' : 'places have'} too few recorded sales (under 5) to give a median and ${window.__JA ? '' : missing.length === 1 ? 'is' : 'are'} left out.`);
-  if (metric === 'rent' && rows.length && API.MEM) notes.push('Signed in: the SUUMO column shows asking rents for condo-type buildings within 15 minutes of a station, up to 20 years old.');
   if (E.note) notes.push(esc(E.note));
-  const showMarket = metric === 'rent' && API.MEM && top.some(r => marketRent(r.u.munis[0], f.layout) != null);
   const showSpread = (metric === 'sale_price' || metric === 'land_price') && q.level !== 'pref' && top.some(r => spread(r.u.munis[0], metric, q));
   // nationality answers carry the other measure too: headcount next to share, share next to headcount
   const other = r => { const p = sum(r.u.munis, m => m.pop); if (!p) return '–'; const c = metric === 'group' ? r.v : r.v * p / 100; return metric === 'group' ? pct(c / p * 100, c / p * 100 < 1 ? 2 : 1) + (window.__JA ? '' : ' of residents') : fmt(Math.round(c)) + (window.__JA ? '人' : ' people'); };
   const showOther = metric === 'group' || metric === 'group_share';
-  const table = top.length > 1 || units.length > 1 ? table3(top.map((r, i) => [i + 1, r.u, fmtV(metric, r.v), showMarket ? (marketRent(r.u.munis[0], f.layout) != null ? yen(marketRent(r.u.munis[0], f.layout)) + '/mo' : '–') : showOther ? other(r) : showSpread ? (x => x ? `avg ${fmtV(metric, x.mean)} · top ${fmtV(metric, x.max)}` : '–')(spread(r.u.munis[0], metric, q)) : null]), (E.kind === 'japan' || E.kind === 'area') && q.level !== 'pref', showMarket ? 'SUUMO asking' : showOther ? (metric === 'group' ? 'Share of residents' : 'People') : showSpread ? 'Average and highest' : null) : '';
+  const table = top.length > 1 || units.length > 1 ? table3(top.map((r, i) => [i + 1, r.u, fmtV(metric, r.v), showOther ? other(r) : showSpread ? (x => x ? `avg ${fmtV(metric, x.mean)} · top ${fmtV(metric, x.max)}` : '–')(spread(r.u.munis[0], metric, q)) : null]), (E.kind === 'japan' || E.kind === 'area') && q.level !== 'pref', showOther ? (metric === 'group' ? 'Share of residents' : 'People') : showSpread ? 'Average and highest' : null) : '';
   return {html: `<p>${lead}</p>${table}${notesHtml(notes)}<p class="note">Source: ${esc(source(metric, q))}.</p>`, rows: top.map(r => r.u), metric, q,
     map: mapFor(q, metric, E, top.map(r => r.u))};
 }
@@ -594,7 +586,9 @@ function compare(q) {
   Es.filter(E => E.note).forEach(E => notes.push(esc(E.note)));
   if (Es.some(E => E.hv)) notes.unshift(`Neighbourhoods (${esc(Es.filter(E => E.hv).map(E => E.short).join(', '))}) show their own residents and hazard figures from the 2025 Census and MLIT; the foreign-resident trend, land price and rent are published per municipality, so they show the town's figure.`);
   if (q.unknownPlaces.length) notes.push(`Not found on the map: ${esc(q.unknownPlaces.join(', '))}.`);
-  return {html: `<p>${lead}</p>${table}${notesHtml(notes)}`, rows: Es, map: mapFor(q, main === 'overview' ? null : main, null, Es)};
+  window._ASK_LAST_CMP = Es;
+  const cmpBtn = Es.length >= 2 && window.SLM_CMP ? `<p><button type="button" class="cmp-ask-btn" data-ask-cmp>${window.__JA ? '並べて詳しく比較する →' : 'Open side-by-side compare →'}</button></p>` : '';
+  return {html: `<p>${lead}</p>${table}${cmpBtn}${notesHtml(notes)}`, rows: Es, map: mapFor(q, main === 'overview' ? null : main, null, Es)};
 }
 // neighbourhood or block level inside one town: the page's own Census and hazard figures
 async function smallAsync(q, E, notes) {
@@ -945,6 +939,7 @@ function build(sec) {
       const q = sec.querySelector('#ask-q').value.trim(); if (q && sec.querySelector('.ask-out').dataset.answer) sec.querySelector('form').requestSubmit();
       return;
     }
+    if (e.target.closest('[data-ask-cmp]')) { if (window.SLM_CMP && window._ASK_LAST_CMP) window.SLM_CMP.openFromAsk(window._ASK_LAST_CMP); return; }
     if (e.target.closest('[data-ask-close]')) { const b = $('ask-open'); if (b) b.click(); return; }
     const ex = e.target.closest('[data-ask-ex]'); if (ex) { sec.querySelector('#ask-q').value = ex.textContent; sec.querySelector('form').requestSubmit(); return; }
     if (e.target.closest('[data-ask-dl]')) { const id = tierId(); if (id) loadModel(id).catch(() => {}); return; }

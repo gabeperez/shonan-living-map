@@ -1476,12 +1476,12 @@ function resCity(p) {
   $('title').textContent = S.who === 'jp' ? `${short(p)}: ${fmt(jpOf(p))} Japanese residents` : S.who === 'everyone' ? `${short(p)}: ${fmt(p.pop)} residents` : `${short(p)}: ${fmt(p.for)} foreign residents${g != null ? `${__JA ? '、' : ', '}${g >= 0 ? '+' : '−'}${Math.abs(Math.round(g))}%` : ''}`;
   $('lede').textContent = `${p.ja}. ${pct(p.for / p.pop * 100)} of ${fmt(p.pop)} residents (Kanagawa ${pct(D.kanaTrend[2026] / D.kanaPop * 100)}).` + (g != null && S.who !== 'jp' && S.who !== 'everyone' ? ` Change in foreign residents since Jan 2021: ${g >= 0 ? '+' : '−'}${Math.abs(Math.round(g))}%.` : '') + (i ? ` Largest group: ${__JA && i.nat[0][3] ? i.nat[0][3] : i.nat[0][0]} (${fmt(i.nat[0][1])}). Western nationals: ${fmt(west)}.` : '');
   let h = `<div class="figs"><div class="fig"><b>${fmt(p.for)}</b><small>foreign residents, Jan 2026</small></div><div class="fig"><b>${pct(p.for / p.pop * 100)}</b><small>of residents</small></div><div class="fig"><b>${fmt(p.area ? p.for / p.area : null)}</b><small>per km²</small></div></div>`;
-  h += `<p class="note" style="margin-top:10px">Japanese residents: <b>${fmt(jpOf(p))}</b> (${pct(jpOf(p) / p.pop * 100)}). Total population ${fmt(p.pop)}, Jan 2026.</p>`;
+  h += `<p class="note" style="margin-top:8px"><span class="gran-tag">Town-wide · Resident register</span> Japanese residents: <b>${fmt(jpOf(p))}</b> (${pct(jpOf(p) / p.pop * 100)}). Total population ${fmt(p.pop)}, Jan 2026.</p>`;
   h += whoHere(p, short(p), SHONAN.includes(p.c));
   h += foreignChart(t, `Foreign residents in ${short(p)}`) + popChart(p.c, short(p));
   if (SHONAN.includes(p.c)) {
     const oz = D.oaza.features.map(f => f.properties).filter(o => o.c === p.c && o.pop >= 300).map(o => ({o, v: smallVal(o)})).sort((a, b) => b.v - a.v).slice(0, 12);
-    h += `<h2>Neighbourhoods with the most, by ${esc(measureName('o'))}</h2>` + bars(oz.map(r => ({label: r.o.ja, v: r.v, txt: fmtVal(r.v, 'o'), go: 'o:' + r.o.o})), oz[0]?.v)
+    h += `<h2>Neighbourhoods with the most, by ${esc(measureName('o'))} <span class="gran-tag">2025 Census</span></h2>` + bars(oz.map(r => ({label: r.o.ja, v: r.v, txt: fmtVal(r.v, 'o'), go: 'o:' + r.o.o})), oz[0]?.v)
       + `<p class="note">${C25 ? '2025 Census (1 Oct 2025, published 1 Dec 2026) on 2020 neighbourhood outlines; 2025 outlines are not out yet' : '2020 Census'}, neighbourhoods with 300+ residents.</p>` + c25Gap(p.c);
   }
   if (i) {

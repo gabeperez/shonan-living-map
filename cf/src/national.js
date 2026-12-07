@@ -126,6 +126,11 @@ function regionNav(slug) {
 }
 function natNav(route) {
   if (!route || route.t === 'home') return go({level: 'japan'});
+  if (route.t === 'cmp') {
+    go({level: 'japan'});
+    if (window.SLM_CMP && route.slugs && route.slugs.length) window.SLM_CMP.openFromSlugs(route.slugs, false);
+    return;
+  }
   if (route.t === 'p') return go({level: 'pref', pref: route.id});
   if (route.t === 'r') return go(regionNav(route.id));
   if (route.t === 'm') {
@@ -154,6 +159,7 @@ function natPath() {
   return p;
 }
 function natUrl() {
+  if (window.SLM_CMP && window.SLM_CMP.isOpen()) return;
   const nav = {level: S.level, pref: S.pref, region: S.region, city: S.city, oaza: S.oaza, chome: S.chome, who: S.who};
   const path = natPath(), url = path + whoQS() + location.hash;
   document.title = ($('title').textContent || 'Japan') + ' | Japan Living Map';
@@ -191,7 +197,7 @@ function natClick(object, layer) {
 // ---------- map ----------
 function natMunis() { return D.munis.features.filter(f => f.properties.pp === S.pref); }
 function natScene() {
-  if (S.level === 'japan') return {focus: D.japan.features, fkind: 'p', ctx: [], ckind: 'p', H: 90000};
+  if (S.level === 'japan') return {focus: D.japanMain || D.japan.features, fkind: 'p', ctx: [], ckind: 'p', H: 90000};
   const span = b => Math.max(b[2] - b[0], b[3] - b[1]);
   if (S.level === 'pref') {
     const fs = natMunis(); fs.forEach(f => f.properties.shonan = S.region === 'shonan' ? SH12.includes(f.properties.c) : true);
@@ -532,6 +538,19 @@ async function natBoot() {
   if (!japan) { $('load').textContent = 'Could not load the map data.'; return; }
   D.japan = japan; D.regions = regions.regions; D.prefP = {};
   japan.features.forEach(f => { const p = f.properties; D.prefP[p.p] = p; p.c = p.p + '000'; });
+  // omit tiny outlying island specks (e.g. Tokyo's Izu/Ogasawara needles) from the national extrusion so they don't render as vertical spikes
+  D.japanMain = japan.features.map(f => {
+    const p = f.properties;
+    if (p.p === '47' || f.geometry.type !== 'MultiPolygon' || !p.home) return f;
+    const h = p.home;
+    const kept = f.geometry.coordinates.filter(poly => {
+      const ring = poly[0]; let x0 = 180, y0 = 90, x1 = -180, y1 = -90;
+      for (const c of ring) { if (c[0] < x0) x0 = c[0]; if (c[0] > x1) x1 = c[0]; if (c[1] < y0) y0 = c[1]; if (c[1] > y1) y1 = c[1]; }
+      const out = x1 < h[0] - 0.25 || x0 > h[2] + 0.25 || y1 < h[1] - 0.25 || y0 > h[3] + 0.25;
+      return !(out && (x1 - x0) < 0.25 && (y1 - y0) < 0.25);
+    });
+    return kept.length && kept.length < f.geometry.coordinates.length ? {...f, geometry: {type: 'MultiPolygon', coordinates: kept}} : f;
+  });
   D.neighbours = {type: 'FeatureCollection', features: japan.features};
   D.munis = {type: 'FeatureCollection', features: []}; D.oaza = {features: []}; D.chome = {features: []};
   D.muniByCode = {}; D.muniCentre = {}; D.cityBox = {}; D.cityCensus = {}; D.oazaByCode = {}; D.chomeByKey = {};

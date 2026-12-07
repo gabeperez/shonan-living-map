@@ -164,21 +164,33 @@ async function page(req, env, url) {
   const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
   let route = HOME, status = 200, files = [];
   if (parts.length) {
-    const r = NATROUTES.routes[parts[0]], sub = parts.slice(1);
-    if (r && (!sub.length || (r.t === 'm' && sub.length <= 2 && sub.every(x => /^[a-z0-9-]{1,60}$/.test(x))))) {
-      const nice = sub.length ? sub[0].split('-').map(w => w[0].toUpperCase() + w.slice(1)).join(' ') + (sub[1] ? ' ' + sub[1] : '') + ', ' : '';
-      route = {...r, sub, title: nice + r.title};
-      files = NATROUTES.pre[parts[0]] || [];
+    if (parts[0] === 'compare' && parts[1] && parts.length === 2) {
+      const slugs = parts[1].split('+').filter(Boolean).slice(0, 4);
+      const names = slugs.map(s => {
+        const base = s.split('~')[0];
+        const hit = NATROUTES.routes[base];
+        return hit ? hit.title.replace(/ \([^)]*\)$/, '').replace(/: .*$/, '') : base;
+      });
+      if (slugs.length) {
+        route = {t: 'cmp', slugs, title: names.join(' vs '), desc: `Side-by-side comparison of ${names.join(', ')}: foreign residents, hazard zones, housing prices and everyday life.`};
+      }
     } else {
-      status = 404;
-      route = {t: '404', path: url.pathname, title: 'Page not found', desc: 'No page at this address. Search for a place in Japan instead.'};
+      const r = NATROUTES.routes[parts[0]], sub = parts.slice(1);
+      if (r && (!sub.length || (r.t === 'm' && sub.length <= 2 && sub.every(x => /^[a-z0-9-]{1,60}$/.test(x))))) {
+        const nice = sub.length ? sub[0].split('-').map(w => w[0].toUpperCase() + w.slice(1)).join(' ') + (sub[1] ? ' ' + sub[1] : '') + ', ' : '';
+        route = {...r, sub, title: nice + r.title};
+        files = NATROUTES.pre[parts[0]] || [];
+      } else {
+        status = 404;
+        route = {t: '404', path: url.pathname, title: 'Page not found', desc: 'No page at this address. Search for a place in Japan instead.'};
+      }
     }
   }
   const asset = await env.ASSETS.fetch(new Request(new URL('/', url)));
   const title = route.t === 'home' ? route.title : `${route.title} | ${SITE}`;
   const desc = route.desc;
   const canon = url.origin + (route.t === '404' ? '/' : url.pathname);
-  const client = {t: route.t, id: route.id, sub: route.sub, path: route.path, options: route.options, labels: route.labels};
+  const client = {t: route.t, id: route.id, sub: route.sub, slugs: route.slugs, path: route.path, options: route.options, labels: route.labels};
   const out = new HTMLRewriter()
     .on('title', {element(e) { e.setInnerContent(title); }})
     .on('meta[name="description"]', {element(e) { e.setAttribute('content', desc); }})

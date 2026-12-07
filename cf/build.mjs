@@ -58,7 +58,7 @@ patch('<title>Shonan Living Map</title>', `<title>Shonan Living Map</title>
 <meta name="description" content="3D map of Shonan and Kanagawa: who lives where, hazard zones, sale prices and official rents, from Japanese government data.">
 <script src="/config.js"></script>
 <script>${read('track.js')}</script>`);
-patch('@media(prefers-reduced-motion:reduce)', read('extra.css') + '\n' + read('ask.css') + '\n@media(prefers-reduced-motion:reduce)');
+patch('@media(prefers-reduced-motion:reduce)', read('extra.css') + '\n' + read('ask.css') + '\n' + read('compare.css') + '\n@media(prefers-reduced-motion:reduce)');
 
 // controls
 patch('<button id="l-home" data-l="home" aria-pressed="false" disabled title="Loading prices…">Housing</button>', '<button id="l-home" data-l="home" aria-pressed="false">Housing</button>');
@@ -301,7 +301,13 @@ patch(`  refresh(); trackNav();
 }`, `  refresh(); if (NAT) natUrl(); trackNav();
 }`);
 patch("const crumbs = [`<button data-nav=\"pref\">Kanagawa</button>`];", "const crumbs = NAT ? natCrumbs() : [`<button data-nav=\"pref\">Kanagawa</button>`];");
-patch(`  CHARTS.clear();\n`, `  CHARTS.clear();\n  if (NAT) { const nb = natBody(cp, op, chp); if (nb != null) { $('body').innerHTML = withProfile(nb); drawCharts(); legend(); return; } }\n`);
+patch(`  if (S.level === 'chome' && chp) fillJshis(chp);
+  legend();
+}`, `  if (S.level === 'chome' && chp) fillJshis(chp);
+  legend();
+  if (window.SLM_CMP) window.SLM_CMP.sync();
+}`);
+patch(`  CHARTS.clear();\n`, `  CHARTS.clear();\n  if (NAT) { const nb = natBody(cp, op, chp); if (nb != null) { $('body').innerHTML = withProfile(nb); drawCharts(); legend(); if (window.SLM_CMP) window.SLM_CMP.sync(); return; } }\n`);
 patch(`  $('body').innerHTML = fn[li](cp, op, chp) +`, `  $('body').innerHTML = (NAT ? natPrefix() : '') + fn[li](cp, op, chp) +`);
 // a picked nationality or visa group: its profile leads the Residents panel
 patch(`  $('body').innerHTML = (NAT ? natPrefix() : '') + fn[li](cp, op, chp) + (S.level === 'chome' && chp ? jshisBox(chp) : '');`, `  $('body').innerHTML = withProfile((NAT ? natPrefix() : '') + fn[li](cp, op, chp) + (S.level === 'chome' && chp ? jshisBox(chp) : ''));`);
@@ -323,13 +329,16 @@ patch("  if (!POP) return `<div class=\"pending\">Population history", "  if (!P
 patch("residents (Kanagawa ${pct(D.kanaTrend[2026] / D.kanaPop * 100)}).` + (g != null", "residents (${NAT ? esc(PP().en) : 'Kanagawa'} ${pct(D.kanaTrend[2026] / D.kanaPop * 100)}).` + (g != null");
 patch(`(async () => {\n  try { const res = await Promise.all(FILES.map(load));`, `(async () => {\n  if (NAT) return natBoot();\n  try { const res = await Promise.all(FILES.map(load));`);
 
-// Ask: a button by the search box and a hook for the answer's pins; the panel itself loads on first click
-patch('  if (S.pin) {', '  if (window.ASK_HL && window.askPins) L.push(...window.askPins());\n  if (S.pin) {');
-patch(`(async () => {\n  if (NAT) return natBoot();`, `// ---------- Ask (loads on first click) ----------
-// the page script is one block; the Ask panel (a separate script) reaches its state through this
+// Ask + Compare: hooks for pins, shared lazy index loader, and Ask/Compare UI
+patch('  if (S.pin) {', '  if (window.ASK_HL && window.askPins) L.push(...window.askPins());\n  if (window.CMP_HL && window.cmpPins) L.push(...window.cmpPins());\n  if (S.pin) {');
+patch(`(async () => {\n  if (NAT) return natBoot();`, `// ---------- Ask + Compare ----------
+// the page script is one block; Ask and Compare reach its state through this
+let _ixP = null;
 window.SLM_API = {get S() { return S; }, get D() { return D; }, get H() { return H; }, get C() { return C; },
-  go, fly, regionNav, ensureCity, refresh, fmt, pct, yen, centroid, short, HZ_KEYS, jget: typeof jget === 'function' ? jget : null};
+  go, fly, regionNav, ensureCity, refresh, fmt, pct, yen, centroid, short, HZ_KEYS, jget: typeof jget === 'function' ? jget : null,
+  loadIndex: () => _ixP || (_ixP = fetch(window.ASK_LIBS.index).then(r => { if (!r.ok) throw new Error('index'); return r.json(); }).catch(e => { _ixP = null; throw e; }))};
 window.ASK_LIBS = ${JSON.stringify({core: ASK.core, ask: ASK.ask, worker: ASK.worker, index: ASK.index, hoods: HOODS_LIB.dir, tiers: ASK_TIERS})};
+${read('compare.js')}
 (function askStub() {
   const find = document.querySelector('.find'); if (!find || !window.Worker) return;
   const b = document.createElement('button'); b.type = 'button'; b.id = 'ask-open';
