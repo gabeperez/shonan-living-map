@@ -3687,6 +3687,375 @@
     "intent": "navigate",
     "scope": "神戸市"
    }
+  },
+  {
+   "id": 356,
+   "q": "Kokura vs Hakata",
+   "ctx": null,
+   "tags": [
+    "hood",
+    "hood"
+   ],
+   "expect": {
+    "intent": "compare",
+    "metric": "overview",
+    "places": [
+     "小倉",
+     "福岡市博多区"
+    ]
+   }
+  },
+  {
+   "id": 357,
+   "q": "博多区の家賃",
+   "ctx": null,
+   "tags": [
+    "hood",
+    "hood"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "rent",
+    "scope": "福岡市博多区",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 358,
+   "q": "Sawara rent",
+   "ctx": null,
+   "tags": [
+    "hood",
+    "hood"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "rent",
+    "scope": "福岡市早良区",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 361,
+   "q": "鵠沼の人口",
+   "ctx": null,
+   "tags": [
+    "hood",
+    "hood"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "population",
+    "scope": "hood:14205:鵠沼",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 362,
+   "q": "鵠沼海岸 津波",
+   "ctx": null,
+   "tags": [
+    "hood",
+    "hood"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "tsunami",
+    "scope": "hood:14205:鵠沼海岸",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 363,
+   "q": "Kugenuma foreign residents",
+   "ctx": null,
+   "tags": [
+    "hood",
+    "hood"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "foreign",
+    "scope": "hood:14205:鵠沼",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 364,
+   "q": "is Kugenuma Kaigan safe from tsunami",
+   "ctx": null,
+   "tags": [
+    "hood",
+    "hood"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "tsunami",
+    "scope": "hood:14205:鵠沼海岸",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 365,
+   "q": "show me Shichirigahama",
+   "ctx": null,
+   "tags": [
+    "hood",
+    "hood"
+   ],
+   "expect": {
+    "intent": "navigate",
+    "scope": "hood:14204:七里ケ浜"
+   }
+  },
+  {
+   "id": 366,
+   "q": "七里ヶ浜の家賃",
+   "ctx": null,
+   "tags": [
+    "hood",
+    "hood"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "rent",
+    "scope": "hood:14204:七里ケ浜",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 367,
+   "q": "living in Azabu",
+   "ctx": null,
+   "tags": [
+    "hood",
+    "hood"
+   ],
+   "expect": {
+    "intent": "navigate",
+    "scope": "hood:13103:麻布"
+   }
+  },
+  {
+   "id": 368,
+   "q": "鵠沼と辻堂どっちが住みやすい",
+   "ctx": null,
+   "tags": [
+    "hood",
+    "hood"
+   ],
+   "expect": {
+    "intent": "compare",
+    "metric": "overview",
+    "places": [
+     "hood:14205:鵠沼",
+     "hood:14205:辻堂"
+    ]
+   }
+  },
+  {
+   "id": 369,
+   "q": "藤沢市鵠沼の子育て",
+   "ctx": null,
+   "tags": [
+    "hood",
+    "hood"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "children",
+    "scope": "hood:14205:鵠沼",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 370,
+   "q": "稲村ヶ崎 津波",
+   "ctx": null,
+   "tags": [
+    "hood",
+    "hood"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "tsunami",
+    "scope": "hood:14204:稲村ケ崎",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 371,
+   "q": "Tenjin Fukuoka",
+   "ctx": null,
+   "tags": [
+    "hood",
+    "hood"
+   ],
+   "expect": {
+    "intent": "navigate",
+    "scope": "hood:40133:天神"
+   }
+  },
+  {
+   "id": 372,
+   "q": "Jiyugaoka, Meguro Ward rent",
+   "ctx": null,
+   "tags": [
+    "hood",
+    "hood"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "rent",
+    "scope": "hood:13110:自由ケ丘",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 373,
+   "q": "鵠沼で一番安全な地区",
+   "ctx": null,
+   "tags": [
+    "hood",
+    "hood"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "hazard_any",
+    "scope": "hood:14205:鵠沼",
+    "level": "oaza",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 374,
+   "q": "is Kugenuma a good place to live",
+   "ctx": null,
+   "tags": [
+    "hood",
+    "hood"
+   ],
+   "expect": {
+    "intent": "navigate",
+    "scope": "hood:14205:鵠沼"
+   }
+  },
+  {
+   "id": 375,
+   "q": "Compare Kugenuma and Tsujido",
+   "ctx": null,
+   "tags": [
+    "hood",
+    "hood"
+   ],
+   "expect": {
+    "intent": "compare",
+    "metric": "overview",
+    "places": [
+     "hood:14205:鵠沼",
+     "hood:14205:辻堂"
+    ]
+   }
+  },
+  {
+   "id": 376,
+   "q": "辻堂の高齢化率",
+   "ctx": null,
+   "tags": [
+    "hood",
+    "hood"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "elderly",
+    "scope": "hood:14205:辻堂",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 377,
+   "q": "片瀬 津波",
+   "ctx": null,
+   "tags": [
+    "hood",
+    "hood"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "tsunami",
+    "scope": "hood:14205:片瀬",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 378,
+   "q": "保見町の外国人",
+   "ctx": null,
+   "tags": [
+    "hood",
+    "hood"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "foreign",
+    "scope": "hood:23211:保見町",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 379,
+   "q": "湘南へ移住予定です。 辻堂、鵠沼、茅ヶ崎、平塚で検討しています。",
+   "ctx": null,
+   "tags": [
+    "hood",
+    "hood"
+   ],
+   "expect": {
+    "intent": "compare",
+    "metric": "overview",
+    "places": [
+     "湘南",
+     "hood:14205:辻堂",
+     "hood:14205:鵠沼",
+     "茅ヶ崎市",
+     "平塚市"
+    ]
+   }
+  },
+  {
+   "id": 380,
+   "q": "愛知県豊田市の保見町はブラジル人が多く嫌ですが、浄水町は住みやすいですか？",
+   "ctx": null,
+   "tags": [
+    "hood",
+    "hood"
+   ],
+   "expect": {
+    "intent": "compare",
+    "metric": "group",
+    "groups": [
+     "Brazil"
+    ],
+    "places": [
+     "hood:23211:保見町",
+     "hood:23211:浄水町"
+    ]
+   }
+  },
+  {
+   "id": 381,
+   "q": "明石市港町の洪水リスク",
+   "ctx": null,
+   "tags": [
+    "hood",
+    "hood"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "flood",
+    "scope": "hood:28203:港町",
+    "sort": "asc"
+   }
   }
  ]
 }

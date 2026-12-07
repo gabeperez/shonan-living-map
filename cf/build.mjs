@@ -205,11 +205,29 @@ for (const [k, file, buf] of [['core', 'ask-core.js', Buffer.from(read('ask-core
   fs.writeFileSync(path.join(DIST, 'lib', name), buf); ASK[k] = `/lib/${name}`;
 }
 for (const t of Object.values(ASK_TIERS)) if (t.runtime === 'webllm') t.lib = ASK.webllm;
+const HOODS_LIB = {dir: null, files: []};
+// neighbourhood names for Ask (japan/build_ask_hoods.py), in buckets so a question fetches only what its characters could start.
+// The bucket functions are ask-core.js A.hoodBucketJ / A.hoodBucketR.
+{
+  const HOODS = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'japan', 'out', 'ask', 'hoods.json'), 'utf8'));
+  const core = {}; new Function('globalThis', read('ask-core.js'))(core);
+  const AC = core.ASK_CORE, buckets = {};
+  for (const r of HOODS) {
+    const ks = new Set([AC.hoodBucketJ(r[1].normalize('NFKC').replace(/^ヵ/, 'カ')[0])]);
+    if (r[2] && r[2].length >= 5 && /^[a-z]{2}/.test(r[2])) ks.add(AC.hoodBucketR(r[2]));
+    for (const k of ks) (buckets[k] = buckets[k] || []).push(r);
+  }
+  const dir = `hoods-${hash(Buffer.from(JSON.stringify(buckets)))}`;
+  fs.mkdirSync(path.join(DIST, 'lib', dir), {recursive: true});
+  for (const [k, rows] of Object.entries(buckets)) fs.writeFileSync(path.join(DIST, 'lib', dir, k + '.json'), JSON.stringify(rows));
+  HOODS_LIB.dir = `/lib/${dir}`; HOODS_LIB.files = Object.keys(buckets).map(k => `/lib/${dir}/${k}.json`);
+}
 // eval harness: served by the Worker only under /ask-eval/<token>
 fs.mkdirSync(path.join(DIST, 'ask-eval'), {recursive: true});
 for (const f of ['index.html', 'questions.json', 'holdout.json']) fs.copyFileSync(path.join(HERE, 'ask-eval', f), path.join(DIST, 'ask-eval', f));
 for (const f of ['ask-core.js', 'ask-worker.js']) fs.copyFileSync(path.join(HERE, 'src', f), path.join(DIST, 'ask-eval', f));
 fs.copyFileSync(ASKIX, path.join(DIST, 'ask-eval', 'ask.json'));
+fs.copyFileSync(path.join(HERE, '..', 'japan', 'out', 'ask', 'hoods.json'), path.join(DIST, 'ask-eval', 'hoods.json'));
 // routes for the Worker: slug -> page; plus what each page should preload
 const routes = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'japan', 'routes.json'), 'utf8'));
 const regionsJ = JSON.parse(fs.readFileSync(path.join(JWEB, 'regions.json'), 'utf8')).regions;
@@ -227,7 +245,7 @@ for (const r of Object.values(routes)) if (r.t === 'a') r.labels = Object.fromEn
 // pre-compressed copies at maximum brotli; the Worker serves them with encodeBody 'manual' (smaller than on-the-fly)
 const zlib = await import('node:zlib');
 let brIn = 0, brOut = 0;
-const brFiles = [...jfiles.map(f => path.join(DIST, 'data', JDIR, path.relative(JWEB, f))), ...Object.values(LIB).map(u => path.join(DIST, u)), ...Object.values(ASK).map(u => path.join(DIST, u))];
+const brFiles = [...jfiles.map(f => path.join(DIST, 'data', JDIR, path.relative(JWEB, f))), ...Object.values(LIB).map(u => path.join(DIST, u)), ...Object.values(ASK).map(u => path.join(DIST, u)), ...HOODS_LIB.files.map(u => path.join(DIST, u))];
 for (const f of brFiles) {
   const buf = fs.readFileSync(f);
   // cached by content, so a deploy only compresses files that changed
@@ -311,7 +329,7 @@ patch(`(async () => {\n  if (NAT) return natBoot();`, `// ---------- Ask (loads 
 // the page script is one block; the Ask panel (a separate script) reaches its state through this
 window.SLM_API = {get S() { return S; }, get D() { return D; }, get H() { return H; }, get C() { return C; },
   go, fly, regionNav, ensureCity, refresh, fmt, pct, yen, centroid, short, HZ_KEYS, jget: typeof jget === 'function' ? jget : null};
-window.ASK_LIBS = ${JSON.stringify({core: ASK.core, ask: ASK.ask, worker: ASK.worker, index: ASK.index, tiers: ASK_TIERS})};
+window.ASK_LIBS = ${JSON.stringify({core: ASK.core, ask: ASK.ask, worker: ASK.worker, index: ASK.index, hoods: HOODS_LIB.dir, tiers: ASK_TIERS})};
 (function askStub() {
   const find = document.querySelector('.find'); if (!find || !window.Worker) return;
   const b = document.createElement('button'); b.type = 'button'; b.id = 'ask-open'; b.textContent = 'Ask';

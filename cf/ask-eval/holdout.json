@@ -1484,6 +1484,126 @@
     "intent": "navigate",
     "scope": "東京都"
    }
+  },
+  {
+   "id": 359,
+   "q": "小倉の家賃",
+   "ctx": null,
+   "tags": [
+    "hood",
+    "hood"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "rent",
+    "scope": "小倉",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 360,
+   "q": "引越しを考えています。津波の心配がないエリアは？",
+   "ctx": null,
+   "tags": [
+    "hood",
+    "hood"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "tsunami",
+    "scope": "japan",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 382,
+   "q": "rent in Tsujido",
+   "ctx": null,
+   "tags": [
+    "hood",
+    "hood"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "rent",
+    "scope": "hood:14205:辻堂",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 383,
+   "q": "Roppongi foreigners",
+   "ctx": null,
+   "tags": [
+    "hood",
+    "hood"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "foreign",
+    "scope": "hood:13103:六本木",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 384,
+   "q": "自由が丘 目黒区 家賃",
+   "ctx": null,
+   "tags": [
+    "hood",
+    "hood"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "rent",
+    "scope": "hood:13110:自由ケ丘",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 385,
+   "q": "六本木 外国人",
+   "ctx": null,
+   "tags": [
+    "hood",
+    "hood"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "foreign",
+    "scope": "hood:13103:六本木",
+    "sort": "desc"
+   }
+  },
+  {
+   "id": 386,
+   "q": "Katase tsunami",
+   "ctx": null,
+   "tags": [
+    "hood",
+    "hood"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "tsunami",
+    "scope": "hood:14205:片瀬",
+    "sort": "asc"
+   }
+  },
+  {
+   "id": 387,
+   "q": "Kugenuma, Fujisawa population",
+   "ctx": null,
+   "tags": [
+    "hood",
+    "hood"
+   ],
+   "expect": {
+    "intent": "rank",
+    "metric": "population",
+    "scope": "hood:14205:鵠沼",
+    "sort": "desc"
+   }
   }
  ]
 }

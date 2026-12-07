@@ -318,6 +318,7 @@ jobs:
           python3 -I japan/build_ask.py      # build_life reads the town list from ask.json,
           python3 -I japan/build_life.py     # and ask.json then takes the life figures
           python3 -I japan/build_ask.py
+          python3 -I japan/build_ask_hoods.py  # neighbourhood names for Ask, from web/c
 
       - name: Check every prefecture is complete
         run: |

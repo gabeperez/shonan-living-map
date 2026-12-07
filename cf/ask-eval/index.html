@@ -103,6 +103,8 @@ let V = null, SETS = {};
 async function data() {
   const [ix, q1, q2] = await Promise.all(['ask.json', 'questions.json', 'holdout.json'].map(f => fetch(f).then(r => r.json())));
   V = A.vocab(ix); SETS = {questions: q1, holdout: q2};
+  // neighbourhood names, all of them here (the live page loads only the buckets a question needs)
+  try { A.addHoods(V, await fetch('hoods.json').then(r => r.json())); } catch (e) { console.warn('no neighbourhood names', e); }
 }
 function items() {
   const out = [];

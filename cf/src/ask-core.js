@@ -144,6 +144,32 @@ A.vocab = function (ix) {
     }
     V.places.push({kind: 'muni', id: m.c, pp: m.pp, label: m.en, ja: m.ja, pop: m.pop || 0, keys});
   });
+  {
+    const wards = ix.munis.filter(m => m.parent), cnt = {};
+    const enOf = m => m.en.replace(/ \((Town|Village)\)$/, '').replace(/ Ward$/, '');
+    const baseEn = m => m.parent ? enOf(m).split(' ').slice(1).join(' ') : enOf(m);
+    const baseJa = m => m.parent ? m.ja.replace(m.parent, '') : m.ja;
+    for (const m of ix.munis) { for (const k of [low(baseEn(m)), baseJa(m), baseJa(m).replace(/[市町村区]$/, '')]) cnt[k] = (cnt[k] || 0) + 1; }
+    for (const m of wards) {
+      const p = V.places.find(x => x.kind === 'muni' && x.id === m.c), en = low(baseEn(m)), ja = baseJa(m), jb = ja.replace(/区$/, '');
+      if (cnt[en] === 1 && !COMMON.has(en)) p.keys.push(en);
+      if (cnt[ja] === 1) p.keys.push(ja);
+      if (cnt[jb] === 1 && jb.length >= 2 && !JA_COMMON.has(jb)) p.keys.push(jb);
+    }
+  }
+  // wards that share a name ("小倉北区", "小倉南区"): people say Kokura for both
+  for (const p of Object.values(parents)) {
+    const ws = p.codes.map(c => V.muniBy[c]).map(m => ({m, ja: m.ja.replace(p.ja, '').replace(/区$/, ''), en: m.en.replace(/ Ward$/, '').split(' ').slice(1).join(' ')}));
+    const by = {};
+    for (const w of ws) if (w.ja.length >= 3) (by[w.ja.slice(0, 2)] = by[w.ja.slice(0, 2)] || []).push(w);
+    for (const [ja, g] of Object.entries(by)) {
+      if (g.length < 2) continue;
+      let en = g[0].en; for (const w of g) while (!w.en.startsWith(en)) en = en.slice(0, -1);
+      if (en.length < 4) continue;
+      const label = `${en}, ${p.en}`;
+      V.places.push({kind: 'city', id: g.map(w => w.m.c).join(','), codes: g.map(w => w.m.c), pp: p.pp, label, ja, pop: g.reduce((a, w) => a + (w.m.pop || 0), 0), keys: [en, label, ja]});
+    }
+  }
   for (const p of Object.values(parents)) V.places.push({kind: 'city', id: p.codes.join(','), codes: p.codes, pp: p.pp, label: p.en, ja: p.ja, pop: p.pop * 1.01, keys: [p.en, p.en + ' city', p.ja, p.ja.replace(/市$/, '')]});
   for (const p of V.places) {
     p.lat = [...new Set(p.keys.filter(k => k && !hasJa(k)).map(k => low(k).replace(/-/g, ' ').replace(/\s+/g, ' ').trim()))].filter(k => k.length >= 2);
@@ -170,6 +196,7 @@ A.resolvePlace = function (V, name, ctx) {
   const l = low(s);
   if (/^(japan|all of japan|nationwide|全国|日本|日本全国|whole country)$/.test(l)) return {kind: 'japan', id: 'japan', label: 'Japan'};
   if (/^(here|current|current view|this area|view|ここ)$/.test(l) || HERE_RE.test(l)) return A.here(ctx);
+  { const h = /^hood:(\d{5}:.+)$/.exec(s); if (h) return A.hoodPlace(V, h[1]); }
   const sq = squash(s.replace(/\b(city|ward|town|village|prefecture|-shi|-ku|-machi|-cho|-ken)\b/gi, ''));
   let best = null;
   const consider = (p, score) => { if (!best || score > best.score || (score === best.score && p.pop > best.p.pop)) best = {p, score}; };
@@ -186,7 +213,7 @@ A.resolvePlace = function (V, name, ctx) {
   return {kind: p.kind, id: p.id, pp: p.pp, label: p.label, ja: p.ja, codes: p.codes};
 };
 // every place named in free text (used by the rule parser)
-A.findPlaces = function (V, text) {
+A.findPlaces = function (V, text, ctx) {
   const t = nfkc(text), tl = t.toLowerCase().replace(/-/g, ' ');
   const hits = [];
   const taken = new Array(tl.length).fill(false);
@@ -217,13 +244,24 @@ A.findPlaces = function (V, text) {
     const w = m[0].toLowerCase(); if (COMMON.has(w) || NOT_PLACE.has(w) || A.natFromWord(V, w) || V.places.some(p => p.lat.includes(w))) continue;
     let bp = null;
     for (const p of V.places) for (const k of p.lat) if (k.length >= 6 && !k.includes(' ') && lev(k, w, 1) <= 1 && k !== w && (!bp || p.pop > bp.pop)) bp = p;
-    if (bp) cands.push({p: bp, i: m.index, n: w.length, fuzzy: true});
+    if (bp && !(V.hoodR && V.hoodR.has(w))) cands.push({p: bp, i: m.index, n: w.length, fuzzy: true});
+  }
+  // neighbourhoods: a town or prefecture named in the same question says which one
+  const named = cands.filter(c => !c.fuzzy).map(c => c.p);
+  const hc = hoodCands(V, t, tl, ctx, named);
+  for (const h of hc) {
+    // the same span as a town name ("藤沢" the city and 藤沢 the neighbourhood): the town, unless the town is named as well
+    if (!h.named && cands.some(c => c.i === h.i && c.n === h.n && !c.fuzzy)) continue;
+    const hp = A.hoodPlace(V, h.id); if (hp) cands.push({p: {...hp, label: 'hood:' + hp.id, pop: -1}, i: h.i, n: h.n, hood: true});
   }
   cands.sort((a, b) => b.n - a.n || (b.p.kind === 'city') - (a.p.kind === 'city') || b.p.pop - a.p.pop);
   for (const c of cands) if (free(c.i, c.n)) { take(c.i, c.n); hits.push(c); }
   // a prefecture next to a town narrows which town ("Fuchu, Tokyo")
   hits.sort((a, b) => a.i - b.i);
-  return hits.map(h => ({kind: h.p.kind, id: h.p.id, pp: h.p.pp, label: h.p.label, ja: h.p.ja, codes: h.p.codes, at: h.i, n: h.n}));
+  const res = hits.map(h => ({kind: h.p.kind, id: h.p.id, pp: h.p.pp, label: h.p.label, ja: h.p.ja, codes: h.p.codes, c: h.p.c, at: h.i, n: h.n}));
+  // names that are a neighbourhood in many towns, where no other place covers that spot
+  res.ambiguous = (hc.amb || []).filter(x => free(x.at, x.n)).map(x => ({word: x.word, towns: x.towns.map(c => ({c, en: (V.muniBy[c] || {}).en || c, ja: (V.muniBy[c] || {}).ja || '', pp: c.slice(0, 2)}))}));
+  return res;
 };
 // English words that are also place names (Mine, Ise...) and words that should never be read as a place
 const NOT_PLACE = new Set(['foreigners', 'foreign', 'residents', 'cheapest', 'safest', 'highest', 'population', 'neighbourhoods', 'neighborhoods', 'permanent', 'students', 'international', 'professionals', 'americans', 'colombians', 'between', 'compare', 'fastest', 'growing', 'concentrated', 'expensive', 'earthquake', 'tsunami', 'landslide', 'flooding', 'japanese', 'prefecture', 'municipality', 'average', 'achieving', 'skilled', 'interns', 'technical', 'british', 'australian', 'nepalese', 'brazilians', 'filipinos', 'vietnamese', 'chinese', 'number', 'changed', 'apartment', 'apartments', 'weather', 'schools', 'kitchen', 'bedroom', 'bedrooms', 'million', 'monthly', 'nearest', 'somewhere', 'anywhere', 'everywhere', 'cheaper', 'beaches', 'coastline', 'without', 'outside', 'nearby', 'quieter', 'family', 'families', 'people', 'places', 'cities', 'towns', 'villages', 'wards', 'percentage', 'proportion', 'losing', 'declining', 'increasing', 'overlap', 'together', 'should', 'condo', 'condos', 'property', 'properties', 'houses', 'housing', 'rental', 'rentals', 'hazard', 'hazards', 'disaster', 'disasters', 'diverse', 'diversity']);
@@ -242,6 +280,124 @@ const AREAS = [
 ];
 const JA_COMMON = new Set(['南部', '北部', '東部', '西部', '中部', '東北', '中央', '本町', '上野', '大和', '清水', '朝日', '旭', '緑', '昭和', '大町', '中町', '北', '南', '東', '西', '中', '港', '美浜', '白鷹', '和', '岬', '太子', '長和', '高森', '平和', '豊', '浜']);
 const COMMON = new Set(['most', 'mine', 'here', 'there', 'where', 'which', 'many', 'near', 'with', 'safe', 'rent', 'live', 'area', 'japan', 'tokyo bay', 'south', 'north', 'east', 'west', 'kita', 'minami', 'naka', 'nishi', 'higashi', 'chuo', 'midori', 'aoba', 'sakae', 'izumi', 'asahi', 'hon', 'oi', 'ise', 'ama', 'ena', 'aki', 'ina', 'kai', 'ono', 'ota', 'oga', 'yu', 'mino', 'mito', 'seto', 'hino', 'nan', 'tama', 'kami', 'ami', 'beach', 'ocean', 'colombia', 'america', 'brazil', 'china', 'korea', 'india', 'peru', 'chile']);
+
+// ---------- neighbourhoods (大字/町): ~100k names, split into buckets so a question loads only the few it could mention ----------
+// cf/build.mjs writes the buckets with the same two functions
+A.HOOD_N = 256;
+const kanaFix = s => s.replace(/ヵ/g, 'カ').replace(/(?<=[㐀-鿿々])[ヶケガが](?=[㐀-鿿])/g, 'ケ');
+A.hoodBucketJ = ch => 'j' + (ch.codePointAt(0) % A.HOOD_N);
+A.hoodBucketR = w => 'r' + (((w.charCodeAt(0) - 97) * 26 + (w.charCodeAt(1) - 97)) % A.HOOD_N + A.HOOD_N) % A.HOOD_N;
+// which buckets a question needs: each Japanese character could start a name, each word of four letters or more a romanized one
+A.hoodBuckets = function (text) {
+  const t = kanaFix(nfkc(text)), out = new Set();
+  for (const ch of t) if (/[぀-ヿ㐀-鿿]/.test(ch)) out.add(A.hoodBucketJ(ch));
+  for (const w of t.toLowerCase().match(/[a-z]{4,}/g) || []) out.add(A.hoodBucketR(w));
+  return [...out];
+};
+// rows are [code, ja, ro]; a name also stands for the neighbourhoods that start with it in the same town
+// (鵠沼 = 鵠沼, 鵠沼海岸, 鵠沼石上...; 吉祥寺 = 吉祥寺本町, 吉祥寺東町...)
+A.addHoods = function (V, rows) {
+  if (!V.hoodJ) { V.hoodJ = new Map(); V.hoodR = new Map(); V.hoodBy = new Map(); V.hoodTown = new Map(); }
+  const put = (m, k, r) => { const a = m.get(k); if (!a) m.set(k, [r]); else a.push(r); };
+  for (const r of rows) {
+    if (V.hoodBy.has(r[0])) continue;
+    V.hoodBy.set(r[0], r); put(V.hoodTown, r[0].slice(0, 5), r);
+    const ja = kanaFix(r[1]);
+    for (let n = 2; n <= ja.length; n++) put(V.hoodJ, ja.slice(0, n), r);
+    if (r[2] && r[2].length >= 5) {
+      const ro = r[2].replace(/-/g, ' '), flat = ro.replace(/ /g, '');
+      if (ro !== flat) put(V.hoodR, ro, r);
+      for (let n = 5; n <= flat.length; n++) put(V.hoodR, flat.slice(0, n), r);
+    }
+  }
+};
+const roKey = r => r[2].replace(/-/g, '');
+const titleRo = ro => ro.split(/[- ]/).filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
+// one town's neighbourhoods under a name: the exact one plus those that start with it
+A.hoodMembers = function (V, c, name) {
+  const k = kanaFix(name);
+  return (V.hoodTown && V.hoodTown.get(c) || []).filter(r => kanaFix(r[1]).startsWith(k));
+};
+A.hoodPlace = function (V, id) {
+  const [c, name] = String(id).split(':'); if (!c || !name) return null;
+  const rows = A.hoodMembers(V, c, name); if (!rows.length) return null;
+  const exact = rows.find(r => kanaFix(r[1]) === kanaFix(name));
+  // the romanization they share: azabudai, azabujuban -> azabu
+  let ro = exact ? exact[2] : roKey(rows[0]);
+  if (!exact) { for (const r of rows) while (ro && !roKey(r).startsWith(ro)) ro = ro.slice(0, -1); if (ro.length < 3) ro = ''; }
+  const m = V.muniBy[c], town = m ? m.en.replace(/ \((Town|Village)\)$/, '') : c;
+  return {kind: 'hood', id: c + ':' + name, pp: c.slice(0, 2), c, codes: [c], oaza: rows.map(r => r[0]), ja: exact ? exact[1] : name, ro, label: (ro ? titleRo(ro) : name) + ', ' + town, townLabel: town, townJa: m ? m.ja : ''};
+};
+// Neighbourhood names repeat across Japan (本町 is in 282 towns), so a name counts when the question or the open view says which town,
+// or when it belongs to three towns or fewer (then the most populous). Two-character names, kana and everyday words need the town said.
+function hoodCands(V, t, tl, ctx, named) {
+  if (!V.hoodJ) return [];
+  const out = [], tj = kanaFix(t);
+  const town = r => r[0].slice(0, 5);
+  const inNamed = r => named.some(p => p.kind === 'muni' ? p.id === town(r) : p.kind === 'city' ? p.codes.includes(town(r)) : p.kind === 'pref' ? p.id === r[0].slice(0, 2) : p.kind === 'area' ? p.codes.includes(r[0].slice(0, 2)) : false);
+  const inCtx = r => ctx && (ctx.city === town(r) || (!ctx.city && ctx.pref === r[0].slice(0, 2)));
+  const pop = c => (V.muniBy[c] || {}).pop || 0;
+  // which town: one named in the question, then the open view, then (for distinctive names) the largest of at most three
+  const amb = [];
+  const pick = (rows, exactOk, loose, word, i, n) => {
+    const ok = rows.filter(exactOk);
+    const towns = [...new Set(ok.map(town))];
+    if (!towns.length) return null;
+    const best = list => list.sort((a, b) => pop(b) - pop(a))[0];
+    const a = towns.filter(c => ok.some(r => town(r) === c && inNamed(r))); if (a.length) return {c: best(a), named: true};
+    const b = towns.filter(c => ok.some(r => town(r) === c && inCtx(r))); if (b.length) return {c: best(b)};
+    if (!loose && towns.length <= 3) return {c: best(towns)};
+    // a real neighbourhood name in too many towns to guess: the answer asks which
+    if (!loose && towns.length <= 40) amb.push({word, at: i, n, towns: towns.sort((x, y) => pop(y) - pop(x)).slice(0, 8)});
+    return null;
+  };
+  // a name is usable in a town when it is a neighbourhood there, or the start of two or more,
+  // and is not the town's own name (清水 in 清水区 is the ward)
+  const own = (c, k) => { const m = V.muniBy[c]; return !!m && kanaFix(m.ja).replace(/[市町村区]$/, '').endsWith(k); };
+  const usable = (rows, k, key) => { const per = {}; for (const r of rows) (per[town(r)] = per[town(r)] || []).push(r); return r => !own(town(r), kanaFix(r[1]).slice(0, k.length)) && (per[town(r)].some(x => key(x) === k) || per[town(r)].length >= 2); };
+  for (let i = 0; i < tj.length; i++) {
+    if (!/[぀-ヿ㐀-鿿]/.test(tj[i])) continue;
+    for (let n = Math.min(10, tj.length - i); n >= 2; n--) {
+      const k = tj.slice(i, i + n), rows = V.hoodJ.get(k); if (!rows || HOOD_STOP.has(k)) continue;
+      const exact = rows.some(r => kanaFix(r[1]) === k);
+      // the start of other names ("日本" of 日本橋) only from three characters
+      if (!exact && n < 3) continue;
+      // a two-character name standing alone ("鵠沼の", "辻堂で"), not inside a longer word (技能実習, 最上位, 南海トラフ)
+      // and followed by a particle, punctuation or a place word (引越し is moving house, not 引越)
+      const alone = !/[㐀-鿿々]/.test(tj[i - 1] || '') && /^($|[\sのでにはとがやもを、。,.!?？！「」（）()・]|って|から|まで|どっち|どちら|か[、。？?\s]|かな|なら|とか|です|だと|エリア|駅|周辺|地区|界隈|あたり|辺り|付近|近く|在住|住み|に住|で住)/.test(tj.slice(i + n));
+      const loose = (n === 2 && !alone) || /^[ぁ-んー]+$/.test(k) || JA_COMMON.has(k) || hoodWord(k);
+      const got = pick(rows, usable(rows, k, r => kanaFix(r[1])), loose, t.slice(i, i + n), i, n);
+      if (got) { out.push({id: got.c + ':' + k, i, n, named: got.named}); i += n - 1; }
+      // the longest name found decides, matched or not: no falling back to a shorter piece of it
+      break;
+    }
+  }
+  const words = []; const wre = /[a-z]+/g; let m;
+  while ((m = wre.exec(tl))) words.push({w: m[0], i: m.index});
+  for (let a = 0; a < words.length; a++) {
+    for (let len = Math.min(3, words.length - a); len >= 1; len--) {
+      const ws = words.slice(a, a + len), i = ws[0].i, n = ws[len - 1].i + ws[len - 1].w.length - i;
+      if (!/^[a-z]+( [a-z]+)*$/.test(tl.slice(i, i + n))) continue;
+      const k = ws.map(x => x.w).join(''), rows = V.hoodR.get(k); if (!rows) continue;
+      const w0 = ws[0].w;
+      if (len === 1 && (COMMON.has(w0) || NOT_PLACE.has(w0) || STOP_CAPS.has(t.slice(i, i + n)) || hoodWord(w0))) continue;
+      // a lone lowercase word must look like a place: capitalised, long, or after "in/near/around"
+      const cap = /[A-Z]/.test(t[i]), prep = /\b(in|near|around|at|from|to|of|about)\s+$/i.test(tl.slice(Math.max(0, i - 8), i)), after = /^\s+(area|neighbou?rhood|district|station)\b/i.test(tl.slice(i + n));
+      if (len === 1 && !cap && !prep && !after && w0.length < 7) continue;
+      const got = pick(rows, usable(rows, k, roKey), len === 1 && w0.length < 6 && !cap, t.slice(i, i + n), i, n);
+      if (!got) { a += len - 1; break; }
+      // the Japanese name the romanization stands for: what that town's matching neighbourhoods have in common
+      const mem = rows.filter(r => town(r) === got.c);
+      let ja = kanaFix(mem[0][1]); for (const r of mem) while (!kanaFix(r[1]).startsWith(ja)) ja = ja.slice(0, -1);
+      if (ja.length < 2 || own(got.c, ja)) { a += len - 1; break; }
+      out.push({id: got.c + ':' + ja, i, n, named: got.named}); a += len - 1; break;
+    }
+  }
+  out.amb = amb.filter(x => !out.some(o => o.i < x.at + x.n && x.at < o.i + o.n));
+  return out;
+}
+const HOOD_STOP = new Set(['日中', '一番', '最上', '平屋', '南海', '日本', '全国', '日本全国', '都心', '郊外', '駅前', '中心', '市内', '県内', '都内', '区内', '海外', '外国', '地方', '田舎', '都会', '関東', '関西', '湘南', '首都', '本州', '沿線', '近郊', '住宅', '新築', '中古', '賃貸', '一戸建', '戸建']);
+const hoodWord = w => Object.entries(R).some(([k, re]) => { if (k === 'explainQ') return false; const m = w.match(re); return m && m[0].length >= w.length - 1; });
 
 A.natFromWord = function (V, w) {
   w = low(w);
@@ -355,7 +511,9 @@ A.rules = function (V, question, ctx) {
   const q = nfkc(question);
   const raw = {intent: 'explain', scope: 'japan', places: [], level: 'muni', metric: 'none', groups: [], filters: {layout: 'any', max_rent: 0, max_price: 0, near_sea: false, max_hazard: 0}, sort: 'desc', limit: 10};
   const groups = A.findGroups(V, q);
-  let places = A.findPlaces(V, q);
+  let places = A.findPlaces(V, q, ctx);
+  const spans = places.map(p => [p.at, p.at + p.n]);
+  raw.ambiguous = places.ambiguous || [];
   // a nationality name ("Brazil") is a group, not a place
   places = places.filter(p => !(p.kind === 'pref' && false));
   const nat = groups.filter(g => !A.VISA.includes(g));
@@ -369,6 +527,10 @@ A.rules = function (V, question, ctx) {
   if (places.length >= 2) places = places.filter(p => !/\bfrom\s*$/i.test(q.slice(0, p.at)) && !/^\s*(から|より)/.test(q.slice(p.at + p.n)));
   // a prefecture named next to towns inside it only says which towns ("愛知県安城市と静岡県沼津市")
   places = places.filter(p => !(p.kind === 'pref' && places.some(o => o !== p && o.kind !== 'pref' && o.pp === p.id)));
+  // so does a town named next to a neighbourhood inside it ("藤沢市鵠沼", "Kugenuma, Fujisawa")
+  const holds = (p, o) => p.kind === 'muni' ? p.id === o.c : p.kind === 'city' ? (p.codes || []).includes(o.c) : p.kind === 'area' ? (p.codes || []).includes(o.pp) : p.kind === 'pref' ? p.id === o.pp : false;
+  const nextTo = (p, o) => p.at < o.at ? /^[市町村区都道府県]?\s*(の)?\s*$/.test(q.slice(p.at + p.n, o.at)) : /^\s*,?\s*(in\s+)?$/i.test(q.slice(o.at + o.n, p.at));
+  places = places.filter(p => !(p.kind !== 'hood' && places.some(o => o.kind === 'hood' && holds(p, o) && nextTo(p, o))));
   const here = HERE_RE.test(q.toLowerCase()) || /ここ|この辺|このあたり|この地域|このエリア|この町|この街|この市|この区|この県/.test(q);
   const money = A.money(q);
   // living alone means a one-room place, when the question is about housing at all
@@ -496,7 +658,8 @@ A.rules = function (V, question, ctx) {
   const content = (q.match(/\b[A-Z][a-z]{3,}\b/g) || []).filter(w => !COMMON.has(w.toLowerCase()) && !STOP_CAPS.has(w));
   // a capitalised word is understood when it is a place, a group, or a word the rules already act on ("Average", "Cheap")
   const vocabWord = w => NOT_PLACE.has(w.toLowerCase()) || !!A.lifeMetric(w) || Object.entries(R).some(([k, re]) => k !== 'explainQ' && re.test(w));
-  const known = content.every(w => vocabWord(w) || groups.some(g => g.toLowerCase().includes(w.toLowerCase())) || A.natFromWord(V, w) || places.some(p => p.label.toLowerCase().includes(w.toLowerCase())) || V.places.some(p => p.lat.includes(w.toLowerCase())));
+  const inSpan = w => { let i = q.indexOf(w); while (i >= 0) { if (spans.some(([a, b]) => i >= a && i < b)) return true; i = q.indexOf(w, i + 1); } return false; };
+  const known = content.every(w => vocabWord(w) || inSpan(w) || groups.some(g => g.toLowerCase().includes(w.toLowerCase())) || A.natFromWord(V, w) || places.some(p => p.label.toLowerCase().includes(w.toLowerCase())) || V.places.some(p => p.lat.includes(w.toLowerCase())));
   if (!known) conf = Math.min(conf, 0.5);
   if (intent === 'explain') conf = Math.min(conf, 0.6);
   return {raw, conf};
@@ -613,6 +776,7 @@ A.normalize = function (V, raw, ctx) {
   if (q.intent === 'navigate' && q.scope.kind === 'japan' && q.places.length) q.scope = q.places[0];
   if ((q.intent === 'rank' || q.intent === 'find' || q.intent === 'overlap') && (q.metric === 'none' || q.metric === 'overview')) q.intent = q.groups.length ? q.intent : 'explain';
   if (raw.scopeDefault) q.scopeDefault = true;
+  if (Array.isArray(raw.ambiguous) && raw.ambiguous.length) q.ambiguous = raw.ambiguous;
   q.superlative = raw.superlative !== false;
   q.profile = !!raw.profile;
   q.ptype = raw.ptype === 'house' ? 'house' : 'condo';

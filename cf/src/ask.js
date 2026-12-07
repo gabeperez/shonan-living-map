@@ -100,7 +100,13 @@ function ent(scope) {
   if (!scope || scope.kind === 'japan') return {kind: 'japan', label: 'Japan', munis: IX.munis};
   if (scope.kind === 'pref') return {kind: 'pref', id: scope.id, pp: scope.id, label: prefEn(scope.id), munis: IX.munis.filter(m => m.pp === scope.id)};
   if (scope.kind === 'muni') { const m = BY[scope.id]; return m ? {kind: 'muni', id: m.c, pp: m.pp, label: muniName(m), munis: [m], sub: scope.sub} : null; }
-  if (scope.kind === 'city') return {kind: 'city', id: scope.id, pp: scope.pp, label: scope.label + ' (all wards)', munis: scope.codes.map(c => BY[c]).filter(Boolean)};
+  if (scope.kind === 'city') return {kind: 'city', id: scope.id, pp: scope.pp, label: scope.label + (scope.label.includes(', ') ? ` (${scope.codes.length} wards)` : ' (all wards)'), munis: scope.codes.map(c => BY[c]).filter(Boolean)};
+  if (scope.kind === 'hood') {
+    const h = A.hoodPlace(V, scope.id), m = h && BY[h.c]; if (!m) return null;
+    const got = hoodCache.get(h.id) || {};
+    return {kind: 'hood', id: h.id, pp: m.pp, c: m.c, label: window.__JA ? muniName(m) + h.ja : h.label, short: window.__JA ? h.ja : h.label.split(',')[0], town: muniName(m), ja: h.ja,
+      munis: [m], oaza: h.oaza, codes: h.oaza, area: {codes: h.oaza}, hv: got.hv || null, names: got.names || [], xy: got.xy || m.xy};
+  }
   if (scope.kind === 'area') return {kind: 'area', id: scope.id, label: scope.label, munis: IX.munis.filter(m => (scope.codes || []).includes(m.pp))};
   if (scope.kind === 'region') {
     const r = V.regionBy[scope.id]; if (!r) return null;
@@ -108,7 +114,9 @@ function ent(scope) {
     if (five.length) return {kind: 'region', id: r.slug, pp: r.pref, label: r.en, munis: five.map(c => BY[c]).filter(Boolean)};
     // a featured neighbourhood area: the town it sits in carries the figures
     const m = BY[r.codes[0].slice(0, 5)];
-    return {kind: 'region', id: r.slug, pp: r.pref, label: r.en, munis: [m], area: r, note: `${r.en} is a neighbourhood area inside ${muniName(m)}; figures below are for the whole of ${muniName(m)} unless marked.`};
+    const got = hoodCache.get('region:' + r.slug);
+    if (got) return {kind: 'region', id: r.slug, pp: r.pref, label: r.en, short: r.en, town: muniName(m), munis: [m], area: r, codes: r.codes, hv: got.hv, names: got.names, xy: got.xy || m.xy};
+    return {kind: 'region', id: r.slug, pp: r.pref, label: r.en, munis: [m], area: r, codes: r.codes, note: `${r.en} is a neighbourhood area inside ${muniName(m)}; figures below are for the whole of ${muniName(m)} unless marked.`};
   }
   return null;
 }
@@ -125,6 +133,7 @@ function marketRent(m, layout) {
 }
 // the value of one metric for an entity; null when the data does not have it
 function val(E, metric, q) {
+  if (E.hv && HOOD_M.includes(metric)) return E.hv[metric];
   const ms = E.munis, g = q.groups;
   switch (metric) {
     case 'foreign': return sum(ms, m => m.for);
@@ -191,8 +200,115 @@ function source(metric, q) {
   return '';
 }
 
-// ---------- executing a query ----------
+// ---------- neighbourhoods named in a question (鵠沼, Kugenuma Kaigan, 吉祥寺) ----------
+// figures published per neighbourhood: population and foreign residents (Census), hazard-zone shares, Census age mix
+const HOOD_M = ['population', 'foreign', 'foreign_share', 'japanese', 'hazard_any', 'tsunami', 'flood', 'landslide', 'quake', 'children', 'elderly', 'avg_age'];
+const hoodCache = new Map(), hoodGot = new Set();
+// the name index comes in buckets; a question loads only the ones its characters could start
+async function loadHoods(text) {
+  if (!L.hoods) return;
+  const need = A.hoodBuckets(text).filter(b => !hoodGot.has(b));
+  await Promise.all(need.map(async b => {
+    try { const r = await fetch(`${L.hoods}/${b}.json`); if (r.ok) { A.addHoods(V, await r.json()); hoodGot.add(b); } } catch (e) { /* the question is still read without neighbourhoods */ }
+  }));
+}
+// a neighbourhood named in the question, or one of the page's featured areas that sits inside one town
+const isNb = s => !!s && (s.kind === 'hood' || (s.kind === 'region' && !!V.regionBy[s.id] && !V.regionBy[s.id].codes.some(c => c.length === 5)));
+const nbKey = s => s.kind === 'hood' ? s.id : 'region:' + s.id;
+async function hoodPrep(scope) {
+  if (!isNb(scope) || hoodCache.has(nbKey(scope))) return;
+  const E = ent(scope); if (!E) return;
+  const c = E.munis[0].c;
+  await ensureCity(c);
+  const o9 = new Set(E.codes.filter(x => x.length === 9)), k11 = new Set(E.codes.filter(x => x.length === 11));
+  const feats = [...D.oaza.features.filter(f => f.properties.c === c && o9.has(f.properties.o)).map(f => ({f, key: 'o', id: f.properties.o})),
+    ...(k11.size ? D.chome.features.filter(f => f.properties.c === c && k11.has(f.properties.k)).map(f => ({f, key: 'k', id: f.properties.k})) : [])];
+  const fs = feats.map(x => x.f), ps = fs.map(f => f.properties);
+  const NBX = window.SLM_NB, nb = NBX ? await NBX.ensure(c).catch(() => null) : null;
+  const hv = {};
+  if (ps.some(p => p.pop != null)) {
+    hv.population = ps.reduce((a, p) => a + (p.pop || 0), 0); hv.foreign = ps.reduce((a, p) => a + (p.for || 0), 0);
+    hv.japanese = hv.population - hv.foreign; hv.foreign_share = hv.population >= 100 ? hv.foreign / hv.population * 100 : null;
+  }
+  // shares of land: weighted by each neighbourhood's area; Census averages: by its residents
+  for (const metric of ['hazard_any', 'tsunami', 'flood', 'landslide', 'quake']) {
+    const j = HZ_KEYS.indexOf(A.HAZ_KEY[metric]); let sum = 0, w = 0;
+    for (const x of feats) { const p = x.f.properties, r = D.hazard && D.hazard[x.key] && D.hazard[x.key][x.id]; if (r && r[j] != null) { const a = p.area || 1; sum += r[j] * a; w += a; } }
+    hv[metric] = w ? sum / w : null;
+  }
+  for (const [metric, k] of Object.entries(A.NB_METRIC)) {
+    let sum = 0, w = 0; const j = nb ? NBX.cols.indexOf(k) : -1;
+    if (j >= 0) for (const x of feats) { const r = nb[x.key] && nb[x.key][x.id]; if (r && r[0] >= 100 && r[j] != null) { sum += r[j] * r[0]; w += r[0]; } }
+    hv[metric] = w ? sum / w : null;
+  }
+  const xs = fs.map(f => centroid(f)).filter(Boolean);
+  hoodCache.set(nbKey(scope), {hv, names: ps.map(p => p.ja), xy: xs.length ? [xs.reduce((a, x) => a + x[0], 0) / xs.length, xs.reduce((a, x) => a + x[1], 0) / xs.length] : null});
+}
 function answer(q) {
+  if (q.ambiguous && q.ambiguous.length) return clarify(q);
+  const hs = [q.scope, ...(q.places || [])].filter(isNb);
+  if (!hs.length) return answer0(q);
+  return {async: (async () => {
+    for (const h of hs) await hoodPrep(h).catch(e => console.warn('ask hood', e));
+    const r = hoodAnswer(q);
+    return r.async ? await r.async : r;
+  })()};
+}
+// a name that is a neighbourhood in many towns: ask which, with the question rewritten for each
+function clarify(q) {
+  const a = q.ambiguous[0], ja = /[぀-鿿]/.test(a.word);
+  const opts = a.towns.map(t => { const m = BY[t.c]; const tn = m ? muniName(m) : t.en; return q.text ? q.text.replace(a.word, ja ? (t.ja || tn) + a.word : `${a.word}, ${tn}`) : (ja ? (t.ja || tn) + a.word : `${a.word}, ${tn}`); });
+  return {html: `<p>There is a ${esc(a.word)} in ${a.towns.length >= 8 ? 'at least 8' : a.towns.length} towns. Which one did you mean?</p>${chipQ(opts)}`, rows: [], map: null};
+}
+function hoodAnswer(q) {
+  if (q.intent === 'compare') return compare(q);
+  if (!isNb(q.scope)) return answer0(q);
+  const E = ent(q.scope);
+  if (!E.hv) return answer0(q);
+  if (q.profile && !q.topic && (q.metric === 'none' || q.metric === 'overview') && !q.groups.length) return hoodProfile(q, E);
+  if (q.intent === 'navigate') return navigate(q);
+  if (q.intent === 'explain') return explain(q);
+  // "which part of Kugenuma": its neighbourhoods or blocks
+  if (q.level === 'oaza' || q.level === 'chome') { if (!(q.metric === 'group' || q.metric === 'group_share')) return rank(q); }
+  if (q.intent === 'rank' && HOOD_M.includes(q.metric) && !q.groups.length && !q.breakdown) return hoodLookup(q, E);
+  // published per town only (rent, prices, nationality...): the town's answer, said plainly
+  const what = q.breakdown === 'nat' || q.breakdown === 'visa' || q.groups.length ? 'Nationality and visa data' : q.breakdown === 'change' ? 'The resident trend' : q.metric && METRIC_NAME[q.metric] ? METRIC_NAME[q.metric][0].toUpperCase() + METRIC_NAME[q.metric].slice(1) : 'This figure';
+  const lead = `<p>${esc(E.short)} is a neighbourhood of ${esc(E.town)}. ${esc(what)}: published per municipality only, so this answer covers all of ${esc(E.town)}.</p>`;
+  const r = answer0({...q, scope: {kind: 'muni', id: E.munis[0].c, pp: E.pp, label: E.town}});
+  const add = x => ({...x, html: lead + x.html});
+  return r.async ? {async: r.async.then(add)} : add(r);
+}
+function hoodLookup(q, E) {
+  const metric = q.metric, v = E.hv ? E.hv[metric] : null, m = E.munis[0], town = val({munis: [m]}, metric, q);
+  const name = {foreign: 'foreign residents', population: 'residents', japanese: 'Japanese residents'}[metric] || METRIC_NAME[metric] || '';
+  const f = x => isHaz(metric) ? fmtV(metric, x).replace(' of land', ' of') : fmtV(metric, x);
+  const JA_M = {population: '住民', foreign: '外国人住民', japanese: '日本人住民', foreign_share: '外国人の割合', hazard_any: 'ハザード区域', tsunami: '津波浸水想定区域', flood: '洪水浸水想定区域', landslide: '土砂災害警戒区域', quake: '震度6弱以上の30年確率', children: '15歳未満の割合', elderly: '65歳以上の割合', avg_age: '平均年齢'};
+  let s = v == null ? `No neighbourhood figure for ${esc(E.short)}${isHaz(metric) && metric !== 'quake' && !hzFull(E.pp) ? ': hazard-zone shares are not computed for this prefecture yet' : ''}.`
+    : window.__JA ? `<b>${esc(E.label)}</b>の${JA_M[metric] || esc(METRIC_NAME[metric])}：${fmtV(metric, v)}。` : `<b>${esc(E.label)}</b>: ${f(v)} ${esc(name)}`.replace(/\s+$/, '') + '.';
+  if (town != null) s += window.__JA ? `${esc(E.town)}全体：${fmtV(metric, town)}。` : ` ${esc(E.town)} as a whole: ${fmtV(metric, town)}${name && !isHaz(metric) ? ' ' + esc(name) : ''}.`;
+  if (E.names.length > 1) s += ` ${esc(E.short)} here covers ${E.names.length} neighbourhoods: ${esc(E.names.slice(0, 6).join('、'))}${E.names.length > 6 ? '…' : ''}.`;
+  if (q.safeOnly) s += ' Safe here means natural hazards; the map has no crime data.';
+  const src = A.NB_METRIC[metric] ? '2025 Census small-area tables (1 Oct 2025); areas under 100 residents left out' : isHaz(metric) ? (metric === 'quake' ? 'NIED J-SHIS 2024' : 'MLIT hazard zones, share of the neighbourhood\'s land') : '2025 Census (1 Oct 2025) by neighbourhood';
+  return {html: `<p>${s}</p><p class="note">Source: ${esc(src)}. Ask "which part of ${esc(E.town)}" to rank its neighbourhoods.</p>`, rows: [E],
+    map: {lens: A.METRIC_LENS[metric], metric, groups: [], nav: scopeNav(q.scope), pins: [{label: E.label, xy: E.xy}]}};
+}
+// a neighbourhood next to its town: own figures where published, the town's for the rest
+function hoodProfile(q, E) {
+  const m = E.munis[0], T = {munis: [m]};
+  const rows = PROFILE_M.map(k => {
+    const own = HOOD_M.includes(k), hvv = own && E.hv ? E.hv[k] : null, tv = val(T, k, q);
+    return [PROFILE_H[k], own ? (hvv == null ? 'no data' : fmtV(k, hvv)) : 'town only', tv == null ? 'no data' : fmtV(k, tv)];
+  });
+  const pop = E.hv && E.hv.population, fo = E.hv && E.hv.foreign;
+  const lead = pop != null ? `<b>${esc(E.label)}</b>: ${fmt(pop)} residents, ${fmt(fo)} of them foreign nationals (${pct(E.hv.foreign_share, 1)}).` : `<b>${esc(E.label)}</b>.`;
+  const table = `<div class="ask-scroll"><table class="t ask-t"><thead><tr><th></th><th class="n">${esc(E.short)}</th><th class="n">${esc(E.town)}</th></tr></thead><tbody>${rows.map(r => `<tr><th scope="row">${esc(r[0])}</th><td class="n">${esc(r[1])}</td><td class="n note">${esc(r[2])}</td></tr>`).join('')}</tbody></table></div>`;
+  const notes = [`Residents and foreign residents: 2025 Census by neighbourhood. Hazard: MLIT zones, share of land; quake: J-SHIS 2024. The foreign-resident trend, land price and rent are published per municipality, so only ${esc(E.town)} has them.`];
+  if (E.names.length > 1) notes.push(`${esc(E.short)} here covers ${E.names.length} neighbourhoods: ${esc(E.names.slice(0, 8).join('、'))}${E.names.length > 8 ? '…' : ''}.`);
+  return {html: `<p>${lead}</p>${table}${notesHtml(notes)}${chipQ([`Tsunami risk in ${E.short}`, `Which neighbourhoods in ${E.town} have the most foreign residents?`, `Compare ${E.short} and ${E.town}`])}`,
+    rows: [E], profile: true, map: {nav: scopeNav(q.scope), pins: [{label: E.label, xy: E.xy}]}};
+}
+// ---------- executing a query ----------
+function answer0(q) {
   const out = {html: '', rows: [], map: null};
   if (q.profile && q.intent !== 'compare' && !q.topic && (q.metric === 'none' || q.metric === 'overview') && !q.groups.length) return profileOrShortlist(q);
   if (q.intent === 'explain') return explain(q);
@@ -300,6 +416,7 @@ function scopeNav(scope) {
   if (scope.kind === 'muni') return {level: 'city', city: scope.id};
   if (scope.kind === 'city') return {level: 'pref', pref: scope.pp};
   if (scope.kind === 'region') return regionNav(scope.id);
+  if (scope.kind === 'hood') return {level: 'oaza', city: scope.c, oaza: scope.oaza[0]};
   return {level: 'japan'};
 }
 function navigate(q) {
@@ -475,6 +592,7 @@ function compare(q) {
   const notes = ['Residents and foreign share: resident register, 1 Jan 2026. Hazard zone: MLIT, share of land. Quake: J-SHIS 2024, chance of 6-lower+ in 30 years. Land: 地価公示 2026 median residential point. Rent paid: 2023 Housing and Land Survey' + (q.filters.layout !== 'any' ? `, ${q.filters.layout}-size homes` : ', all sizes') + '.'];
   Es.filter(E => E.munis.length > 1).forEach(E => notes.push(`${esc(E.label)} sums ${E.munis.length} municipalities; land price and rent are the median of their town figures.`));
   Es.filter(E => E.note).forEach(E => notes.push(esc(E.note)));
+  if (Es.some(E => E.hv)) notes.unshift(`Neighbourhoods (${esc(Es.filter(E => E.hv).map(E => E.short).join(', '))}) show their own residents and hazard figures from the 2025 Census and MLIT; the foreign-resident trend, land price and rent are published per municipality, so they show the town's figure.`);
   if (q.unknownPlaces.length) notes.push(`Not found on the map: ${esc(q.unknownPlaces.join(', '))}.`);
   return {html: `<p>${lead}</p>${table}${notesHtml(notes)}`, rows: Es, map: mapFor(q, main === 'overview' ? null : main, null, Es)};
 }
@@ -499,7 +617,8 @@ async function smallAsync(q, E, notes) {
   rows.sort((a, b) => q.sort === 'asc' ? a.v - b.v : b.v - a.v);
   const top = rows.slice(0, q.limit || 10);
   const unit = lvl === 'chome' ? 'blocks (chome)' : 'neighbourhoods';
-  const lead = top.length && window.__JA ? `${esc(muniName(m))}の${lvl === 'chome' ? '丁目' : '地区'}、${esc(METRIC_NAME[metric])}が${q.sort === 'asc' ? '低い順' : '高い順'}：` + top.slice(0, 3).map(r => `<b>${esc(r.p.ja)}</b>（${fmtV(metric, r.v)}）`).join('、') + '。' : top.length ? `${q.sort === 'asc' ? 'Lowest' : 'Highest'} ${esc(METRIC_NAME[metric])} among ${unit} in ${esc(muniName(m))}: ` + top.slice(0, 3).map(r => `<b>${esc(r.p.ja)}</b> (${fmtV(metric, r.v)})`).join(', ') + '.' : `No ${unit} figures for that in ${esc(muniName(m))}.`;
+  const where = E.hv ? E.label : muniName(m);
+  const lead = top.length && window.__JA ? `${esc(where)}の${lvl === 'chome' ? '丁目' : '地区'}、${esc(METRIC_NAME[metric])}が${q.sort === 'asc' ? '低い順' : '高い順'}：` + top.slice(0, 3).map(r => `<b>${esc(r.p.ja)}</b>（${fmtV(metric, r.v)}）`).join('、') + '。' : top.length ? `${q.sort === 'asc' ? 'Lowest' : 'Highest'} ${esc(METRIC_NAME[metric])} among ${unit} in ${esc(where)}: ` + top.slice(0, 3).map(r => `<b>${esc(r.p.ja)}</b> (${fmtV(metric, r.v)})`).join(', ') + '.' : `No ${unit} figures for that in ${esc(where)}.`;
   const table = `<table class="t ask-t"><tbody>${top.map((r, i) => `<tr><td class="n">${i + 1}</td><td><button type="button" class="ask-go" data-ask-go="${lvl === 'chome' ? 'k:' + r.p.k : 'o:' + r.p.o}">${esc(r.p.ja)}</button></td><td class="n">${esc(fmtV(metric, r.v))}</td></tr>`).join('')}</tbody></table>`;
   const cyNote = top.some(r => r.p.cy !== 2025) ? ' Some areas show the 2020 Census where no 2025 figure could be matched.' : '';
   const src = nbk ? '2025 Census small-area tables (1 Oct 2025); areas under 100 residents left out' : isHaz(metric) ? (metric === 'quake' ? 'NIED J-SHIS 2024' : 'MLIT hazard zones, share of each area\'s land') : `2025 Census (1 Oct 2025) on 2020 outlines${cyNote}${metric === 'foreign_share' ? ' Areas with under 100 residents are left out of shares.' : ''}`;
@@ -716,6 +835,7 @@ function context() {
 const RULES_OK = 0.8;
 async function understand(text) {
   const ctx = context();
+  await loadHoods(text);
   const {raw, conf} = A.rules(V, text, ctx);
   let used = 'rules', q = A.normalize(V, raw, ctx);
   if (conf < RULES_OK && MODEL.state === 'ready') {
@@ -725,6 +845,7 @@ async function understand(text) {
       q = mq; used = 'model';
     } catch (e) { /* keep the rule reading */ }
   }
+  q.text = text;
   return {q, conf, used, ctx};
 }
 function describe(q) {
@@ -804,6 +925,7 @@ function build(sec) {
       const [k, id] = g.dataset.askGo.split(/:(.*)/s);
       if (k === 'muni') go({level: 'city', city: id}); else if (k === 'pref') go({level: 'pref', pref: id}); else if (k === 'region') go(regionNav(id));
       else if (k === 'city') { const c = id.split(','); go({level: 'pref', pref: c[0].slice(0, 2)}); }
+      else if (k === 'hood') { const h = A.hoodPlace(V, id); if (h) go({level: 'oaza', city: h.c, oaza: h.oaza[0]}); }
       else if (k === 'o') go({level: 'oaza', city: id.slice(0, 5), oaza: id}); else if (k === 'k') go({level: 'chome', city: id.slice(0, 5), oaza: id.slice(0, 9), chome: id});
     }
   });
