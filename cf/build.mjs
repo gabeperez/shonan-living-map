@@ -320,7 +320,7 @@ patch(`async function addrIndex() {\n  if (ADDR) return ADDR;`, `async function 
 patch(`  placeAt(r.lon, r.lat, r.name);\n}`, `  if (r.nav) { go(r.nav); return; }\n  placeAt(r.lon, r.lat, r.name);\n}`);
 patch(`function placeAt(lon, lat, label, me) {\n`, `function placeAt(lon, lat, label, me) {\n  if (NAT) return natPlaceAt(lon, lat, label, me);\n`);
 patch("  if (!POP) return `<div class=\"pending\">Population history", "  if (!POP) return NAT && S.pref !== '14' ? '' : `<div class=\"pending\">Population history");
-patch("residents (Kanagawa ${pct(D.kanaTrend[2026] / D.kanaPop * 100)}).` + (i ?", "residents (${NAT ? esc(PP().en) : 'Kanagawa'} ${pct(D.kanaTrend[2026] / D.kanaPop * 100)}).` + (i ?");
+patch("residents (Kanagawa ${pct(D.kanaTrend[2026] / D.kanaPop * 100)}).` + (g != null", "residents (${NAT ? esc(PP().en) : 'Kanagawa'} ${pct(D.kanaTrend[2026] / D.kanaPop * 100)}).` + (g != null");
 patch(`(async () => {\n  try { const res = await Promise.all(FILES.map(load));`, `(async () => {\n  if (NAT) return natBoot();\n  try { const res = await Promise.all(FILES.map(load));`);
 
 // Ask: a button by the search box and a hook for the answer's pins; the panel itself loads on first click

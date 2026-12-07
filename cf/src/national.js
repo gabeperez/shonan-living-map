@@ -229,6 +229,8 @@ function natCrumbs() {
   return c;
 }
 const pctChg = (a, b) => a && b != null ? (b >= a ? '+' : '') + pct((b / a - 1) * 100, 0) : '–';
+// headline change: "+38%" / "−5%", nothing when there is no earlier figure
+const chg = (a, b) => a && b != null ? (b >= a ? '+' : '−') + pct(Math.abs((b / a - 1) * 100), 0) : '';
 const shareOf = c => c && c.pop ? c.for / c.pop * 100 : null;
 function natNotice() {
   const n = S.notice; if (!n) return '';
@@ -243,8 +245,9 @@ function featuredList() {
 }
 function resJapan() {
   const n = D.japan.national, t = n.trend, s = shareOf(n);
-  $('title').textContent = `Japan: ${fmt(n.for)} foreign residents, ${pct(s)} of the population`;
-  $('lede').textContent = `Resident register, 1 Jan 2026: ${fmt(n.for)} foreign nationals among ${fmt(n.pop)} residents, up ${pctChg(t['2021'], t['2026']).replace('+', '')} since 2021. Click a prefecture to open its towns.`;
+  const c = chg(t['2021'], t['2026']);
+  $('title').textContent = `Japan: ${fmt(n.for)} foreign residents${c ? (__JA ? '、' : ', ') + c : ''}`;
+  $('lede').textContent = `Resident register, 1 Jan 2026: ${pct(s)} of ${fmt(n.pop)} residents${c ? `; ${c} since Jan 2021` : ''}. Click a prefecture to open its towns.`;
   const rank = D.japan.features.map(f => ({p: f.properties, v: muniVal(f.properties)})).filter(r => r.v != null).sort((a, b) => b.v - a.v);
   const fast = n.fast.slice(0, 12);
   return natNotice() + `<div class="figs"><div class="fig"><b>${fmt(n.for)}</b><small>foreign residents, Jan 2026</small></div><div class="fig"><b>${pct(s)}</b><small>of ${fmt(n.pop)} residents</small></div><div class="fig"><b>${pctChg(t['2021'], t['2026'])}</b><small>since Jan 2021</small></div></div>`
@@ -291,8 +294,9 @@ function homeJapan() {
 }
 function resPrefN() {
   const p = PP(), t = p.trend, s = shareOf(p);
-  $('title').textContent = `${p.en}: ${fmt(p.for)} foreign residents, ${pct(s)} of residents`;
-  $('lede').textContent = `${p.ja}. Resident register, 1 Jan 2026 (Japan ${pct(shareOf(D.japan.national))}). Click a town for its neighbourhoods.`;
+  const c = t ? chg(t['2021'], t['2026']) : '';
+  $('title').textContent = `${p.en}: ${fmt(p.for)} foreign residents${c ? (__JA ? '、' : ', ') + c : ''}`;
+  $('lede').textContent = `${p.ja}. ${pct(s)} of residents (Japan ${pct(shareOf(D.japan.national))})${c ? `; ${c} since Jan 2021` : ''}. Resident register, 1 Jan 2026. Click a town for its neighbourhoods.`;
   const rank = natMunis().map(f => ({p: f.properties, v: muniVal(f.properties)})).filter(r => r.v != null).sort((a, b) => b.v - a.v);
   const top = rank.slice(0, 20), i = p.isa;
   let h = natNotice() + `<div class="figs"><div class="fig"><b>${fmt(p.for)}</b><small>foreign residents, Jan 2026</small></div><div class="fig"><b>${pct(s)}</b><small>of ${fmt(p.pop)} residents</small></div><div class="fig"><b>${pctChg(t['2021'], t['2026'])}</b><small>since Jan 2021</small></div></div>`
@@ -389,8 +393,9 @@ function regionBox(r) {
 function regionPanel() {
   const r = regionBy(S.region), b = r.census['2025'];
   if (S.lens === 'res') {
-    $('title').textContent = `${r.name_en}: ${fmt(b.for)} foreign residents, ${pct(shareOf(b))} of residents`;
-    $('lede').textContent = `${r.name_ja}. 2025 Census on 2020 neighbourhood outlines. Click a block to drill in.`;
+    const a = r.census['2020'], c = a ? chg(a.for, b.for) : '';
+    $('title').textContent = `${r.name_en}: ${fmt(b.for)} foreign residents${c ? (__JA ? '、' : ', ') + c : ''}`;
+    $('lede').textContent = `${r.name_ja}. ${pct(shareOf(b))} of residents${c ? `; ${c} since the 2020 Census` : ''}. 2025 Census on 2020 neighbourhood outlines. Click a block to drill in.`;
     const items = [...D.oaza.features.map(f => f.properties).filter(o => r.codes.includes(o.o)).map(o => ({p: o, go: 'o:' + o.o})),
       ...r.codes.filter(k => k.length === 11).map(k => D.chomeByKey[k]).filter(Boolean).map(c => ({p: c, go: 'k:' + c.k}))]
       .map(x => ({...x, v: smallVal(x.p)})).filter(x => x.v != null).sort((x, y) => y.v - x.v);

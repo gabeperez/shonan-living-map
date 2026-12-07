@@ -335,7 +335,7 @@ function hoodCands(V, t, tl, ctx, named) {
   const out = [], tj = kanaFix(t);
   const town = r => r[0].slice(0, 5);
   const inNamed = r => named.some(p => p.kind === 'muni' ? p.id === town(r) : p.kind === 'city' ? p.codes.includes(town(r)) : p.kind === 'pref' ? p.id === r[0].slice(0, 2) : p.kind === 'area' ? p.codes.includes(r[0].slice(0, 2)) : false);
-  const inCtx = r => ctx && (ctx.city === town(r) || (!ctx.city && ctx.pref === r[0].slice(0, 2)));
+  const inCtx = r => ctx && ctx.scopeMode !== 'japan' && (ctx.city === town(r) || (!ctx.city && ctx.pref === r[0].slice(0, 2)));
   const pop = c => (V.muniBy[c] || {}).pop || 0;
   // which town: one named in the question, then the open view, then (for distinctive names) the largest of at most three
   const amb = [];
@@ -619,7 +619,8 @@ A.rules = function (V, question, ctx) {
     // a prefecture plus a town inside it: the town
     const town = nonHere.find(p => p.kind !== 'pref') || nonHere[0];
     raw.scope = town.label;
-  } else if (!has('nationwide')) { raw.scope = 'here'; raw.scopeDefault = true; }
+  } else if (ctx && ctx.scopeMode === 'japan') raw.scope = 'japan';
+  else if (!has('nationwide')) { raw.scope = 'here'; raw.scopeDefault = true; }
   raw.ptypeSet = /\b(house|houses|detached|home with land|condo|condos|apartment|apartments|mansion|flat|flats)\b|一戸建|戸建|マンション/i.test(q);
   raw.ptype = /\b(house|houses|detached|home with land|akiya|vacant houses?)\b|一戸建|戸建|空き家/i.test(q) && !/\b(condo|condos|apartment|mansion)\b|マンション/i.test(q) ? 'house' : 'condo';
   raw.superlative = /\b(most|least|fewest|highest|lowest|cheapest|priciest|biggest|largest|smallest|top|best|worst|safest|rank\w*|which|where)\b|一番|最も|多い|少ない|安い|高い|どこ|ランキング/i.test(q);

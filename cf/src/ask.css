@@ -33,3 +33,8 @@
 .ask-src summary::-webkit-details-marker{display:none}
 .ask-src summary::before{content:'';width:0;height:0;border:5px solid transparent;border-left:6px solid currentColor;transition:transform .15s}
 .ask-src[open] summary::before{transform:rotate(90deg) translateX(2px)}
+.ask-scope{display:grid;grid-template-columns:minmax(0,auto) auto;justify-content:start;align-items:center;gap:6px;margin:8px 0 0}
+.ask-scope .note{margin:0 2px 0 0}
+.ask-scope button{min-height:44px;min-width:0;padding:0 12px;border-radius:999px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);font:500 14px Outfit,"Zen Kaku Gothic New",sans-serif;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ask-scope button[aria-pressed="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.ask-scope button:focus-visible{outline:2px solid var(--acc,#0a7);outline-offset:2px}

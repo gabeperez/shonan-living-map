@@ -829,11 +829,12 @@ window.askPins = function () {
 function context() {
   const r = S.region && D.regions ? D.regions.find(x => x.slug === S.region) : null;
   const area = S.level === 'chome' && S.chome && D.chomeByKey[S.chome] ? D.chomeByKey[S.chome].ja : S.level === 'oaza' && S.oaza && D.oazaByCode[S.oaza] ? D.oazaByCode[S.oaza].ja : null;
-  return {level: S.level === 'city' ? 'city' : S.level, pref: S.pref, city: S.city, oaza: S.oaza, chome: S.chome, region: S.region, lens: S.lens,
+  return {scopeMode: SCOPE, level: S.level === 'city' ? 'city' : S.level, pref: S.pref, city: S.city, oaza: S.oaza, chome: S.chome, region: S.region, lens: S.lens,
     prefLabel: S.pref && D.prefP[S.pref] ? D.prefP[S.pref].en : null, cityLabel: S.city && D.muniByCode[S.city] ? short(D.muniByCode[S.city]) : null, regionLabel: r ? r.name_en : null, areaLabel: area};
 }
 const RULES_OK = 0.8;
 async function understand(text) {
+  syncScope();
   const ctx = context();
   await loadHoods(text);
   const {raw, conf} = A.rules(V, text, ctx);
@@ -909,14 +910,41 @@ async function ask(text) {
     console.warn('ask', e);
   }
 }
+// where a question with no place in it looks: what the map shows, or all of Japan (remembered)
+let SCOPE = (() => { try { return localStorage.getItem('askScope') === 'japan' ? 'japan' : 'view'; } catch (e) { return 'view'; } })();
+function viewLabel() {
+  const c = context();
+  if (c.level === 'japan' || !c.level) return 'Japan';
+  if (c.level === 'region' || (c.level === 'pref' && c.region)) return c.regionLabel || c.prefLabel || 'Japan';
+  if (c.level === 'pref') return c.prefLabel || 'Japan';
+  return c.areaLabel ? `${c.areaLabel}, ${c.cityLabel}` : c.cityLabel || c.prefLabel || 'Japan';
+}
+function syncScope() {
+  if (!SEC) return;
+  const v = SEC.querySelector('.ask-scope-v'); if (v) { v.textContent = viewLabel(); v.parentNode.title = v.parentNode.textContent; }
+  SEC.querySelectorAll('[data-ask-scope]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.askScope === SCOPE)));
+}
 function build(sec) {
   SEC = sec;
-  sec.innerHTML = `<form class="ask-form" role="search" aria-label="Ask about the map"><label for="ask-q">Ask about this map</label><div class="ask-row"><input id="ask-q" type="text" autocomplete="off" enterkeyhint="go" placeholder="e.g. Where do most Americans live?" maxlength="300"><button type="submit">Ask</button></div></form>`
+  sec.innerHTML = `<form class="ask-form" role="search" aria-label="Ask about the map"><label for="ask-q">Ask about this map</label><div class="ask-row"><input id="ask-q" type="text" autocomplete="off" enterkeyhint="go" placeholder="e.g. Where do most Americans live?" maxlength="300"><button type="submit">Ask</button></div>`
+    + `<div class="ask-scope" role="group" aria-label="Search in"><button type="button" data-ask-scope="view" aria-pressed="true">Map view: <b class="ask-scope-v"></b></button><button type="button" data-ask-scope="japan" aria-pressed="false">All of Japan</button></div></form>`
     + `<p class="ask-ex note">Try <button type="button" class="chip" data-ask-ex>Where do most Americans live?</button><button type="button" class="chip" data-ask-ex>2LDK under ¥150,000 near the sea</button><button type="button" class="chip" data-ask-ex>海の近くで一番安全な町</button></p>`
     + `<p class="ask-status" role="status"></p><div class="ask-out" aria-live="polite"></div><div class="ask-model"></div>`
     + `<button type="button" class="ask-clear note" data-ask-clear hidden>Clear answer and pins</button>`;
   sec.querySelector('form').addEventListener('submit', e => { e.preventDefault(); ask(sec.querySelector('#ask-q').value).then(() => { sec.querySelector('[data-ask-clear]').hidden = false; }); });
+  syncScope();
+  // the map-view label follows the map: the page rewrites its headline on every view change
+  { const t = $('title'); if (t && window.MutationObserver) new MutationObserver(syncScope).observe(t, {childList: true, characterData: true, subtree: true}); }
   sec.addEventListener('click', e => {
+    const sc = e.target.closest('[data-ask-scope]');
+    if (sc) {
+      if (sc.dataset.askScope === SCOPE) return;
+      SCOPE = sc.dataset.askScope; try { localStorage.setItem('askScope', SCOPE); } catch (err) {}
+      syncScope();
+      // an answer on screen is asked again, so the switch shows what it changes
+      const q = sec.querySelector('#ask-q').value.trim(); if (q && sec.querySelector('.ask-out').dataset.answer) sec.querySelector('form').requestSubmit();
+      return;
+    }
     const ex = e.target.closest('[data-ask-ex]'); if (ex) { sec.querySelector('#ask-q').value = ex.textContent; sec.querySelector('form').requestSubmit(); return; }
     if (e.target.closest('[data-ask-dl]')) { const id = tierId(); if (id) loadModel(id).catch(() => {}); return; }
     if (e.target.closest('[data-ask-clear]')) { window.ASK_HL = null; sec.querySelector('.ask-out').innerHTML = ''; e.target.hidden = true; refresh(); return; }
@@ -939,6 +967,7 @@ window.ASK = {
       const prev = localStorage.getItem('askModelOn'), id = tierId();
       if (prev && id === prev && TIERS[id] && await isCached(TIERS[id])) loadModel(id).catch(() => {});
     }
+    syncScope();
     sec.querySelector('#ask-q').focus();
   },
   ask, // for tests
