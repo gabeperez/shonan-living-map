@@ -6,6 +6,10 @@
   "compatibility_date": "2026-09-15",
   "workers_dev": true,
   "preview_urls": false,
+  "routes": [
+    { "pattern": "japan-map.gabeperez.co", "custom_domain": true },
+    { "pattern": "japan-map.gabe.social", "custom_domain": true }
+  ],
   "assets": {
     // built by `bun build.mjs` (or `node build.mjs`) from ../site; never edit dist/ by hand
     "directory": "./dist",
