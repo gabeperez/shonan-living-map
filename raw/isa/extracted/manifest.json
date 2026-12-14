@@ -75,6 +75,21 @@
     "pivotGrandTotal": 4125395,
     "notInPivot": 0
    }
+  },
+  {
+   "id": "000040545187",
+   "date": "2026-06-30",
+   "title": "26-06-t2_在留外国人統計テーブルデータ（国籍・地域別　在留資格別　市区町村別　年齢・性別）",
+   "released": "2026-12-11",
+   "format": "powerpivot",
+   "cells": 243849,
+   "total": 4281026,
+   "check": {
+    "pivotMunicipalities": 1891,
+    "mismatches": 0,
+    "pivotGrandTotal": 4281026,
+    "notInPivot": 0
+   }
   }
  ]
 }

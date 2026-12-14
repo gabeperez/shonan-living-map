@@ -13,6 +13,7 @@ Download one: `cd cf && npx wrangler r2 object get japan-living-map-sources/<key
 | 2024-12 | isa/2024-12/000040292373_t2.xlsx | t2 | 9dc93c280f8e0762ed58f19779f4a2ec688668636d2cd10a0d98ee193914e953 |
 | 2025-06 | isa/2025-06/000040379766_t2.xlsx | t2 | 2c7d27d2dd0436732992674915622eca360e64489fb01aca70edb363f11acd1b |
 | 2025-12 | isa/2025-12/000040472266_t2.xlsx | t2 | d7cdb7d22ba02008a08fc0087b789a7c018f760ecfe1a4ef51d378ed3ec01326 |
+| 2026-06 | isa/2026-06/000040545187_t2.xlsx | t2 | 6f325941401a2d57960eeb7cc7b7c738d7ec937eb8e68c3f1141a823eb62182f |
 
 t2: municipality x nationality x residence status (what the site uses). a: the release's companion summary table, kept for reference.
 When a new release is processed, upload its workbook under isa/<YYYY-MM>/ and add a row here.
